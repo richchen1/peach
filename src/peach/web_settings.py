@@ -390,10 +390,6 @@ def q_settings(contract: SettingsContract, _args=None) -> dict:
         sidebar_order = None
     elif sidebar_order == list(_SIDEBAR_ORDER_BEFORE_ANIME) and payload.get("sidebarAnimeHidden") is not True:
         sidebar_order = None
-    elif isinstance(sidebar_order, list) and "anime" not in sidebar_order and payload.get("sidebarAnimeHidden") is not True:
-        if "jav" in sidebar_order:
-            at = sidebar_order.index("jav") + 1
-            sidebar_order = [*sidebar_order[:at], "anime", *sidebar_order[at:]]
     cadence = wants.cadence_from(payload)
     return {
         "sidebarOrder": normalise_sidebar_order(sidebar_order),
@@ -537,8 +533,8 @@ def w_settings(contract: SettingsContract, body) -> dict:
     if patch.get("sidebarOrder") == list(_SIDEBAR_ORDER_BEFORE_AI):
         # 用户在新版明确保存了相同的布局，后续读取应保留这一选择。
         patch["sidebarAiHidden"] = True
-    if "sidebarOrder" in patch and isinstance(patch["sidebarOrder"], list):
-        patch["sidebarAnimeHidden"] = "anime" not in patch["sidebarOrder"]
+    if patch.get("sidebarOrder") == list(_SIDEBAR_ORDER_BEFORE_ANIME):
+        patch["sidebarAnimeHidden"] = True
     _write_settings(contract, patch)
     return {"ok": True, **q_settings(contract)}
 

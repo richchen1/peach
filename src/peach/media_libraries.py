@@ -26,7 +26,7 @@ def libraries(config):
 
 def content_type_for_path(config, path) -> str:
     """按作品账本路径查所属媒体库的内容类型；未命中已配置根目录时返回 `default`。"""
-    if not path or config is None:
+    if not path or config is None or not isinstance(getattr(config, "locations", None), dict):
         return "default"
     from .platform import resolve_root
     location, index, _tail = resolve_root(path, config.locations)

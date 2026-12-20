@@ -3582,8 +3582,11 @@ def _read_local_metadata(config, db_path, row, cover_root, listing, state, updat
     if not available:
         issue(row, phrase(_MEDIA_INACCESSIBLE), action='reading_local', retryable=True)
         return None
-    with closing(sqlite3.connect(db_path, timeout=30)) as _kw_conn:
-        anime_keywords = read_settings(_kw_conn).get('animeKeywords')
+    try:
+        with closing(sqlite3.connect(db_path, timeout=30)) as _kw_conn:
+            anime_keywords = read_settings(_kw_conn).get('animeKeywords')
+    except sqlite3.OperationalError:
+        anime_keywords = None
     anime = media_libraries.is_anime_asset(config, row.get('path'), row.get('name'), keywords=anime_keywords)
     code = None if anime else (_provider_code(row['code']) or _filename_code(row, code_patterns))
     if anime:
