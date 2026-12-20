@@ -28,8 +28,8 @@ export interface AnimeSeriesResponse {
 }
 
 const DEFAULT_KEYWORDS = [
-  'anime', 'hentai', 'hanime', '动漫', '動漫', '动画', '動畫',
-  '里番', '裏番', '3d动画', '3d動畫', '[ani]', '【ani】',
+  'anime', 'hentai', 'hanime', '动漫', '動漫', '动画', '動畫', // i18n-exempt: 默认动漫路径匹配关键词
+  '里番', '裏番', '3d动画', '3d動畫', '[ani]', '【ani】', // i18n-exempt: 默认动漫路径匹配关键词
 ];
 
 export type AnimeTab = 'library' | 'series' | 'wants' | 'releases' | 'discover' | 'online';

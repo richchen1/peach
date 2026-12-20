@@ -358,6 +358,7 @@ function AnimeSubmitForm({
                 disabled={resources.isFetching}
                 onClick={() => {
                   const base = (input.trim() || subject.title).replace(/\s*(中字|繁中|简中|chs|cht)\s*$/i, '').trim();
+                  // i18n-exempt: 资源检索追加中字查询词
                   const next = `${base} 中字`;
                   setInput(next);
                   setKeyword(next);

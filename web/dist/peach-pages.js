@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "4a8d8f65-b947-410a-9d85-66978013806c", e._sentryDebugIdIdentifier = "sentry-dbid-4a8d8f65-b947-410a-9d85-66978013806c");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "a42dd79d-363a-4cb0-9962-bf76f8095a8c", e._sentryDebugIdIdentifier = "sentry-dbid-a42dd79d-363a-4cb0-9962-bf76f8095a8c");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -1575,7 +1575,7 @@ var We = "peach.settings.v1", Ge = {
 		pageLabel: "Page {{page}} · {{total}} titles",
 		weekdayAll: "All",
 		calendarEmpty: "No seasonal broadcast schedule available",
-		findResources: "Find resources",
+		findResources: "Search torrents",
 		resourcesTitle: "Anime torrents & magnets",
 		resourcesPlaceholder: "Search anime title, original name, or fansub group",
 		sourceAll: "All sources",
@@ -63619,4 +63619,4 @@ Rt(), SR();
 var wR = document.getElementById("peach-page"), TR = wR ? CR[wR.dataset.page ?? ""] : void 0;
 wR && TR && (0, qt.createRoot)(wR).render(/* @__PURE__ */ (0, G.jsx)(Q8, { children: /* @__PURE__ */ (0, G.jsx)(TR, { data: { ...wR.dataset } }) }));
 
-//# debugId=4a8d8f65-b947-410a-9d85-66978013806c
+//# debugId=a42dd79d-363a-4cb0-9962-bf76f8095a8c

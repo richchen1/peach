@@ -30,7 +30,7 @@ export function ObjectOrderDialog({ title, items, save, close, dropOnRow, pendin
   const submit = async () => {
     setSaving(true);
     setProblem('');
-    try { await save(keys, sortedByName); close() }
+    try { await (sortedByName ? save(keys, true) : save(keys)); close() }
     catch (cause) { setProblem(errorMessage(cause)); setSaving(false) }
   };
   return <ModalFrame isOpen onOpenChange={open => { if (!open && !saving) close() }} width="form" label={title}>

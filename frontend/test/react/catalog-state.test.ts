@@ -86,7 +86,7 @@ describe('目录地址与默认范围', () => {
       column_filters: '', exclude_vertical: '', q_any: '', performer_any: '', studio_any: '', state_any: '', translation_missing_any: '',
       loc: 'pikpak', creator: '', performer: '', studio: '', owner: '', tag: '', tag_match: 'all', len: '',
       dur_min: '', dur_max: '', orient: '', region: '', year: '', state: '', sort: 'new', dir: 'asc',
-      seed: 'fresh-seed', q: '', jav: '', thumb: '0',
+      seed: 'fresh-seed', q: '', jav: '', anime: '', thumb: '0',
       browse: '', folder: '', folder_recursive: '', translation_missing: '',
     });
     const patch = homeCatalogState(state);
