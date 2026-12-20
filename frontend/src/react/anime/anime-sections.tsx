@@ -60,11 +60,6 @@ interface AnimeSearchResponse {
 export type AnimeMode = 'anime' | 'hentai';
 
 const ANIME_WANTS_KEY = ['anime-wants'] as const;
-const SUBJECT_GRID_STYLE = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fill, minmax(185px, 1fr))',
-  gap: '16px',
-} as const;
 
 function useAnimeWantActions(mode: AnimeMode = 'anime') {
   const queryClient = useQueryClient();
@@ -111,7 +106,7 @@ function SubjectCard({
       className={cardClass({
         variant: 'raised',
         padding: 'none',
-        className: 'group flex h-full flex-col overflow-hidden transition hover:border-border-accent',
+        className: 'group flex h-full flex-col overflow-hidden transition hover:border-accent-500',
       })}
     >
       <div
@@ -124,7 +119,7 @@ function SubjectCard({
             onOpenDetail(item);
           }
         }}
-        className="relative aspect-[3/4] w-full cursor-pointer overflow-hidden bg-background-secondary-default"
+        className="relative aspect-avatar-choice w-full cursor-pointer overflow-hidden bg-background-secondary-default"
       >
         {item.cover_url ? (
           <img
@@ -132,10 +127,10 @@ function SubjectCard({
             alt={item.title}
             loading="lazy"
             referrerPolicy="no-referrer"
-            className="h-full w-full object-cover transition group-hover:scale-[1.02]"
+            className="size-full object-cover transition group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-text-tertiary">
+          <div className="flex size-full items-center justify-center text-text-tertiary">
             <Icon name="sparkles" />
           </div>
         )}
@@ -152,14 +147,15 @@ function SubjectCard({
       </div>
       <div className="flex flex-1 flex-col gap-2 p-3">
         <div className="flex flex-col gap-0.5">
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="xs"
             onClick={() => onOpenDetail(item)}
-            className="line-clamp-2 text-left text-body-1-medium text-text-primary hover:underline"
             title={item.title}
           >
-            {item.title}
-          </button>
+            <span className="line-clamp-2 text-left">{item.title}</span>
+          </Button>
           {item.original_title && item.original_title !== item.title ? (
             <div className="truncate text-caption-1-regular text-text-tertiary" title={item.original_title}>
               {item.original_title}
@@ -230,7 +226,7 @@ function SubjectCard({
 
 function SubjectSkeleton({ count = 10 }: { count?: number }) {
   return (
-    <div style={SUBJECT_GRID_STYLE}>
+    <div className="anime-subject-grid">
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
@@ -272,7 +268,7 @@ function SourceBanner({ mode = 'anime' }: { mode?: AnimeMode }) {
 function ErrorBox({ message, onRetry }: { message: string; onRetry(): void }) {
   return (
     <div className={cardClass({ variant: 'raised', className: 'flex flex-col items-start gap-3 p-5' })}>
-      <div className="text-body-1-regular text-text-secondary">
+      <div className="text-body-2-regular text-text-secondary">
         {t('catalog:anime.fetchError', { error: message })}
       </div>
       <Button size="small" variant="secondary" onClick={onRetry}>
@@ -313,10 +309,10 @@ export function AnimeWants({ mode = 'anime' }: { mode?: AnimeMode }) {
       {items.length === 0 ? (
         <div className={cardClass({ variant: 'raised', className: 'flex flex-col items-start gap-2 p-6' })}>
           <div className="text-title-3-medium text-text-primary">{t('catalog:anime.noWantsTitle')}</div>
-          <p className="text-body-1-regular text-text-secondary">{t('catalog:anime.noWantsDescription')}</p>
+          <p className="text-body-2-regular text-text-secondary">{t('catalog:anime.noWantsDescription')}</p>
         </div>
       ) : (
-        <div style={SUBJECT_GRID_STYLE}>
+        <div className="anime-subject-grid">
           {items.map(item => (
             <SubjectCard
               key={item.id}
@@ -392,7 +388,7 @@ export function AnimeReleases({ mode = 'anime' }: { mode?: AnimeMode }) {
       ) : null}
 
       {visibleDays.length === 0 ? (
-        <div className={cardClass({ variant: 'raised', className: 'p-6 text-body-1-regular text-text-secondary' })}>
+        <div className={cardClass({ variant: 'raised', className: 'p-6 text-body-2-regular text-text-secondary' })}>
           {t('catalog:anime.calendarEmpty')}
         </div>
       ) : (
@@ -402,7 +398,7 @@ export function AnimeReleases({ mode = 'anime' }: { mode?: AnimeMode }) {
               {day.cn || day.en}
               <span className="ml-2 text-body-2-regular text-text-tertiary">{day.items.length}</span>
             </h3>
-            <div style={SUBJECT_GRID_STYLE}>
+            <div className="anime-subject-grid">
               {day.items.map(item => (
                 <SubjectCard
                   key={item.id}
@@ -513,10 +509,10 @@ export function AnimeDiscover({ mode = 'anime' }: { mode?: AnimeMode }) {
       ) : (query.data?.items ?? []).length === 0 ? (
         <div className={cardClass({ variant: 'raised', className: 'flex flex-col items-start gap-2 p-6' })}>
           <div className="text-title-3-medium text-text-primary">{t('catalog:anime.noResultsTitle')}</div>
-          <p className="text-body-1-regular text-text-secondary">{t('catalog:anime.noResultsDescription')}</p>
+          <p className="text-body-2-regular text-text-secondary">{t('catalog:anime.noResultsDescription')}</p>
         </div>
       ) : (
-        <div style={SUBJECT_GRID_STYLE}>
+        <div className="anime-subject-grid">
           {query.data!.items.map(item => (
             <SubjectCard
               key={item.id}
@@ -597,11 +593,11 @@ export function AnimeOnlineCatalog({ mode = 'anime' }: { mode?: AnimeMode }) {
       ) : (query.data?.items ?? []).length === 0 ? (
         <div className={cardClass({ variant: 'raised', className: 'flex flex-col items-start gap-2 p-6' })}>
           <div className="text-title-3-medium text-text-primary">{t('catalog:anime.noResultsTitle')}</div>
-          <p className="text-body-1-regular text-text-secondary">{t('catalog:anime.noResultsDescription')}</p>
+          <p className="text-body-2-regular text-text-secondary">{t('catalog:anime.noResultsDescription')}</p>
         </div>
       ) : (
         <>
-          <div style={SUBJECT_GRID_STYLE}>
+          <div className="anime-subject-grid">
             {query.data!.items.map(item => (
               <SubjectCard
                 key={item.id}

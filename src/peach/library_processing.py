@@ -3541,6 +3541,29 @@ def _queue_companion_poster(config, row, video, code, cover_root, payload, poste
               retryable=True)
 
 
+def _record_anime_filename_metadata(config, db_path, row, state):
+    """动漫视频按文件名提取标题与系列并写入空字段。"""
+    roots = tuple(root for paths in config.locations.values() for root in paths)
+    info = parse_anime_filename(row.get('name'), path=row.get('path'), library_roots=roots)
+    anime_fields = {}
+    if info.title and not row.get('catalog_title'):
+        anime_fields['catalog_title'] = info.title
+    if info.series and not row.get('series'):
+        anime_fields['series'] = info.series
+    if not anime_fields:
+        return
+    with closing(sqlite3.connect(db_path, timeout=30)) as connection, connection:
+        write_owned_fields(connection, [row['id']], anime_fields, SCAN_FILENAME, require_empty=True)
+        if 'series' in anime_fields:
+            saved = connection.execute("SELECT series FROM asset WHERE id=?", (row['id'],)).fetchone()
+            if saved and saved[0] == info.series:
+                upsert_asset_entity(
+                    connection, kind='series', name=info.series, asset_id=row['id'],
+                    role='series', source=SCAN_FILENAME,
+                )
+    state['identified'] += 1
+
+
 def _read_local_metadata(config, db_path, row, cover_root, listing, state, update, issue, poster_jobs,
                          code_patterns=()):
     """读取一部影片的本地证据，返回可独立发布的资料与在线核查范围。
@@ -3564,24 +3587,7 @@ def _read_local_metadata(config, db_path, row, cover_root, listing, state, updat
     anime = media_libraries.is_anime_asset(config, row.get('path'), row.get('name'), keywords=anime_keywords)
     code = None if anime else (_provider_code(row['code']) or _filename_code(row, code_patterns))
     if anime:
-        roots = tuple(root for paths in config.locations.values() for root in paths)
-        info = parse_anime_filename(row.get('name'), path=row.get('path'), library_roots=roots)
-        anime_fields = {}
-        if info.title and not row.get('catalog_title'):
-            anime_fields['catalog_title'] = info.title
-        if info.series and not row.get('series'):
-            anime_fields['series'] = info.series
-        if anime_fields:
-            with closing(sqlite3.connect(db_path, timeout=30)) as connection, connection:
-                write_owned_fields(connection, [row['id']], anime_fields, SCAN_FILENAME, require_empty=True)
-                if 'series' in anime_fields:
-                    saved = connection.execute("SELECT series FROM asset WHERE id=?", (row['id'],)).fetchone()
-                    if saved and saved[0] == info.series:
-                        upsert_asset_entity(
-                            connection, kind='series', name=info.series, asset_id=row['id'],
-                            role='series', source=SCAN_FILENAME,
-                        )
-            state['identified'] += 1
+        _record_anime_filename_metadata(config, db_path, row, state)
     payload = None
     entries = []
     nfo, posters = listing.sidecars(video)

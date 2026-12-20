@@ -222,6 +222,11 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
 }
+@utility anime-subject-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 16px;
+}
 
 /* 左说明右按钮的那种卡（`components/fieldset.tsx` 的 `split`）：两列、竖向居中，1000px 以下
  * 按钮落到说明下面一行。`grid` 这个名字与旧样式表同名不生成，写成 utility。 */

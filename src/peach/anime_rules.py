@@ -10,14 +10,13 @@ from dataclasses import dataclass
 from pathlib import PureWindowsPath
 
 
-#: 共享媒体库下按路径或文件名自动识别为动漫的默认关键词（不区分大小写）。
-DEFAULT_ANIME_KEYWORDS: tuple[str, ...] = (
-    "anime", "hentai", "hanime", "动漫", "動漫", "动画", "動畫",
-    "里番", "裏番", "3d动画", "3d動畫", "[ani]", "【ani】",
-)
-#: 区分「里番」与普通「动漫」馆藏的默认关键词（路径、文件名或标签命中任一项归入里番馆藏）。
-DEFAULT_HENTAI_KEYWORDS: tuple[str, ...] = (
-    "hentai", "hanime", "里番", "裏番", "里蕃", "裏蕃", "18禁动画", "成人动画",
+from .anime_words import (
+    ANIME_CJK_EPISODE_PATTERN,
+    ANIME_EPISODE_PREFIX,
+    ANIME_PURE_EPISODE_PATTERN,
+    ANIME_TECH_TAG_PATTERN,
+    DEFAULT_ANIME_KEYWORDS,
+    DEFAULT_HENTAI_KEYWORDS,
 )
 _ASCII_TOKEN = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 
@@ -121,19 +120,7 @@ _EPISODE_BRACKET = re.compile(
     r"^(?:\[|【|\(|（)\s*(?:(?:EP?|OVA|OAD|SP|VOL)\.?\s*)?(\d{1,3}(?:\.\d+)?)(?:v\d+)?\s*(?:\]|】|\)|）)$",
     re.I,
 )
-_TECH_TAG = re.compile(
-    r"^(?:"
-    r"\d{3,4}[pi]|4k|2k|uhd|fhd|hd|sd|"
-    r"x264|x265|h\.?264|h\.?265|hevc|avc|av1|vp9|10bit|8bit|hi10p?|hdr\d*|dv|"
-    r"aac|flac|ac3|eac3|dts|opus|mp3|alac|"
-    r"bdrip|bd|blu-?ray|web-?dl|webrip|dvdrip|tvrip|remux|raws?|"
-    r"chs|cht|gb|big5|jpn|jap|eng|sub|subs|raw|v\d+|"
-    r"简[体中]?|繁[体中]?|双语|简日|繁日|简繁|中日|中字|内嵌|内封|外挂|特效|字幕|无修|无码|未删减|合集|全集|完结|"
-    r"60fps|30fps|baha|bilibili|netflix|crunchyroll|amzn|"
-    r"[0-9a-f]{8}"
-    r")$",
-    re.I,
-)
+_TECH_TAG = re.compile(ANIME_TECH_TAG_PATTERN, re.I)
 _INLINE_TECH = re.compile(
     r"(?:^|[\s._-])(?:"
     r"(?:2160|1080|720|540|480)[pi]|4k|2k|uhd|fhd|"
@@ -145,9 +132,7 @@ _INLINE_TECH = re.compile(
     re.I,
 )
 _SEASON_EPISODE = re.compile(r"(?:^|[\s._\-])(S\d{1,2}E\d{1,3}(?:v\d+)?)(?=$|[\s._\-])", re.I)
-_CJK_EPISODE = re.compile(
-    r"(?:^|[\s._\-])第\s*(\d{1,3}(?:\.\d+)?)\s*([集话話回期卷部])(?=$|[\s._\-]|[^\d])"
-)
+_CJK_EPISODE = re.compile(ANIME_CJK_EPISODE_PATTERN)
 _PREFIX_EPISODE = re.compile(
     r"(?:^|[\s._\-])(OVA|OAD|SP|EP|E|Vol)\.?\s*(\d{1,3}(?:\.\d+)?)(?:v\d+)?(?=$|[\s._\-])",
     re.I,
@@ -155,7 +140,7 @@ _PREFIX_EPISODE = re.compile(
 _HASH_EPISODE = re.compile(r"(?:^|[\s._\-])#\s*(\d{1,3}(?:\.\d+)?)(?:v\d+)?(?=$|[\s._\-])")
 _DASH_EPISODE = re.compile(r"\s+[-—–]\s*(\d{1,3}(?:\.\d+)?)(?:v\d+)?(?=$|\s*[-—–]|\s)")
 _TRAILING_EPISODE = re.compile(r"[\s_]+(\d{1,3}(?:\.\d+)?)(?:v\d+)?$")
-_PURE_EPISODE = re.compile(r"^(?:第\s*)?(?:(OVA|OAD|SP|EP|E|Vol)\.?\s*)?(\d{1,3}(?:\.\d+)?)(?:v\d+)?\s*([集话話回])?$", re.I)
+_PURE_EPISODE = re.compile(ANIME_PURE_EPISODE_PATTERN, re.I)
 _YEAR_OR_RES = frozenset({"720", "1080", "2160", "480", "540", "264", "265"})
 _EDGE_SEP = re.compile(r"^[\s\-_—–·.|]+|[\s\-_—–·.|]+$")
 _MULTI_SPACE = re.compile(r"\s+")
@@ -246,6 +231,93 @@ def _parent_series(path: str | None, library_roots: tuple[str, ...] = ()) -> str
     return _clean_series_candidate(cleaned)
 
 
+def _parse_pure_episode(
+    cleaned: str,
+    path: str | None,
+    library_roots: tuple[str, ...],
+) -> AnimeTitleInfo | None:
+    pure = _PURE_EPISODE.fullmatch(cleaned)
+    if not pure or _is_unlikely_episode(pure.group(2)):
+        return None
+    prefix = (pure.group(1) or "").upper()
+    ep_num = _format_episode_number(pure.group(2))
+    suffix = pure.group(3) or ""
+    ep_label = (
+        f"{prefix} {ep_num}".strip()
+        if prefix
+        else (f"{ANIME_EPISODE_PREFIX}{ep_num}{suffix}" if suffix else ep_num)
+    )
+    parent = _parent_series(path, library_roots)
+    if parent:
+        title = f"{parent} {ep_label}" if (suffix or prefix) else f"{parent} - {ep_label}"
+        return AnimeTitleInfo(title=title, series=parent, episode=ep_label)
+    return AnimeTitleInfo(title=ep_label, series="", episode=ep_label)
+
+
+def _format_series_episode(cleaned: str, start: int, end: int, episode: str, *, hyphen: bool = False) -> AnimeTitleInfo | None:
+    series = _clean_series_candidate(cleaned[:start])
+    if not series:
+        return None
+    tail = _clean_text(cleaned[end:])
+    sep = " - " if hyphen else " "
+    title = f"{series}{sep}{episode}" + (f" - {tail}" if tail else "")
+    return AnimeTitleInfo(title=title, series=series, episode=episode)
+
+
+def _parse_marked_episode(cleaned: str) -> AnimeTitleInfo | None:
+    match = _SEASON_EPISODE.search(cleaned)
+    if match:
+        info = _format_series_episode(cleaned, match.start(), match.end(), match.group(1).upper())
+        if info:
+            return info
+
+    match = _CJK_EPISODE.search(cleaned)
+    if match and not _is_unlikely_episode(match.group(1)):
+        episode = f"{ANIME_EPISODE_PREFIX}{_format_episode_number(match.group(1))}{match.group(2)}"
+        info = _format_series_episode(cleaned, match.start(), match.end(), episode)
+        if info:
+            return info
+
+    match = _PREFIX_EPISODE.search(cleaned)
+    if match and not _is_unlikely_episode(match.group(2)):
+        tag = match.group(1).upper()
+        ep_num = _format_episode_number(match.group(2))
+        episode = f"{tag}{ep_num}" if tag in {"EP", "E"} else f"{tag} {ep_num}"
+        info = _format_series_episode(cleaned, match.start(), match.end(), episode)
+        if info:
+            return info
+
+    match = _HASH_EPISODE.search(cleaned)
+    if match and not _is_unlikely_episode(match.group(1)):
+        return _format_series_episode(
+            cleaned, match.start(), match.end(), _format_episode_number(match.group(1)), hyphen=True
+        )
+    return None
+
+
+def _parse_fallback_episode(cleaned: str, bracket_ep: str | None) -> AnimeTitleInfo | None:
+    if bracket_ep:
+        series = _clean_series_candidate(cleaned)
+        if series:
+            return AnimeTitleInfo(title=f"{series} - {bracket_ep}", series=series, episode=bracket_ep)
+
+    match = _DASH_EPISODE.search(cleaned)
+    if match and not _is_unlikely_episode(match.group(1)):
+        info = _format_series_episode(
+            cleaned, match.start(), match.end(), _format_episode_number(match.group(1)), hyphen=True
+        )
+        if info:
+            return info
+
+    match = _TRAILING_EPISODE.search(cleaned)
+    if match and not _is_unlikely_episode(match.group(1)):
+        series = _clean_series_candidate(cleaned[:match.start()])
+        episode = _format_episode_number(match.group(1))
+        if series:
+            return AnimeTitleInfo(title=f"{series} - {episode}", series=series, episode=episode)
+    return None
+
+
 def parse_anime_filename(
     name: str | None,
     *,
@@ -268,86 +340,11 @@ def parse_anime_filename(
     if not cleaned:
         cleaned = _clean_text(stem)
 
-    # 1. 纯集数文件名（例如 `01.mp4`、`第02集.mkv`、`EP03.mp4`）
-    pure = _PURE_EPISODE.fullmatch(cleaned)
-    if pure and not _is_unlikely_episode(pure.group(2)):
-        prefix = (pure.group(1) or "").upper()
-        ep_num = _format_episode_number(pure.group(2))
-        suffix = pure.group(3) or ""
-        ep_label = f"{prefix} {ep_num}".strip() if prefix else (f"第{ep_num}{suffix}" if suffix else ep_num)
-        parent = _parent_series(path, library_roots)
-        if parent:
-            title = f"{parent} {ep_label}" if (suffix or prefix) else f"{parent} - {ep_label}"
-            return AnimeTitleInfo(title=title, series=parent, episode=ep_label)
-        return AnimeTitleInfo(title=ep_label, series="", episode=ep_label)
-
-    # 2. S01E02
-    match = _SEASON_EPISODE.search(cleaned)
-    if match:
-        series = _clean_series_candidate(cleaned[:match.start()])
-        episode = match.group(1).upper()
-        tail = _clean_text(cleaned[match.end():])
-        if series:
-            title = f"{series} {episode}" + (f" - {tail}" if tail else "")
-            return AnimeTitleInfo(title=title, series=series, episode=episode)
-
-    # 3. 第01集 / 第1话 / 第01話
-    match = _CJK_EPISODE.search(cleaned)
-    if match and not _is_unlikely_episode(match.group(1)):
-        series = _clean_series_candidate(cleaned[:match.start()])
-        ep_num = _format_episode_number(match.group(1))
-        unit = match.group(2)
-        episode = f"第{ep_num}{unit}"
-        tail = _clean_text(cleaned[match.end():])
-        if series:
-            title = f"{series} {episode}" + (f" - {tail}" if tail else "")
-            return AnimeTitleInfo(title=title, series=series, episode=episode)
-
-    # 4. OVA 1 / SP01 / EP02 / E02 / Vol.1
-    match = _PREFIX_EPISODE.search(cleaned)
-    if match and not _is_unlikely_episode(match.group(2)):
-        series = _clean_series_candidate(cleaned[:match.start()])
-        tag = match.group(1).upper()
-        ep_num = _format_episode_number(match.group(2))
-        episode = f"{tag}{ep_num}" if tag in {"EP", "E"} else f"{tag} {ep_num}"
-        tail = _clean_text(cleaned[match.end():])
-        if series:
-            title = f"{series} {episode}" + (f" - {tail}" if tail else "")
-            return AnimeTitleInfo(title=title, series=series, episode=episode)
-
-    # 5. #01
-    match = _HASH_EPISODE.search(cleaned)
-    if match and not _is_unlikely_episode(match.group(1)):
-        series = _clean_series_candidate(cleaned[:match.start()])
-        episode = _format_episode_number(match.group(1))
-        tail = _clean_text(cleaned[match.end():])
-        if series:
-            title = f"{series} - {episode}" + (f" - {tail}" if tail else "")
-            return AnimeTitleInfo(title=title, series=series, episode=episode)
-
-    # 6. 括号集数 `[01]` / `(01)`
-    if bracket_ep:
-        series = _clean_series_candidate(cleaned)
-        if series:
-            return AnimeTitleInfo(title=f"{series} - {bracket_ep}", series=series, episode=bracket_ep)
-
-    # 7. `作品名 - 01` 或 `作品名 - 01 - 副标题`
-    match = _DASH_EPISODE.search(cleaned)
-    if match and not _is_unlikely_episode(match.group(1)):
-        series = _clean_series_candidate(cleaned[:match.start()])
-        episode = _format_episode_number(match.group(1))
-        tail = _clean_text(cleaned[match.end():])
-        if series:
-            title = f"{series} - {episode}" + (f" - {tail}" if tail else "")
-            return AnimeTitleInfo(title=title, series=series, episode=episode)
-
-    # 8. 末尾空白/下划线集数 `作品名 01` / `作品名_02`
-    match = _TRAILING_EPISODE.search(cleaned)
-    if match and not _is_unlikely_episode(match.group(1)):
-        series = _clean_series_candidate(cleaned[:match.start()])
-        episode = _format_episode_number(match.group(1))
-        if series:
-            return AnimeTitleInfo(title=f"{series} - {episode}", series=series, episode=episode)
-
-    # 9. 无集数标记（剧场版或单集）：保留干净标题，不强行拆系列
+    for info in (
+        _parse_pure_episode(cleaned, path, library_roots),
+        _parse_marked_episode(cleaned),
+        _parse_fallback_episode(cleaned, bracket_ep),
+    ):
+        if info is not None:
+            return info
     return AnimeTitleInfo(title=_clean_series_candidate(cleaned), series="", episode=None)

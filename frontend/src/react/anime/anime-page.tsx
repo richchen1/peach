@@ -293,14 +293,15 @@ export function AnimePageHeader({
                 className="inline-flex items-center gap-1.5 rounded-full border border-border-button-default bg-background-secondary-default px-3 py-1 text-body-2-medium text-text-primary"
               >
                 <span>{word}</span>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="xs"
                   aria-label={t('catalog:anime.rulesRemove', { keyword: word })}
-                  className="text-text-tertiary hover:text-text-primary"
                   onClick={() => removeKeyword(word)}
                 >
                   ×
-                </button>
+                </Button>
               </span>
             ))}
           </div>
@@ -397,7 +398,7 @@ export function AnimePage({ navigate }: { navigate(path: string): void }) {
             <Icon name="sparkles" />
             <span>{t('catalog:anime.noLibraryTitle')}</span>
           </div>
-          <p className="max-w-160 text-body-1-regular text-text-secondary">
+          <p className="max-w-160 text-body-2-regular text-text-secondary">
             {t('catalog:anime.noLibraryDescription')}
           </p>
           <LinkButton variant="primary" href="/settings/library" onClick={(event) => {
@@ -409,18 +410,18 @@ export function AnimePage({ navigate }: { navigate(path: string): void }) {
           </LinkButton>
         </div>
       ) : seriesQuery.isLoading ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+        <div className="inline-grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {Array.from({ length: 6 }).map((_, index) => (
-            <div key={index} className={cardClass({ variant: 'raised', padding: 'none', className: 'aspect-[16/10] animate-pulse' })} />
+            <div key={index} className={cardClass({ variant: 'raised', padding: 'none', className: 'aspect-card-cover animate-pulse' })} />
           ))}
         </div>
       ) : seriesItems.length === 0 ? (
         <div className={cardClass({ variant: 'raised', className: 'flex flex-col items-start gap-2 p-6' })}>
           <div className="text-title-3-medium text-text-primary">{t('catalog:anime.noSeriesTitle')}</div>
-          <p className="text-body-1-regular text-text-secondary">{t('catalog:anime.noSeriesDescription')}</p>
+          <p className="text-body-2-regular text-text-secondary">{t('catalog:anime.noSeriesDescription')}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+        <div className="inline-grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {seriesItems.map((series) => (
             <a
               key={series.id}
@@ -433,25 +434,25 @@ export function AnimePage({ navigate }: { navigate(path: string): void }) {
               className={cardClass({
                 variant: 'raised',
                 padding: 'none',
-                className: 'group flex flex-col overflow-hidden transition hover:border-border-accent',
+                className: 'group flex flex-col overflow-hidden transition hover:border-accent-500',
               })}
             >
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-background-secondary-default">
+              <div className="relative aspect-card-cover w-full overflow-hidden bg-background-secondary-default">
                 {series.cover_asset_id && series.has_thumb ? (
                   <img
                     src={`/thumb?id=${series.cover_asset_id}`}
                     alt=""
                     loading="lazy"
-                    className="h-full w-full object-cover transition group-hover:scale-[1.02]"
+                    className="size-full object-cover transition group-hover:scale-105"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-text-tertiary">
+                  <div className="flex size-full items-center justify-center text-text-tertiary">
                     <Icon name="sparkles" />
                   </div>
                 )}
               </div>
               <div className="flex flex-col gap-1 p-3">
-                <div className="truncate text-body-1-medium text-text-primary">{series.name}</div>
+                <div className="truncate text-body-2-medium text-text-primary">{series.name}</div>
                 <div className="text-body-2-regular text-text-secondary">
                   {t('catalog:anime.episodeCount', { count: series.count })}
                 </div>

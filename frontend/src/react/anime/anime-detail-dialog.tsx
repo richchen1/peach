@@ -288,7 +288,7 @@ function AnimeSubmitForm({
   const encodedSubQuery = encodeURIComponent((input.trim() || subject.original_title || subject.title).trim());
 
   return (
-    <div className="flex min-h-0 max-h-[88vh] flex-col">
+    <div className="flex min-h-0 max-h-full flex-col">
       {header}
       <div data-modal-body="footer" data-modal-content="" className="flex flex-col gap-4 overflow-y-auto">
         {/* 作品摘要（对齐 JAV 查找资源弹层） */}
@@ -472,7 +472,7 @@ function AnimeSubmitForm({
                     key={item.id}
                     className={`flex flex-col gap-1.5 rounded-md border px-2.5 py-2 transition ${
                       isSelected
-                        ? 'border-border-accent bg-background-secondary-default'
+                        ? 'border-accent-500 bg-background-secondary-default'
                         : 'border-transparent bg-background-primary-default/50 hover:border-border-button-default'
                     }`}
                   >
@@ -481,7 +481,7 @@ function AnimeSubmitForm({
                         {item.source_label || SOURCE_LABELS[item.source] || item.source}
                       </span>
                       {item.chinese ? (
-                        <span className="mr-1.5 inline-block rounded bg-background-accent-subtle px-1.5 py-0.5 text-caption-2-medium text-text-primary">
+                        <span className="mr-1.5 inline-block rounded bg-accent-500/15 px-1.5 py-0.5 text-caption-2-medium text-text-primary">
                           {t('catalog:anime.chineseBadge')}
                         </span>
                       ) : null}

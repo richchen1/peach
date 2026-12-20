@@ -197,6 +197,30 @@ def _natural_key(value: str):
     return [int(part) if part.isdigit() else part.casefold() for part in re.split(r"(\d+)", value or "")]
 
 
+def _sort_by_natural_name(connection, ids: list[int]) -> list[int]:
+    if len(ids) <= 1:
+        return ids
+    names = {
+        int(row[0]): str(row[1] or "")
+        for row in connection.execute(
+            f"SELECT id,name FROM asset WHERE id IN ({','.join('?' * len(ids))})",
+            tuple(ids),
+        )
+    }
+    return sorted(ids, key=lambda asset_id: (_natural_key(names.get(asset_id, "")), asset_id))
+
+
+def _update_reordered_current(connection, playlist_id: int, current: list[int], ids: list[int],
+                              row, now: str, reset_current: bool) -> None:
+    if reset_current or row["current_asset_id"] == (current[0] if current else None):
+        connection.execute(
+            f"UPDATE playlist SET current_asset_id=?,updated_at={now} WHERE id=?",
+            (ids[0] if ids else None, playlist_id),
+        )
+    else:
+        connection.execute(f"UPDATE playlist SET updated_at={now} WHERE id=?", (playlist_id,))
+
+
 def w_playlist(contract: PlaylistContract, body):
     action = str(body.get("action") or "")
     contract.cache_bust()
@@ -206,15 +230,8 @@ def w_playlist(contract: PlaylistContract, body):
             name = _name(body.get("name"))
             ids = _existing_video_ids(connection, _ids(body.get("asset_ids", [])))
             source_kind = "mix" if body.get("source_kind") == "mix" else "manual"
-            if source_kind != "mix" and len(ids) > 1:
-                names = {
-                    int(row[0]): str(row[1] or "")
-                    for row in connection.execute(
-                        f"SELECT id,name FROM asset WHERE id IN ({','.join('?' * len(ids))})",
-                        tuple(ids),
-                    )
-                }
-                ids = sorted(ids, key=lambda asset_id: (_natural_key(names.get(asset_id, "")), asset_id))
+            if source_kind != "mix":
+                ids = _sort_by_natural_name(connection, ids)
             seed_id = int(body["source_seed_asset_id"]) if body.get("source_seed_asset_id") else None
             if seed_id is not None and seed_id not in ids:
                 raise UserValueError("api.playlists.mixSeedMissing")
@@ -281,13 +298,9 @@ def w_playlist(contract: PlaylistContract, body):
                 if len(ids) != len(current) or set(ids) != set(current):
                     raise UserValueError("api.playlists.reorderIncomplete")
                 _replace_order(connection, playlist_id, ids)
-                if body.get("reset_current") or row["current_asset_id"] == (current[0] if current else None):
-                    connection.execute(
-                        f"UPDATE playlist SET current_asset_id=?,updated_at={now} WHERE id=?",
-                        (ids[0] if ids else None, playlist_id),
-                    )
-                else:
-                    connection.execute(f"UPDATE playlist SET updated_at={now} WHERE id=?", (playlist_id,))
+                _update_reordered_current(
+                    connection, playlist_id, current, ids, row, now, bool(body.get("reset_current"))
+                )
             elif action == "progress":
                 asset_id = int(body["asset_id"])
                 if asset_id not in _ordered_ids(connection, playlist_id):

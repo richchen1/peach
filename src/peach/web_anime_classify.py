@@ -14,13 +14,12 @@ import unicodedata
 from typing import Any
 
 from .anime_rules import parse_anime_filename
+from .anime_words import TAG_ANIME, TAG_HENTAI
 from .web_anime import _search_anilist_hentai, _search_subjects
 from .web_catalog import VISIBLE_CATALOG_ASSET
 
 SOURCE_ORIGIN = "anime_auto_origin"
 SOURCE_ONLINE = "anime_auto_online"
-TAG_ANIME = "动漫"
-TAG_HENTAI = "里番"
 
 _NON_ALNUM_RE = re.compile(r"[\s\-—–_·.,:;!?/\\()（）\[\]【】'\"「」『』]+")
 _JAV_CODE_RE = re.compile(r"^[A-Z]{2,6}-\d{2,5}$", re.I)
@@ -86,6 +85,93 @@ def _exact_online_match(query: str) -> tuple[str, int, str, str] | None:
     return None
 
 
+def _check_origin_hentai(
+    task_title: str,
+    online_cache: dict[str, tuple[str, int, str, str] | None],
+) -> tuple[str, int, str, str] | None:
+    ck = f"origin_check:{_norm(task_title)}"
+    if ck not in online_cache:
+        al = _search_anilist_hentai(task_title, sort="match", limit=3, page=1)
+        norm_t = _norm(task_title)
+        hit = next(
+            (
+                it for it in (al.get("items") or [])
+                if _norm(it.get("title")) == norm_t or _norm(it.get("original_title")) == norm_t
+            ),
+            None,
+        )
+        online_cache[ck] = ("hentai", int(hit["id"]), str(hit.get("title") or ""), "anilist") if hit else None
+    return online_cache[ck]
+
+
+def _plan_origin_match(
+    asset: dict[str, Any],
+    task: dict[str, Any],
+    tags: set[str],
+    online_cache: dict[str, tuple[str, int, str, str] | None],
+) -> tuple[bool, dict[str, Any] | None]:
+    parsed = _parse_origin(task.get("origin"))
+    if not parsed:
+        return False, None
+    kind, ref_id = parsed
+    if kind == "anime":
+        task_title = str(task.get("title") or "").strip()
+        if task_title:
+            hentai_hit = _check_origin_hentai(task_title, online_cache)
+            if hentai_hit:
+                kind = "hentai"
+                ref_id = hentai_hit[1]
+    target_tag = TAG_HENTAI if kind == "hentai" else TAG_ANIME
+    if target_tag in tags:
+        return True, None
+    return True, {
+        "asset_id": int(asset["id"]),
+        "name": str(asset.get("name") or ""),
+        "tier": "origin",
+        "mode": kind,
+        "tag": target_tag,
+        "source": SOURCE_ORIGIN,
+        "confidence": 1.0,
+        "ref_id": ref_id,
+        "matched_title": str(task.get("title") or task.get("display_name") or ""),
+    }
+
+
+def _plan_online_match(
+    asset: dict[str, Any],
+    tags: set[str],
+    online_cache: dict[str, tuple[str, int, str, str] | None],
+) -> dict[str, Any] | None:
+    info = parse_anime_filename(asset.get("name"), path=asset.get("path"))
+    lookup = info.series or info.title
+    if not lookup:
+        return None
+    cache_key = _norm(lookup)
+    if cache_key not in online_cache:
+        if len(online_cache) >= 20:
+            return None
+        online_cache[cache_key] = _exact_online_match(lookup)
+    matched = online_cache[cache_key]
+    if not matched:
+        return None
+    kind, ref_id, matched_title, provider = matched
+    target_tag = TAG_HENTAI if kind == "hentai" else TAG_ANIME
+    if target_tag in tags:
+        return None
+    return {
+        "asset_id": int(asset["id"]),
+        "name": str(asset.get("name") or ""),
+        "tier": "online",
+        "mode": kind,
+        "tag": target_tag,
+        "source": SOURCE_ONLINE,
+        "confidence": 0.95,
+        "ref_id": ref_id,
+        "provider": provider,
+        "matched_title": matched_title,
+    }
+
+
 def plan_auto_classify(contract, *, limit: int = 100) -> list[dict[str, Any]]:
     """扫描尚未被明确标为 `anime`/`hentai` 的可见视频，产出三层分类计划（纯只读）。"""
     with contract.read_connection() as conn:
@@ -131,75 +217,17 @@ def plan_auto_classify(contract, *, limit: int = 100) -> list[dict[str, Any]]:
         code = str(asset.get("code") or "").strip()
         if code and _JAV_CODE_RE.match(code):
             continue
-        asset_id = int(asset["id"])
-        tags = existing_tags.get(asset_id, set())
-
-        # Tier 1: download_task origin exact match
+        tags = existing_tags.get(int(asset["id"]), set())
         task = _match_task(asset, tasks)
         if task:
-            parsed = _parse_origin(task.get("origin"))
-            if parsed:
-                kind, ref_id = parsed
-                # 若旧任务记成 anime:<id>，再核对一次标题是否属于 AniList Hentai，避免里番误标为普通动漫。
-                if kind == "anime":
-                    task_title = str(task.get("title") or "").strip()
-                    if task_title:
-                        ck = f"origin_check:{_norm(task_title)}"
-                        if ck not in online_cache:
-                            al = _search_anilist_hentai(task_title, sort="match", limit=3, page=1)
-                            norm_t = _norm(task_title)
-                            hit = next(
-                                (it for it in (al.get("items") or [])
-                                 if _norm(it.get("title")) == norm_t or _norm(it.get("original_title")) == norm_t),
-                                None,
-                            )
-                            online_cache[ck] = ("hentai", int(hit["id"]), str(hit.get("title") or ""), "anilist") if hit else None
-                        if online_cache[ck]:
-                            kind = "hentai"
-                            ref_id = online_cache[ck][1]
-                target_tag = TAG_HENTAI if kind == "hentai" else TAG_ANIME
-                if target_tag not in tags:
-                    results.append({
-                        "asset_id": asset_id,
-                        "name": str(asset.get("name") or ""),
-                        "tier": "origin",
-                        "mode": kind,
-                        "tag": target_tag,
-                        "source": SOURCE_ORIGIN,
-                        "confidence": 1.0,
-                        "ref_id": ref_id,
-                        "matched_title": str(task.get("title") or task.get("display_name") or ""),
-                    })
+            handled, planned = _plan_origin_match(asset, task, tags, online_cache)
+            if handled:
+                if planned:
+                    results.append(planned)
                 continue
-
-        # Tier 2: online exact title lookup (AniList Hentai / Bangumi)
-        info = parse_anime_filename(asset.get("name"), path=asset.get("path"))
-        lookup = info.series or info.title
-        if not lookup:
-            continue
-        cache_key = _norm(lookup)
-        if cache_key not in online_cache:
-            # 限制单次在线查询数量避免超时
-            if len(online_cache) >= 20:
-                continue
-            online_cache[cache_key] = _exact_online_match(lookup)
-        matched = online_cache[cache_key]
-        if matched:
-            kind, ref_id, matched_title, provider = matched
-            target_tag = TAG_HENTAI if kind == "hentai" else TAG_ANIME
-            if target_tag not in tags:
-                results.append({
-                    "asset_id": asset_id,
-                    "name": str(asset.get("name") or ""),
-                    "tier": "online",
-                    "mode": kind,
-                    "tag": target_tag,
-                    "source": SOURCE_ONLINE,
-                    "confidence": 0.95,
-                    "ref_id": ref_id,
-                    "provider": provider,
-                    "matched_title": matched_title,
-                })
+        planned = _plan_online_match(asset, tags, online_cache)
+        if planned:
+            results.append(planned)
 
     return results
 

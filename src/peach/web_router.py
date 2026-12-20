@@ -23,7 +23,7 @@ from .web_activity import (
     w_quality_goal,
     w_watch_later,
 )
-from .anime_auto_classify import w_anime_auto_classify
+from .web_anime_classify import w_anime_auto_classify
 from .web_anime import (
     q_anime_calendar,
     q_anime_discover,

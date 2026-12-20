@@ -12,14 +12,16 @@ import threading
 import time
 import urllib.error
 import urllib.parse
-import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import settings_file
+import httpx
+
+from . import peach_proxy, settings_file
+from .anime_words import ANIME_CHINESE_SUB_PATTERN, BANGUMI_HENTAI_TAG, HENTAI_RECENT_DAY_LABELS
 from .user_messages import UserValueError
 
 USER_AGENT = "peach-mitao/1.0 (https://github.com/peach-mitao)"
@@ -56,17 +58,14 @@ def _cache_set(key: str, payload: Any, ttl: float) -> None:
 
 
 def _fetch_json(url: str, *, method: str = "GET", body: dict[str, Any] | None = None) -> Any:
-    data = json.dumps(body).encode("utf-8") if body is not None else None
     headers = {
         "User-Agent": USER_AGENT,
         "Accept": "application/json",
     }
-    if data is not None:
-        headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(url, data=data, headers=headers, method=method)
-    with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
-        raw = resp.read()
-    return json.loads(raw.decode("utf-8"))
+    with peach_proxy.http_client(timeout=REQUEST_TIMEOUT, follow_redirects=True) as client:
+        resp = client.request(method, url, json=body, headers=headers)
+        resp.raise_for_status()
+        return resp.json()
 
 
 def _image_url(images: dict[str, Any] | None) -> str:
@@ -165,26 +164,32 @@ def _int_arg(args: dict[str, Any], key: str, default: int, *, low: int = 1, high
     return max(low, min(high, value))
 
 
+def _format_anilist_date(start: Any) -> str:
+    if not isinstance(start, dict):
+        return ""
+    year, month, day = start.get("year"), start.get("month"), start.get("day")
+    if year and month and day:
+        return f"{int(year):04d}-{int(month):02d}-{int(day):02d}"
+    if year and month:
+        return f"{int(year):04d}-{int(month):02d}"
+    return f"{int(year):04d}" if year else ""
+
+
+def _pick_anilist_titles(title_obj: Any) -> tuple[str, str, str]:
+    obj = title_obj if isinstance(title_obj, dict) else {}
+    native = str(obj.get("native") or "").strip()
+    romaji = str(obj.get("romaji") or "").strip()
+    english = str(obj.get("english") or "").strip()
+    display = native or english or romaji
+    original = native or romaji or english
+    secondary = romaji if romaji and romaji != display else original
+    return display, original, secondary
+
+
 def _normalize_anilist(raw: dict[str, Any]) -> dict[str, Any]:
     media_id = int(raw.get("id") or 0)
-    title_obj = raw.get("title") if isinstance(raw.get("title"), dict) else {}
-    native_title = str(title_obj.get("native") or "").strip()
-    romaji_title = str(title_obj.get("romaji") or "").strip()
-    english_title = str(title_obj.get("english") or "").strip()
-    display_title = native_title or english_title or romaji_title
-    original_title = native_title or romaji_title or english_title
-    start = raw.get("startDate") if isinstance(raw.get("startDate"), dict) else {}
-    year = start.get("year")
-    month = start.get("month")
-    day = start.get("day")
-    if year and month and day:
-        air_date = f"{int(year):04d}-{int(month):02d}-{int(day):02d}"
-    elif year and month:
-        air_date = f"{int(year):04d}-{int(month):02d}"
-    elif year:
-        air_date = f"{int(year):04d}"
-    else:
-        air_date = ""
+    display_title, original_title, secondary_title = _pick_anilist_titles(raw.get("title"))
+    air_date = _format_anilist_date(raw.get("startDate"))
     cover_obj = raw.get("coverImage") if isinstance(raw.get("coverImage"), dict) else {}
     cover_url = str(cover_obj.get("extraLarge") or cover_obj.get("large") or cover_obj.get("medium") or "").strip()
     avg_score = raw.get("averageScore")
@@ -197,7 +202,7 @@ def _normalize_anilist(raw: dict[str, Any]) -> dict[str, Any]:
         "id": media_id,
         "source": "anilist",
         "title": display_title,
-        "original_title": romaji_title if romaji_title and romaji_title != display_title else original_title,
+        "original_title": secondary_title,
         "air_date": air_date,
         "score": score,
         "votes": raw.get("popularity"),
@@ -264,7 +269,7 @@ def _search_anilist_hentai(
             variables["statusIn"] = status_filter
         try:
             data = _fetch_json(ANILIST_URL, method="POST", body={"query": query, "variables": variables})
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
+        except (httpx.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
             return {
                 "source": "anilist",
                 "mode": "hentai",
@@ -306,7 +311,7 @@ def _search_subjects(
     resolved_sort = sort if sort in allowed_sorts else ("match" if keyword else "heat")
     filter_body: dict[str, Any] = {"type": [2]}
     if resolved_mode == "hentai":
-        filter_body["tag"] = ["里番"]
+        filter_body["tag"] = [BANGUMI_HENTAI_TAG]
         filter_body["nsfw"] = True
     if extra_filter:
         filter_body.update(extra_filter)
@@ -321,7 +326,7 @@ def _search_subjects(
         }
         try:
             data = _fetch_json(url, method="POST", body=body)
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
+        except (httpx.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
             return {
                 "source": "bangumi",
                 "mode": resolved_mode,
@@ -360,9 +365,7 @@ def q_anime_calendar(contract, args):
             "days": [
                 {
                     "id": 1,
-                    "en": "Recent",
-                    "cn": "最新里番（AniList）",
-                    "ja": "新作",
+                    **HENTAI_RECENT_DAY_LABELS,
                     "items": recent["items"],
                 }
             ] if recent["items"] else [],
@@ -373,7 +376,7 @@ def q_anime_calendar(contract, args):
     if cached is None:
         try:
             raw_days = _fetch_json(f"{BGM_BASE}/calendar")
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
+        except (httpx.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
             return {"source": "bangumi", "mode": "anime", "days": [], "error": str(exc)}
         days: list[dict[str, Any]] = []
         if isinstance(raw_days, list):
@@ -523,11 +526,7 @@ def w_anime_wants(contract, body):
 
 _MAGNET_HASH_RE = re.compile(r"btih:([0-9a-fA-F]{32,40})")
 _MIKAN_SIZE_RE = re.compile(r"(\d+(?:\.\d+)?\s*(?:TB|GB|MB|KB|GiB|MiB|KiB))", re.I)
-_CHINESE_SUB_RE = re.compile(
-    r"(?:简繁|繁简|双语|雙語|简日|繁日|中日|中字|中文|中文字幕|简体|簡體|繁体|繁體|内嵌|內嵌|内封|內封|外挂|外掛|字幕"
-    r"|(?<![a-z0-9])(?:chs|cht|gb|big5|sc|tc|zh-?cn|zh-?tw|zh-?hans|zh-?hant|chinese)(?![a-z0-9]))",
-    re.I,
-)
+_CHINESE_SUB_RE = re.compile(ANIME_CHINESE_SUB_PATTERN, re.I)
 _CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 
 
@@ -588,30 +587,88 @@ def _child_attr(elem: ET.Element, name: str, attr: str) -> str:
 
 
 def _fetch_text(url: str, *, timeout: float = 10.0) -> str:
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept": "application/rss+xml, application/xml, text/xml, */*",
-        },
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "application/rss+xml, application/xml, text/xml, */*",
+    }
+    with peach_proxy.http_client(timeout=timeout, follow_redirects=True) as client:
+        resp = client.get(url, headers=headers)
+        resp.raise_for_status()
+        return resp.content.decode("utf-8", errors="replace")
+
+
+def _rss_url(source: str, query: str) -> str:
+    encoded = urllib.parse.quote(query)
+    urls = {
+        "mikan": f"https://mikanani.me/RSS/Search?searchstr={encoded}",
+        "dmhy": f"https://share.dmhy.org/topics/rss/rss.xml?keyword={encoded}",
+        "nyaa": f"https://nyaa.si/?page=rss&q={encoded}&c=1_0&f=0",
+        "sukebei": f"https://sukebei.nyaa.si/?page=rss&q={encoded}&c=1_1&f=0",
+    }
+    return urls.get(source, "")
+
+
+def _rss_item_from_node(source: str, node: ET.Element) -> dict[str, Any] | None:
+    title = _child_text(node, "title")
+    if not title:
+        return None
+    link = _child_text(node, "link")
+    enclosure_url = _child_attr(node, "enclosure", "url")
+    enclosure_len = _child_attr(node, "enclosure", "length")
+    description = _child_text(node, "description")
+    pub_date = _child_text(node, "pubDate")
+    info_hash = _child_text(node, "infoHash")
+    seeders_raw = _child_text(node, "seeders")
+    try:
+        seeders = int(seeders_raw) if seeders_raw else None
+    except ValueError:
+        seeders = None
+    size_text = _child_text(node, "size") or _format_bytes(enclosure_len)
+    if not size_text and description:
+        m_size = _MIKAN_SIZE_RE.search(description)
+        if m_size:
+            size_text = m_size.group(1)
+    magnet = _extract_rss_magnet(title, enclosure_url, link, info_hash, description)
+    if not info_hash and magnet:
+        m_hash = _MAGNET_HASH_RE.search(magnet)
+        if m_hash:
+            info_hash = m_hash.group(1).lower()
+    torrent_url = enclosure_url if enclosure_url.startswith("http") else (
+        link if link.endswith(".torrent") else ""
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+    source_url = link if link.startswith("http") else _child_text(node, "guid")
+    return {
+        "id": f"{source}:{info_hash or source_url or title[:40]}",
+        "title": title,
+        "magnet": magnet,
+        "torrent_url": torrent_url,
+        "info_hash": info_hash,
+        "size_text": size_text,
+        "seeders": seeders,
+        "published_at": pub_date,
+        "source": source,
+        "source_url": source_url if source_url.startswith("http") else "",
+        "chinese": bool(_CHINESE_SUB_RE.search(title)) or source in _ZH_SOURCES,
+    }
+
+
+def _extract_rss_magnet(title: str, enclosure_url: str, link: str, info_hash: str, description: str) -> str:
+    if enclosure_url.startswith("magnet:"):
+        return enclosure_url
+    if link.startswith("magnet:"):
+        return link
+    if info_hash:
+        return f"magnet:?xt=urn:btih:{info_hash}&dn={urllib.parse.quote(title)}"
+    if "magnet:?" in description:
+        idx = description.find("magnet:?")
+        return description[idx:].split('"', 1)[0].split("<", 1)[0].strip()
+    return ""
 
 
 def _parse_rss_source(source: str, query: str) -> tuple[list[dict[str, Any]], str]:
-    encoded = urllib.parse.quote(query)
-    if source == "mikan":
-        url = f"https://mikanani.me/RSS/Search?searchstr={encoded}"
-    elif source == "dmhy":
-        url = f"https://share.dmhy.org/topics/rss/rss.xml?keyword={encoded}"
-    elif source == "nyaa":
-        url = f"https://nyaa.si/?page=rss&q={encoded}&c=1_0&f=0"
-    elif source == "sukebei":
-        url = f"https://sukebei.nyaa.si/?page=rss&q={encoded}&c=1_1&f=0"
-    else:
+    url = _rss_url(source, query)
+    if not url:
         return [], ""
-
     try:
         xml_text = _fetch_text(url, timeout=10.0)
         root = ET.fromstring(xml_text)
@@ -622,68 +679,86 @@ def _parse_rss_source(source: str, query: str) -> tuple[list[dict[str, Any]], st
     for node in root.iter():
         if _local_tag(node.tag) != "item":
             continue
-        title = _child_text(node, "title")
-        if not title:
-            continue
-        link = _child_text(node, "link")
-        enclosure_url = _child_attr(node, "enclosure", "url")
-        enclosure_len = _child_attr(node, "enclosure", "length")
-        description = _child_text(node, "description")
-        pub_date = _child_text(node, "pubDate")
-
-        info_hash = _child_text(node, "infoHash")
-        seeders_raw = _child_text(node, "seeders")
-        try:
-            seeders = int(seeders_raw) if seeders_raw else None
-        except ValueError:
-            seeders = None
-
-        size_text = _child_text(node, "size") or _format_bytes(enclosure_len)
-        if not size_text and description:
-            m_size = _MIKAN_SIZE_RE.search(description)
-            if m_size:
-                size_text = m_size.group(1)
-
-        magnet = ""
-        if enclosure_url.startswith("magnet:"):
-            magnet = enclosure_url
-        elif link.startswith("magnet:"):
-            magnet = link
-        elif info_hash:
-            magnet = f"magnet:?xt=urn:btih:{info_hash}&dn={urllib.parse.quote(title)}"
-        elif "magnet:?" in description:
-            idx = description.find("magnet:?")
-            magnet = description[idx:].split('"', 1)[0].split("<", 1)[0].strip()
-
-        if not info_hash and magnet:
-            m_hash = _MAGNET_HASH_RE.search(magnet)
-            if m_hash:
-                info_hash = m_hash.group(1).lower()
-
-        torrent_url = enclosure_url if enclosure_url.startswith("http") else (
-            link if link.endswith(".torrent") else ""
-        )
-        source_url = link if link.startswith("http") else _child_text(node, "guid")
-        item_id = f"{source}:{info_hash or source_url or title[:40]}"
-        items.append({
-            "id": item_id,
-            "title": title,
-            "magnet": magnet,
-            "torrent_url": torrent_url,
-            "info_hash": info_hash,
-            "size_text": size_text,
-            "seeders": seeders,
-            "published_at": pub_date,
-            "source": source,
-            "source_url": source_url if source_url.startswith("http") else "",
-            "chinese": bool(_CHINESE_SUB_RE.search(title)) or source in _ZH_SOURCES,
-        })
-        if len(items) >= 30:
-            break
+        item = _rss_item_from_node(source, node)
+        if item is not None:
+            items.append(item)
+            if len(items) >= 30:
+                break
     return items, ""
 
 
 _ALL_SOURCES = frozenset({"mikan", "dmhy", "nyaa", "sukebei", "indexer"})
+
+
+def _indexer_matches_mode(row: dict[str, Any], mode: str, has_cjk_or_kana: bool) -> bool:
+    key = str(row.get("key") or "").lower()
+    name_l = str(row.get("name") or "").lower()
+    is_tpb = "pirate" in key or "pirate" in name_l
+    if is_tpb and has_cjk_or_kana:
+        return False
+    is_adult_idx = any(tok in key or tok in name_l for tok in ("e-hentai", "ehentai", "sukebei", "hentai"))
+    if mode == "hentai":
+        return is_adult_idx or "dmhy" in key or "dmhy" in name_l or is_tpb
+    return not is_adult_idx
+
+
+def _torznab_entry_to_item(row: dict[str, Any], name: str, entry: Any) -> dict[str, Any] | None:
+    title = str(getattr(entry, "title", "") or "").strip()
+    if not title:
+        return None
+    magnet_url = str(getattr(entry, "magnet_url", "") or "").strip()
+    link = str(getattr(entry, "link", "") or "").strip()
+    info_hash = str(getattr(entry, "infohash", "") or "").strip().lower()
+    if not magnet_url and info_hash:
+        magnet_url = f"magnet:?xt=urn:btih:{info_hash}&dn={urllib.parse.quote(title)}"
+    elif not magnet_url and link.startswith("magnet:"):
+        magnet_url = link
+    if not info_hash and magnet_url:
+        m_hash = _MAGNET_HASH_RE.search(magnet_url)
+        if m_hash:
+            info_hash = m_hash.group(1).lower()
+    size_val = getattr(entry, "size", None)
+    seeders_val = getattr(entry, "seeders", None)
+    return {
+        "id": f"indexer:{row.get('key')}:{info_hash or title[:40]}",
+        "title": title,
+        "magnet": magnet_url,
+        "torrent_url": link if link.startswith("http") else "",
+        "info_hash": info_hash,
+        "size_text": _format_bytes(size_val),
+        "seeders": int(seeders_val) if isinstance(seeders_val, (int, float)) else None,
+        "published_at": str(getattr(entry, "pub_date", "") or ""),
+        "source": "indexer",
+        "source_label": name,
+        "source_url": "",
+        "chinese": bool(_CHINESE_SUB_RE.search(title)) or name.lower() == "dmhy",
+    }
+
+
+def _query_torznab_indexer(row: dict[str, Any], query: str, mode: str, parse_torznab) -> tuple[list[dict[str, Any]], str]:
+    name = str(row.get("name") or row.get("key") or "indexer")
+    base_url = str(row.get("url") or "").rstrip("/")
+    api_key = str(row.get("api_key") or "")
+    params = {"t": "search", "q": query, "limit": "30"}
+    if api_key:
+        params["apikey"] = api_key
+    if mode == "anime":
+        params["cat"] = "5070"
+    try:
+        with peach_proxy.http_client(timeout=10.0, follow_redirects=True) as client:
+            resp = client.get(base_url, params=params, headers={"User-Agent": USER_AGENT})
+            resp.raise_for_status()
+            parsed = parse_torznab(resp.content)
+    except httpx.HTTPStatusError as exc:
+        return [], f"indexer({name}): HTTP {exc.response.status_code}"
+    except Exception as exc:
+        # 严禁把可能含 apikey 的完整 URL 写进错误信息
+        return [], f"indexer({name}): {type(exc).__name__}"
+    found = [
+        item for entry in (parsed or [])[:30]
+        if (item := _torznab_entry_to_item(row, name, entry)) is not None
+    ]
+    return found, ""
 
 
 def _search_torznab_indexers(contract, query: str, mode: str) -> tuple[list[dict[str, Any]], list[str], int]:
@@ -694,92 +769,20 @@ def _search_torznab_indexers(contract, query: str, mode: str) -> tuple[list[dict
     try:
         from .resource_search import Indexers
         from torznab.parser import parse_torznab
-        import httpx
         rows = [row for row in Indexers(service.credentials).load() if row.get("enabled")]
     except Exception:
         return [], [], 0
     if not rows:
         return [], [], 0
 
-    # 按模式与语言只查匹配的索引器：
-    # - 普通动漫跳过 E-Hentai/sukebei，里番跳过 Anibt
-    # - The Pirate Bay 对中文/日文查询常返回无关结果，含中日文字符时自动跳过
     has_cjk_or_kana = bool(re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", query))
-
-    def _matches_mode(row: dict[str, Any]) -> bool:
-        key = str(row.get("key") or "").lower()
-        name_l = str(row.get("name") or "").lower()
-        is_tpb = "pirate" in key or "pirate" in name_l
-        if is_tpb and has_cjk_or_kana:
-            return False
-        is_adult_idx = any(tok in key or tok in name_l for tok in ("e-hentai", "ehentai", "sukebei", "hentai"))
-        if mode == "hentai":
-            return is_adult_idx or "dmhy" in key or "dmhy" in name_l or is_tpb
-        return not is_adult_idx
-
-    selected_rows = [row for row in rows if _matches_mode(row)]
-
-    def _query_one(row: dict[str, Any]) -> tuple[list[dict[str, Any]], str]:
-        name = str(row.get("name") or row.get("key") or "indexer")
-        base_url = str(row.get("url") or "").rstrip("/")
-        api_key = str(row.get("api_key") or "")
-        params = {"t": "search", "q": query, "limit": "30"}
-        if api_key:
-            params["apikey"] = api_key
-        if mode == "anime":
-            params["cat"] = "5070"
-        try:
-            with httpx.Client(timeout=10.0, follow_redirects=True) as client:
-                resp = client.get(base_url, params=params, headers={"User-Agent": USER_AGENT})
-                resp.raise_for_status()
-                parsed = parse_torznab(resp.content)
-        except httpx.HTTPStatusError as exc:
-            return [], f"indexer({name}): HTTP {exc.response.status_code}"
-        except Exception as exc:
-            # 严禁把可能含 apikey 的完整 URL 写进错误信息
-            return [], f"indexer({name}): {type(exc).__name__}"
-        found: list[dict[str, Any]] = []
-        for entry in (parsed or [])[:30]:
-            title = str(getattr(entry, "title", "") or "").strip()
-            if not title:
-                continue
-            magnet_url = str(getattr(entry, "magnet_url", "") or "").strip()
-            link = str(getattr(entry, "link", "") or "").strip()
-            info_hash = str(getattr(entry, "infohash", "") or "").strip().lower()
-            if not magnet_url and info_hash:
-                magnet_url = f"magnet:?xt=urn:btih:{info_hash}&dn={urllib.parse.quote(title)}"
-            elif not magnet_url and link.startswith("magnet:"):
-                magnet_url = link
-            if not info_hash and magnet_url:
-                m_hash = _MAGNET_HASH_RE.search(magnet_url)
-                if m_hash:
-                    info_hash = m_hash.group(1).lower()
-            torrent_url = link if link.startswith("http") else ""
-            size_val = getattr(entry, "size", None)
-            seeders_val = getattr(entry, "seeders", None)
-            pub_val = str(getattr(entry, "pub_date", "") or "")
-            found.append({
-                "id": f"indexer:{row.get('key')}:{info_hash or title[:40]}",
-                "title": title,
-                "magnet": magnet_url,
-                "torrent_url": torrent_url,
-                "info_hash": info_hash,
-                "size_text": _format_bytes(size_val),
-                "seeders": int(seeders_val) if isinstance(seeders_val, (int, float)) else None,
-                "published_at": pub_val,
-                "source": "indexer",
-                "source_label": name,
-                "source_url": "",
-                "chinese": bool(_CHINESE_SUB_RE.search(title)) or name.lower() == "dmhy",
-            })
-        return found, ""
-
+    selected_rows = [row for row in rows if _indexer_matches_mode(row, mode, has_cjk_or_kana)]
     items: list[dict[str, Any]] = []
     warnings: list[str] = []
     if not selected_rows:
         return items, warnings, len(rows)
     with ThreadPoolExecutor(max_workers=len(selected_rows)) as pool:
-        futures = [pool.submit(_query_one, row) for row in selected_rows]
+        futures = [pool.submit(_query_torznab_indexer, row, query, mode, parse_torznab) for row in selected_rows]
         for future in as_completed(futures):
             found, warn = future.result()
             items.extend(found)
