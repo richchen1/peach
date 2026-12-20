@@ -82,6 +82,7 @@ def rows(config, *, windows: bool, probe: bool = False, known: dict | None = Non
                            "root_id": root_id, "library_id": value["library_id"],
                            "library": library["name"], "library_icon": library.get("icon", ""),
                            "library_color": library.get("color", ""),
+                           "library_content_type": media_identity.library_content_type(library),
                            "library_policy": library.get("policy", "") or "auto",
                            "library_stages": library.get("stages", ""),
                            "cost": cost_for(location, root, config),

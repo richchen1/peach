@@ -103,7 +103,7 @@ function filtersAt(pathname: string, search: string, entering: boolean, shell: C
     state: nextState,
     ...sortFromAddress(params.get('sort'), params.get('dir'), defaultSort, defaultSortDirection),
     seed: params.get('seed') || (entering ? newSeed() : previous.seed || newSeed()),
-    q: params.get('q') || '', jav: params.get('jav') || '',
+    q: params.get('q') || '', jav: params.get('jav') || '', anime: params.get('anime') || '',
     performer: params.get('performer') || '', series: params.get('series') || '',
     year: params.get('year') || '', translation_missing: params.get('translation_missing') || '',
     browse: params.get('browse') === 'folders' || params.get('folder') ? 'folders' : '',

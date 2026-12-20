@@ -1,7 +1,7 @@
 /* composition 域控制器：本域状态与动作，启动由 Application 的生命周期统一安装。 */
 import { loadingState, renderInitialSurfaceLoading } from './loading.js';
 import { clearHomeFeed, feedState, installEntityShapeBootstrap, isFeedNewPath, loadEntityShapes, prepareHomeFeed } from './feed.js';
-import { buildManageBar, closeStats, enterManagementSurface, loadSyncedSettings, mountManageHeader, mountSidebar, openManage, openSettings, paintCatalogPageTitle, paintListTitle, scheduleStickySurfaces, showHomeSurfaces, showManagementBody, syncHeaderActions } from './layout.js';
+import { buildManageBar, closeStats, enterManagementSurface, loadSyncedSettings, mountManageHeader, mountSidebar, openManage, openSettings, paintCatalogPageTitle, paintListTitle, reloadAfterWrite, scheduleStickySurfaces, showHomeSurfaces, showManagementBody, syncHeaderActions } from './layout.js';
 import { disposeStage, mediaState, openItem, openJavMovie, openPlaylist, openQueue, openTok } from './media.js';
 import { currentBarsContext, entityState, openEntity, revealForIsland, routeEntityPage, showEntityMissing } from './entity.js';
 import { applyFilterStateInPlace, buildBars, catalogState, clearCatalogGrid, gridTaken, loadCatalog, onlineDefaultLoc, paintCatalogGrid, refreshFacetCounts, syncCatalogFilterScreen, toggleTag } from './catalog.js';
@@ -23,6 +23,7 @@ import { navigationLinkPath } from './../history/links';
 import { isPreferencePath, preferenceSection } from './../history/settings-route';
 import { scrollToAnchor } from '../ui-kit/anchor-scroll';
 import { loadRouter, settingsPanelApi } from '../react/application-residents';
+import { mountAnimeHeader } from '../react/anime/anime-header-mount';
 import { applicationEffects } from './effects';
 export const compositionState = { shellActions: undefined, routing: undefined };
 
@@ -41,16 +42,17 @@ renderInitialSurfaceLoading();
 /* 首页标题随首屏骨架一起出现：等路由打开目录后再显示，会把骨架整页往下推一跳。其余状态页的标题仍由 `paintListTitle` 定。 */
 if(location.pathname==='/'){
   const query=new URLSearchParams(location.search);
-  if(!query.has('state')&&query.get('jav')!=='1'){
+  if(!query.has('state')&&query.get('jav')!=='1'&&query.get('anime')!=='1'&&query.get('anime')!=='hentai'){
     $('#catalogPageHeading').hidden=false;paintCatalogPageTitle($('#catalogPageHeading'),query.get('q'));
   }
 }
-/* 没有上次的布局记录时，提前确认新作那一行是否需要留位。 */
-if(isFeedNewPath(decodeURIComponent(location.pathname))){
+/* 没有上次的布局记录时，提前确认新作那一行是否需要留位；动漫/里番馆藏不挂 JAV 新作横条。 */
+if(isFeedNewPath(decodeURIComponent(location.pathname))&&new URLSearchParams(location.search).get('anime')!=='1'&&new URLSearchParams(location.search).get('anime')!=='hentai'){
   if(catalogState.homeHasFeed===null)loadingState.entityShapesReady=loadEntityShapes();
   prepareHomeFeed($('#feedNew'));
 }
 mountSidebar();
+mountAnimeHeader(path => compositionState.shellActions.navigate(path), () => { void reloadAfterWrite(); });
 compositionState.shellActions = {
   openSettings:(section,anchor)=>openSettings(section,true,anchor),
   closeSettings:()=>settingsPanelApi()?.close(false),

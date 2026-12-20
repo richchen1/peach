@@ -80,6 +80,7 @@ export interface SetupFolder {
   library_icon?: string;
   library_color?: string;
   cost?: 'free' | 'metered' | '';
+  library_content_type?: import('../../settings/library-policy-settings').LibraryContentType;
   library_policy?: import('../../settings/library-policy-settings').Preset;
   library_stages?: string;
 }

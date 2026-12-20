@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "2195707e-f504-4fd9-8277-3e083a7c78af", e._sentryDebugIdIdentifier = "sentry-dbid-2195707e-f504-4fd9-8277-3e083a7c78af");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "62153a5a-92a1-48e7-b164-6d8ed989eb1a", e._sentryDebugIdIdentifier = "sentry-dbid-62153a5a-92a1-48e7-b164-6d8ed989eb1a");
 	} catch {}
 })();
 import { ActionMenu as e, ActionMenuItem as t, Button as n, EmptyFocusButton as r, EmptyState as i, IndexSearch as a, Input as o, MixCard as s, ModalFrame as c, ModalHeader as l, ObjectOrderDialog as u, PLAYLISTS_KEY as d, RetryNote as f, __toESM as p, busyProps as m, confirmModal as h, createPlaylist as g, deletePlaylist as _, errorMessage as v, fetchPlaylist as y, fetchPlaylists as b, keepPlaylist as x, posterUrl as S, recreatePlaylist as C, refreshPlaylists as w, renamePlaylist as T, reorderPlaylist as E, require_jsx_runtime as D, require_react as O, resumeAssetId as k, spriteGlyph as A, t as j, useMutation as M, useQuery as N } from "./peach-app.js";
@@ -315,6 +315,7 @@ function K({ row: e, close: t, toast: n }) {
 		dropOnRow: !0,
 		title: j("catalog:playlistOrder.dialogTitle", { name: e.name }),
 		close: t,
+		sortByNameLabel: j("catalog:playlistOrder.sortByName"),
 		pending: r.isFetching || r.isPending,
 		loadFailure: r.isError ? /* @__PURE__ */ (0, F.jsx)(f, {
 			message: v(r.error),
@@ -324,11 +325,11 @@ function K({ row: e, close: t, toast: n }) {
 			id: String(e.id),
 			name: e.title || e.name || j("catalog:playlistOrder.fallbackName", { id: e.id })
 		})),
-		save: async (t) => {
-			i && (await E(e.id, t.map(Number)), w(), n(j("catalog:playlistOrder.saved"), { undo: V(() => E(e.id, i.items.map((e) => e.id))) }));
+		save: async (t, r) => {
+			i && (await E(e.id, t.map(Number), !!r), w(), n(j("catalog:playlistOrder.saved"), { undo: V(() => E(e.id, i.items.map((e) => e.id))) }));
 		}
 	});
 }
 export { G as PlaylistsPage };
 
-//# debugId=2195707e-f504-4fd9-8277-3e083a7c78af
+//# debugId=62153a5a-92a1-48e7-b164-6d8ed989eb1a

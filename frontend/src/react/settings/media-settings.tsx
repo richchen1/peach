@@ -39,7 +39,8 @@ import { sourceDefaultCost, type SourceCost } from '../../core/media-sources';
 import { randomId } from '../../core/random-id';
 import { libraryAutoChoice, LibraryIconPicker } from './library-icon-picker';
 import {
-  AUTO_STAGES, LibraryColorPicker, PolicyLegend, PresetSelect, StageChooser, type Preset, type Stage,
+  AUTO_STAGES, ContentTypeSelect, LibraryColorPicker, PolicyLegend, PresetSelect, StageChooser,
+  type LibraryContentType, type Preset, type Stage,
 } from './library-policy-settings';
 import { PushDiscoveryForm } from './push-discovery-settings';
 import { rememberShape } from '../../configuration-skeleton';
@@ -78,12 +79,13 @@ interface MediaRow {
   transport: 'smb' | 'filesystem';
   smb_username?: string; smb_password?: string; smb_encrypt?: boolean;
   path: string; location: string; root: string; root_id?: string; library_id: string; library: string; library_icon: string;
-  library_color: string; library_policy: Preset; library_stages: string; cost: SourceCost | ''; change_mode?: string;
+  library_color: string; library_content_type: LibraryContentType; library_policy: Preset; library_stages: string; cost: SourceCost | ''; change_mode?: string;
 }
 /** 媒体库这一级的字段：同一媒体库的各行一起改、一起跟随。 */
 const libraryFields = (row: MediaRow) => ({
   library_id: row.library_id, library: row.library, library_icon: row.library_icon,
-  library_color: row.library_color, library_policy: row.library_policy, library_stages: row.library_stages,
+  library_color: row.library_color, library_content_type: row.library_content_type,
+  library_policy: row.library_policy, library_stages: row.library_stages,
 });
 const stagesOf = (row: MediaRow): readonly Stage[] =>
   row.library_stages ? AUTO_STAGES.filter(stage => row.library_stages.split(',').includes(stage)) : [];
@@ -92,7 +94,7 @@ interface SaveResult { saved: boolean; url: string; revision: string }
 
 const blankRow = (path = ''): MediaRow => ({
   path, transport: path.startsWith('smb://') ? 'smb' : 'filesystem', location: 'local', root: '', library_id: randomId(), library: '', library_icon: '',
-  library_color: '', library_policy: 'auto', library_stages: '', cost: 'free',
+  library_color: '', library_content_type: 'default', library_policy: 'auto', library_stages: '', cost: 'free',
 });
 
 function initialRows(data: ConfigurationData): MediaRow[] {
@@ -102,7 +104,9 @@ function initialRows(data: ConfigurationData): MediaRow[] {
       transport: row.transport === 'smb' || row.path.startsWith('smb://') ? 'smb' : 'filesystem',
       smb_username: row.smb_username, smb_password: '', smb_encrypt: row.smb_encrypt,
       path: row.path, location: row.location, root: row.root, library: row.library || '', library_icon: row.library_icon || '',
-      library_color: row.library_color || '', library_policy: row.library_policy || 'auto', library_stages: row.library_stages || '',
+      library_color: row.library_color || '',
+      library_content_type: row.library_content_type === 'anime' ? 'anime' : 'default',
+      library_policy: row.library_policy || 'auto', library_stages: row.library_stages || '',
       root_id: row.root_id, library_id: row.library_id || randomId(),
       cost: row.cost ?? sourceDefaultCost(row.location),
     }));
@@ -187,7 +191,8 @@ function MediaForm({ data, receipt, active }: ConfigurationGroupProps & { active
       return;
     }
     const created = randomId();
-    edit(index, { library_id: created, library: '', library_icon: '', library_color: '', library_policy: 'auto', library_stages: '' });
+    edit(index, { library_id: created, library: '', library_icon: '', library_color: '',
+      library_content_type: 'default', library_policy: 'auto', library_stages: '' });
     setNamed(created);
   };
 
@@ -283,17 +288,27 @@ function MediaForm({ data, receipt, active }: ConfigurationGroupProps & { active
                     value={library.library} onChange={(value) => editLibrary(first, { library: value })} />
                   <LibraryColorPicker id={library.library_id} name={library.library} value={library.library_color}
                     onChange={(library_color) => editLibrary(first, { library_color })} />
-                  {/* 第一次切到自定义时先勾上全部步骤，用户再去掉不要的。 */}
-                  <PresetSelect name={name} value={preset}
-                    onChange={(value) => editLibrary(first, {
-                      library_policy: value,
-                      library_stages: value !== 'custom' ? '' : library.library_stages || AUTO_STAGES.join(','),
+                  <ContentTypeSelect name={name} value={library.library_content_type}
+                    onChange={(library_content_type) => editLibrary(first, {
+                      library_content_type,
+                      library_policy: library_content_type === 'anime' ? 'local' : library.library_policy,
+                      library_stages: library_content_type === 'anime' ? '' : library.library_stages,
                     })} />
+                  {/* 动漫库固定仅本地整理；常规库第一次切到自定义时先勾上全部步骤，用户再去掉不要的。 */}
+                  {library.library_content_type !== 'anime' ? (
+                    <PresetSelect name={name} value={preset}
+                      onChange={(value) => editLibrary(first, {
+                        library_policy: value,
+                        library_stages: value !== 'custom' ? '' : library.library_stages || AUTO_STAGES.join(','),
+                      })} />
+                  ) : null}
                 </div>
-                {preset === 'custom'
-                  ? <StageChooser name={name} value={stagesOf(library)} previewsOff={previewsOff}
-                    onChange={(value) => editLibrary(first, { library_stages: AUTO_STAGES.filter(stage => value.includes(stage)).join(',') })} />
-                  : null}
+                {library.library_content_type === 'anime'
+                  ? <Help>{t('settings:libraryContentType.animeNote')}</Help>
+                  : preset === 'custom'
+                    ? <StageChooser name={name} value={stagesOf(library)} previewsOff={previewsOff}
+                      onChange={(value) => editLibrary(first, { library_stages: AUTO_STAGES.filter(stage => value.includes(stage)).join(',') })} />
+                    : null}
                 <div data-library-folders="" role="group" aria-label={t('settings:mediaLibraries.directoriesLabel', { name })}>
                 {members.map(({ row, index }) => {
                   const login = savedSmbLogin(row);

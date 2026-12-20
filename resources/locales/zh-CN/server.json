@@ -2529,6 +2529,7 @@
       "libraryNameInvalid": "媒体库名称请使用 1 到 80 个可见字符",
       "libraryIconInvalid": "请选择列表中的媒体库图标",
       "libraryColorInvalid": "请选择列表中的来源色",
+      "libraryContentTypeInvalid": "请选择列表中的媒体库内容类型",
       "libraryPolicyInvalid": "请选择列表中的处理方式",
       "stagesInvalid": "处理步骤无效",
       "rootLibraryMissing": "存储根目录的媒体库不存在",

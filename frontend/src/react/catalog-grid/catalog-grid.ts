@@ -14,6 +14,7 @@ import { apiGet } from '../../api';
 import { readColumnFilters } from '../../column-filters';
 import { javImageKind } from '../../jav-artwork';
 import type { CatalogGridProps, MediaItem, MediaPage } from './types';
+import type { PlaylistRow } from '../playlists/playlists';
 import { queryClient } from '../query';
 import { PORTRAIT } from '../../core/stored-values';
 import { getCatalogListPosition } from './catalog-list-position';
@@ -213,8 +214,110 @@ export function mixSeed(visible: readonly MediaItem[], javImage: string): MediaI
     || visible[visible.length - 1];
 }
 
-/** 网格里的一格：一张作品卡，或一张 Mix。 */
-export type Tile = { kind: 'card'; item: MediaItem } | { kind: 'mix'; seed: MediaItem };
+/** 网格里的一格：一张作品卡、一张 Mix、一张折叠后的合集（播放列表）卡，或一张自动聚合的动漫系列卡。 */
+export type Tile =
+  | { kind: 'card'; item: MediaItem }
+  | { kind: 'mix'; seed: MediaItem }
+  | { kind: 'playlist'; playlist: PlaylistRow }
+  | { kind: 'anime-series'; key: string; name: string; items: MediaItem[] };
+
+const ANIME_NATURAL_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const ANIME_LEADING_GROUP = /^(?:\[[^\]]{1,40}\]|【[^】]{1,40}】)\s*/;
+const ANIME_TRAILING_BRACKET = /\s*(\[[^\]]*\]|【[^】]*】|\([^)]*\)|（[^）]*）)$/;
+const ANIME_EP_BRACKET = /^(?:\[|【|\(|（)\s*(?:(?:EP?|OVA|OAD|SP|VOL)\.?\s*)?\d{1,3}(?:\.\d+)?(?:v\d+)?\s*(?:\]|】|\)|）)$/i;
+const ANIME_EP_SUFFIX = /(?:\s*[-—–_.]+\s*(?:S\d{1,2}E\d{1,3}|第\s*\d{1,3}(?:\.\d+)?\s*[集话話回期卷部]|(?:OVA|OAD|SP|EP|E|Vol)\.?\s*\d{1,3}(?:\.\d+)?|#\s*\d{1,3}|\d{1,3}(?:\.\d+)?(?:v\d+)?)|\s+(?:S\d{1,2}E\d{1,3}|第\s*\d{1,3}(?:\.\d+)?\s*[集话話回期卷部]|(?:OVA|OAD|SP|EP|E|Vol)\.?\s*\d{1,3}(?:\.\d+)?|#\s*\d{1,3}|\d{1,3}(?:\.\d+)?(?:v\d+)?))$/i;
+
+/** 从动漫条目推断所属系列名：优先用已归类的 `series`，否则先剥离发布组与末尾技术参数括号，再剥离集数标记。 */
+export function inferAnimeSeriesName(item: MediaItem): string {
+  const existing = typeof item.series === 'string' ? item.series.trim() : '';
+  if (existing) return existing;
+  const raw = String(item.name || item.display_title || '').trim();
+  if (!raw) return '';
+  let stem = raw.replace(/\.[a-z0-9]{2,4}$/i, '').trim();
+  while (ANIME_LEADING_GROUP.test(stem)) {
+    const next = stem.replace(ANIME_LEADING_GROUP, '').trim();
+    if (!next) break;
+    stem = next;
+  }
+  let foundEpisode = false;
+  while (true) {
+    const match = stem.match(ANIME_TRAILING_BRACKET);
+    if (!match) break;
+    if (ANIME_EP_BRACKET.test(match[1])) foundEpisode = true;
+    const next = stem.slice(0, match.index).trim();
+    if (!next) break;
+    stem = next;
+  }
+  const stripped = stem.replace(ANIME_EP_SUFFIX, '').replace(/[\s\-—–_·.]+$/, '').trim();
+  if (stripped && stripped.length >= 2 && (stripped !== stem || foundEpisode)) return stripped;
+  return '';
+}
+
+/** 动漫馆藏把未入手动播放列表的同系列多集自动折叠成单张系列卡（不写数据库，自然排序从小到大）。
+ *  同时移除目录页随机插入的 `HomeMix` 卡，避免与动漫系列/合集卡混排。 */
+export function collapseAnimeSeries(tiles: readonly Tile[]): Tile[] {
+  const grouped = new Map<string, { name: string; items: MediaItem[] }>();
+  const keyById = new Map<number, string>();
+  for (const tile of tiles) {
+    if (tile.kind !== 'card') continue;
+    const name = inferAnimeSeriesName(tile.item);
+    if (!name) continue;
+    const key = name.toLocaleLowerCase();
+    let bucket = grouped.get(key);
+    if (!bucket) {
+      bucket = { name, items: [] };
+      grouped.set(key, bucket);
+    }
+    bucket.items.push(tile.item);
+    keyById.set(tile.item.id, key);
+  }
+
+  const emitted = new Set<string>();
+  const out: Tile[] = [];
+  for (const tile of tiles) {
+    if (tile.kind === 'mix') continue;
+    if (tile.kind !== 'card') { out.push(tile); continue; }
+    const key = keyById.get(tile.item.id);
+    const bucket = key ? grouped.get(key) : undefined;
+    if (!key || !bucket || bucket.items.length < 2) {
+      out.push(tile);
+      continue;
+    }
+    if (!emitted.has(key)) {
+      emitted.add(key);
+      const sorted = [...bucket.items].sort((a, b) =>
+        ANIME_NATURAL_COLLATOR.compare(String(a.name || a.display_title || ''), String(b.name || b.display_title || '')),
+      );
+      out.push({ kind: 'anime-series', key, name: bucket.name, items: sorted });
+    }
+  }
+  return out;
+}
+
+/** 动漫馆藏把已入播放列表（合集）的作品折叠成单张合集卡：
+ *  每部作品只归入第一个所属合集，首次出现位置换成合集卡，同合集其余单集跳过。 */
+export function collapsePlaylists(tiles: readonly Tile[], playlists: readonly PlaylistRow[]): Tile[] {
+  if (!playlists.length) return [...tiles];
+  const byAsset = new Map<number, PlaylistRow>();
+  for (const playlist of playlists) {
+    for (const assetId of playlist.member_ids || []) {
+      if (!byAsset.has(assetId)) byAsset.set(assetId, playlist);
+    }
+  }
+  if (!byAsset.size) return [...tiles];
+  const emitted = new Set<number>();
+  const out: Tile[] = [];
+  for (const tile of tiles) {
+    if (tile.kind !== 'card') { out.push(tile); continue; }
+    const playlist = byAsset.get(tile.item.id);
+    if (!playlist) { out.push(tile); continue; }
+    if (!emitted.has(playlist.id)) {
+      emitted.add(playlist.id);
+      out.push({ kind: 'playlist', playlist });
+    }
+  }
+  return out;
+}
 
 /** 把已取回的各页排成一列格子。首枚 Mix 等累计够八张再插入，随后各页独立插入。
  *  `pageStarts[i]` 是第 i 页在这一列里的起点，竖屏带的落点要落在那一页新增的格子之间。 */

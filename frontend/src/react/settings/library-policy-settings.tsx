@@ -18,6 +18,7 @@ import '../components/glow-preset-grid.css';
 import './library-policy-settings.css';
 
 export type Preset = 'auto' | 'local' | 'custom';
+export type LibraryContentType = 'default' | 'anime';
 export const STAGES = [
   ['probe', t('settings:libraryPolicy.stepProbe')],
   ['metadata', t('settings:libraryPolicy.stepMetadata')],
@@ -51,6 +52,32 @@ export function PolicyLegend() {
         <Help>{POLICY_COVER_NOTE}</Help>
       </Disclosure>
     </div>
+  );
+}
+
+const CONTENT_TYPES: readonly (readonly [LibraryContentType, string, string])[] = [
+  ['default', t('settings:libraryContentType.default'), t('settings:libraryContentType.defaultHint')],
+  ['anime', t('settings:libraryContentType.anime'), t('settings:libraryContentType.animeHint')],
+];
+
+/** 标题行里的内容类型下拉：常规影片走番号识别与来源链，动漫按片名与集数本地整理。 */
+export function ContentTypeSelect({ name, value, onChange }: {
+  name: string; value: LibraryContentType; onChange(value: LibraryContentType): void;
+}) {
+  return (
+    <Select data-library-content-type="" className="w-full" aria-label={t('settings:libraryContentType.label', { name })}
+      selectedKey={value} prefix={t('settings:libraryContentType.prefix')}
+      renderValue={<span className="truncate">{CONTENT_TYPES.find(([key]) => key === value)?.[1]}</span>}
+      onSelectionChange={key => onChange(String(key) as LibraryContentType)}>
+      {CONTENT_TYPES.map(([key, label, hint]) => (
+        <SelectItem key={key} id={key} textValue={label}>
+          <span className="flex min-w-0 flex-col">
+            <span>{label}</span>
+            <span className="text-body-2-regular text-text-secondary whitespace-normal">{hint}</span>
+          </span>
+        </SelectItem>
+      ))}
+    </Select>
   );
 }
 

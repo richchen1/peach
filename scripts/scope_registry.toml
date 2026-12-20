@@ -10,7 +10,7 @@ checks = [
 ]
 follow = ["test_follow*.py", "test_http.py", "test_migrations.py", "test_wants_web.py"]
 catalog = [
-    "test_ad_judgement.py", "test_junk_visual.py", "test_composite_name_split.py", "test_media_libraries.py",
+    "test_ad_judgement.py", "test_anime_branch.py", "test_junk_visual.py", "test_composite_name_split.py", "test_media_libraries.py",
     "test_media_folders.py", "test_content_region.py", "test_performer_delete.py", "test_entity_batch.py",
     "test_duplicate_identity_merge.py", "test_entity_classification.py", "test_company_profiles.py",
     "test_fc2_sellers.py", "test_entity_merge.py", "test_entity_redirect.py", "test_fastapi_api.py",
@@ -47,7 +47,7 @@ sync = [
     "test_runtime_prepare.py", "test_listening.py", "test_desktop_alerts.py",
 ]
 metadata = [
-    "test_junk_visual.py", "test_custom_metadata.py", "test_scraping_access.py", "test_browser_transport.py", "test_metadata*.py",
+    "test_junk_visual.py", "test_anime_branch.py", "test_custom_metadata.py", "test_scraping_access.py", "test_browser_transport.py", "test_metadata*.py",
     "test_follow_source_browser_login.py",
     "test_genre_taxonomy.py", "test_processing_control.py", "test_processing_traffic.py",
     "test_processing_inventory.py", "test_fc2*.py", "test_local_poster.py", "test_media_io.py",
@@ -231,6 +231,7 @@ follow = [
 # （web）就红，而改词表的人跑不到那两个域——2026-09-21 就是这样把 master 跑红的。
 "src/peach/genre_taxonomy.py" = ["metadata", "catalog", "web"]
 # 标签词表是 genre 投影的落点，复核页与目录页也按它筛选。
+"src/peach/anime_rules.py" = ["metadata", "catalog"]
 "src/peach/catalog_rules.py" = ["metadata", "catalog", "web"]
 # 内容数据模块与带 code 的原句（ADR-0159）：没有自己的测试文件，域取直接用它们的那些模块。
 # 账本取值、文件名原词与 `Said` 散在扫描、采集、关注、下载与页面各处，几乎每个域都有读者。

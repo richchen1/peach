@@ -100,6 +100,8 @@ export function renderInitialSurfaceLoading(){
      标题和页签一开始就在最终位置上。 */
   const params=new URLSearchParams(location.search);
   if(path==='/jav'||(path==='/'&&params.get('jav')==='1'))$('#javLibraryHeader').hidden=false;
+  const animeHeader=$('#animeLibraryHeader');
+  if(animeHeader&&(path==='/anime'||(path==='/'&&(params.get('anime')==='1'||params.get('anime')==='hentai'))))animeHeader.hidden=false;
   if(path==='/jav'&&javTab(params.get('tab'))==='library'){
     renderCatalogLoading(t('shell:skeleton.loadingCollection'));return;
   }

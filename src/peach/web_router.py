@@ -23,6 +23,15 @@ from .web_activity import (
     w_quality_goal,
     w_watch_later,
 )
+from .anime_auto_classify import w_anime_auto_classify
+from .web_anime import (
+    q_anime_calendar,
+    q_anime_discover,
+    q_anime_online,
+    q_anime_resources,
+    q_anime_wants,
+    w_anime_wants,
+)
 from .web_batch import q_ads, q_duplicates, w_ads_dispose_all, w_ads_restore_all, w_batch, w_empty_trash
 from .web_entity_batch import q_entity_batch_plan, w_entity_batch
 from .web_performer_delete import q_performer_delete_candidates, q_performer_delete_plan, w_performer_delete
@@ -35,6 +44,7 @@ from .web_catalog import (
     catalog_filter,
     catalog_root_predicate,
     column_page,
+    q_anime_series,
     q_editions,
     q_facets,
     q_item,
@@ -464,6 +474,12 @@ GET_HANDLERS = {
     "/api/wants/magnets": q_want_magnets,
     "/api/stats": _get_stats,
     "/api/stats/items": q_stats_items,
+    "/api/anime/series": q_anime_series,
+    "/api/anime/calendar": q_anime_calendar,
+    "/api/anime/discover": q_anime_discover,
+    "/api/anime/online": q_anime_online,
+    "/api/anime/resources": q_anime_resources,
+    "/api/anime/wants": q_anime_wants,
     "/api/tops": _get_tops,
     "/api/ads": _get_ads,
     "/api/related": _get_related,
@@ -529,6 +545,8 @@ POST_HANDLERS = {
     "/api/preference": w_preference,
     "/api/quality-goal": w_quality_goal,
     "/api/wants": w_wants,
+    "/api/anime/wants": w_anime_wants,
+    "/api/anime/auto-classify": w_anime_auto_classify,
     "/api/item-tag": w_item_tag,
     "/api/item-edit": w_item_edit,
     "/api/catalog-membership": w_catalog_membership,
@@ -585,6 +603,8 @@ READ_ONLY_POST_ROUTES = frozenset({
     "/api/organize/preview",
     # 人脸模型存在本机 tools 目录，取一次不碰账本。
     "/api/face-models",
+    # 动漫「想要」清单存于 state/anime-wants.json，不碰 ledger.db。
+    "/api/anime/wants",
 })
 # `/api/resource-sync/apply` 不在上面：它永久删除文件已不在盘上的账本行，走的是
 # `purge_assets`。检查那一步只读盘，候选留在进程内存里；它在任务中心的那一行

@@ -2529,6 +2529,7 @@
       "libraryNameInvalid": "Library names must be 1 to 80 visible characters.",
       "libraryIconInvalid": "Choose a library icon from the list.",
       "libraryColorInvalid": "Choose a source color from the list.",
+      "libraryContentTypeInvalid": "Choose a library content type from the list.",
       "libraryPolicyInvalid": "Choose a processing mode from the list.",
       "stagesInvalid": "Invalid processing steps.",
       "rootLibraryMissing": "The library for this storage root directory doesn't exist.",

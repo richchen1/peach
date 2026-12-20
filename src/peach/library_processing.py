@@ -39,7 +39,9 @@ from .genre_decisions import load_genre_decisions
 from .metadata import (candidate_text_is_valid, source_text_is_valid,
                        extract_catalog_evidence, extract_peach_fields, relay_args,
                        validate_provider_code)
-from . import metadata_routes
+from . import media_libraries, metadata_routes
+from .anime_rules import parse_anime_filename
+from .entities import upsert_asset_entity
 from . import media_identity
 from . import western_artwork
 from . import western_catalog, western_tpdb
@@ -1717,8 +1719,10 @@ def _missing_fields(row, local_fields=()):
             if field not in local_fields and not row.get(COLUMN_OF.get(field, field))]
 
 
-def _queue_metadata(prepared, row, code, verify_existing, fields, entries, has_nfo, local_ok):
-    """已有边车或发行识别证据的作品进入外部采集队列。"""
+def _queue_metadata(prepared, row, code, verify_existing, fields, entries, has_nfo, local_ok, *, anime=False):
+    """已有边车或发行识别证据的作品进入外部采集队列；动漫库仅本地整理，不入外部队列。"""
+    if anime:
+        return
     if code or has_nfo or western_artwork.scene_identity(row) is not None:
         prepared.append((row, code, verify_existing, fields, entries, local_ok))
 
@@ -3555,22 +3559,45 @@ def _read_local_metadata(config, db_path, row, cover_root, listing, state, updat
     if not available:
         issue(row, phrase(_MEDIA_INACCESSIBLE), action='reading_local', retryable=True)
         return None
-    code = _provider_code(row['code']) or _filename_code(row, code_patterns)
+    with closing(sqlite3.connect(db_path, timeout=30)) as _kw_conn:
+        anime_keywords = read_settings(_kw_conn).get('animeKeywords')
+    anime = media_libraries.is_anime_asset(config, row.get('path'), row.get('name'), keywords=anime_keywords)
+    code = None if anime else (_provider_code(row['code']) or _filename_code(row, code_patterns))
+    if anime:
+        roots = tuple(root for paths in config.locations.values() for root in paths)
+        info = parse_anime_filename(row.get('name'), path=row.get('path'), library_roots=roots)
+        anime_fields = {}
+        if info.title and not row.get('catalog_title'):
+            anime_fields['catalog_title'] = info.title
+        if info.series and not row.get('series'):
+            anime_fields['series'] = info.series
+        if anime_fields:
+            with closing(sqlite3.connect(db_path, timeout=30)) as connection, connection:
+                write_owned_fields(connection, [row['id']], anime_fields, SCAN_FILENAME, require_empty=True)
+                if 'series' in anime_fields:
+                    saved = connection.execute("SELECT series FROM asset WHERE id=?", (row['id'],)).fetchone()
+                    if saved and saved[0] == info.series:
+                        upsert_asset_entity(
+                            connection, kind='series', name=info.series, asset_id=row['id'],
+                            role='series', source=SCAN_FILENAME,
+                        )
+            state['identified'] += 1
     payload = None
     entries = []
     nfo, posters = listing.sidecars(video)
     if nfo:
         try:
             payload, raw = read_nfo(nfo)
-            if payload['id'] and code and not same_release_code(code, payload['id']):
-                raise UserValueError('errors.libraryProcessing.nfoCodeConflict')
-            code = code or _provider_code(payload['id'])
+            if not anime:
+                if payload['id'] and code and not same_release_code(code, payload['id']):
+                    raise UserValueError('errors.libraryProcessing.nfoCodeConflict')
+                code = code or _provider_code(payload['id'])
         except InterruptedError:
             raise
         except (OSError, ValueError, ET.ParseError) as error:
             issue(row, said_of(error), action='reading_local', retryable=isinstance(error, OSError))
             payload = None
-    if code and not row['code']:
+    if not anime and code and not row['code']:
         with closing(sqlite3.connect(db_path, timeout=30)) as connection, connection:
             write_owned_fields(connection, [row['id']], {'code': code}, SCAN_FILENAME, require_empty=True)
         state['identified'] += 1
@@ -3733,7 +3760,9 @@ class _LocalEvidenceCache:
         self.listing, self.state, self.path = listing, state, path
         prune_local_evidence(path, state.get('local_metadata'))
         with closing(sqlite3.connect(db_path, timeout=30)) as connection:
-            stored = read_settings(connection).get('codePatterns')
+            stored_settings = read_settings(connection)
+            stored = stored_settings.get('codePatterns')
+            self.anime_keywords = stored_settings.get('animeKeywords')
         self.code_patterns = _configured_code_patterns(stored)
         self.items_root = path.parent / (path.stem + '-items')
         self.index_path = self.items_root / 'index.json'
@@ -3760,8 +3789,11 @@ class _LocalEvidenceCache:
         directory = self.listing.fingerprint(video.parent)
         if directory is None:
             return None
-        return hashlib.sha256(json.dumps([directory, video.name, str(ledger_code or '')],
-                                         ensure_ascii=False).encode('utf-8')).hexdigest()
+        content_type = media_libraries.content_type_for_path(self.config, row.get('path'))
+        parts = [directory, video.name, str(ledger_code or '')]
+        if content_type != 'default':
+            parts.append(content_type)
+        return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode('utf-8')).hexdigest()
 
     def _current_parser(self, row, cached, has_nfo):
         from .upgrade_stock_repair import needs_filename_code
@@ -4193,7 +4225,11 @@ def process_library(config, db_path, candidate_root, cover_root, *, location='co
                 local_fields = _fields(payload, genre_decisions) if payload else {}
                 publish(row, code, local_fields, verify_existing, entries)
                 _queue_metadata(prepared, row, code, verify_existing, local_fields, entries, bool(payload),
-                                state['issue_count'] == issues_before)
+                                state['issue_count'] == issues_before,
+                                anime=media_libraries.is_anime_asset(
+                                    config, row.get('path'), row.get('name'),
+                                    keywords=local_evidence.anime_keywords,
+                                ))
                 update(checked=completed_count + index + 1)
             local_evidence.save(force=True)
             flush_candidates(force=True)

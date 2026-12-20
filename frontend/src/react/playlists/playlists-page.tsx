@@ -256,12 +256,13 @@ function PlaylistOrder({ row, close, toast }: { row: PlaylistRow; close(): void;
     staleTime: 0, refetchOnWindowFocus: false, refetchOnReconnect: false });
   const data = query.data;
   return <ObjectOrderDialog dropOnRow title={t('catalog:playlistOrder.dialogTitle', { name: row.name })} close={close}
+    sortByNameLabel={t('catalog:playlistOrder.sortByName')}
     pending={query.isFetching || query.isPending}
     loadFailure={query.isError ? <RetryNote message={errorMessage(query.error)} onRetry={() => void query.refetch()} /> : null}
     items={(data?.items || []).map(item => ({ id: String(item.id), name: item.title || item.name || t('catalog:playlistOrder.fallbackName', { id: item.id }) }))}
-    save={async keys => {
+    save={async (keys, sortedByName) => {
       if (!data) return;
-      await reorderPlaylist(row.id, keys.map(Number));
+      await reorderPlaylist(row.id, keys.map(Number), Boolean(sortedByName));
       void refreshPlaylists();
       toast(t('catalog:playlistOrder.saved'), { undo: undoing(() => reorderPlaylist(row.id, data.items.map(item => item.id))) });
     }} />;

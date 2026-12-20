@@ -1,6 +1,7 @@
 """Profile 级持久播放列表的读写契约。"""
 from __future__ import annotations
 
+import re
 from typing import Protocol
 
 from .personal_records import VANISHED
@@ -160,6 +161,7 @@ def q_playlists(contract: PlaylistContract, _args=None):
         current = row["current_asset_id"]
         ordered = ([asset for asset in items if asset[0] == current]
                    + [asset for asset in items if asset[0] != current])
+        row["member_ids"] = [asset_id for asset_id, _snapshot in items]
         row["preview_ids"] = [asset_id for asset_id, snapshot in ordered
                               if contract.has_snapshot(snapshot)][:PLAYLIST_PREVIEWS]
         row["faces"] = faces.get(int(row["id"]), [])
@@ -191,6 +193,10 @@ def q_playlist(contract: PlaylistContract, args):
     return playlist
 
 
+def _natural_key(value: str):
+    return [int(part) if part.isdigit() else part.casefold() for part in re.split(r"(\d+)", value or "")]
+
+
 def w_playlist(contract: PlaylistContract, body):
     action = str(body.get("action") or "")
     contract.cache_bust()
@@ -200,6 +206,15 @@ def w_playlist(contract: PlaylistContract, body):
             name = _name(body.get("name"))
             ids = _existing_video_ids(connection, _ids(body.get("asset_ids", [])))
             source_kind = "mix" if body.get("source_kind") == "mix" else "manual"
+            if source_kind != "mix" and len(ids) > 1:
+                names = {
+                    int(row[0]): str(row[1] or "")
+                    for row in connection.execute(
+                        f"SELECT id,name FROM asset WHERE id IN ({','.join('?' * len(ids))})",
+                        tuple(ids),
+                    )
+                }
+                ids = sorted(ids, key=lambda asset_id: (_natural_key(names.get(asset_id, "")), asset_id))
             seed_id = int(body["source_seed_asset_id"]) if body.get("source_seed_asset_id") else None
             if seed_id is not None and seed_id not in ids:
                 raise UserValueError("api.playlists.mixSeedMissing")
@@ -266,7 +281,13 @@ def w_playlist(contract: PlaylistContract, body):
                 if len(ids) != len(current) or set(ids) != set(current):
                     raise UserValueError("api.playlists.reorderIncomplete")
                 _replace_order(connection, playlist_id, ids)
-                connection.execute(f"UPDATE playlist SET updated_at={now} WHERE id=?", (playlist_id,))
+                if body.get("reset_current") or row["current_asset_id"] == (current[0] if current else None):
+                    connection.execute(
+                        f"UPDATE playlist SET current_asset_id=?,updated_at={now} WHERE id=?",
+                        (ids[0] if ids else None, playlist_id),
+                    )
+                else:
+                    connection.execute(f"UPDATE playlist SET updated_at={now} WHERE id=?", (playlist_id,))
             elif action == "progress":
                 asset_id = int(body["asset_id"])
                 if asset_id not in _ordered_ids(connection, playlist_id):

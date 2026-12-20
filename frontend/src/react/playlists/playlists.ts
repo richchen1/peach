@@ -36,6 +36,8 @@ export interface PlaylistRow {
   item_count: number;
   /** 静止封面：续播点那一个，没有续播点时是第一个。空列表是 null。 */
   preview_asset_id: number | null;
+  /** 列表里的全部作品 id（按位置排），用于目录折叠成单张合集卡。 */
+  member_ids?: number[];
   /** 悬停时翻过的封面，续播点那张在最前，最多五张。 */
   preview_ids: number[];
   faces: PlaylistFace[];
@@ -80,8 +82,8 @@ export const deletePlaylist = (id: number) =>
   apiSend<{ ok: true; deleted: number }>(PLAYLIST_URL, { action: 'delete', id });
 
 export const fetchPlaylist = (id: number, signal?: AbortSignal) => apiGet<PlaylistDetail>(`${PLAYLIST_URL}?id=${id}`, signal);
-export const reorderPlaylist = (id: number, ids: number[]) =>
-  apiSend<Written>(PLAYLIST_URL, { action: 'reorder', id, asset_ids: ids });
+export const reorderPlaylist = (id: number, ids: number[], resetCurrent = false) =>
+  apiSend<Written>(PLAYLIST_URL, { action: 'reorder', id, asset_ids: ids, ...(resetCurrent ? { reset_current: true } : {}) });
 
 /** 删之前先把内容取回来：`delete` 连 playlist_item 一起清，删完就没有地方能问出这份列表
  *  装着哪些视频。取不到就是 null，那一次删除不给撤销。 */

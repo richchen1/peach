@@ -17,9 +17,86 @@ def libraries(config):
     return [{"id": key, "name": catalog[key]["name"], "roots": roots,
              "icon": catalog[key].get("icon") if catalog[key].get("icon") in LIBRARY_ICONS else (
                  roots[0]["location"] if len({item["location"] for item in roots}) == 1 else "database"),
-             "color": catalog[key].get("color", ""), "policy": catalog[key].get("policy", "") or "auto",
+             "color": catalog[key].get("color", ""),
+             "content_type": media_identity.library_content_type(catalog[key]),
+             "policy": catalog[key].get("policy", "") or "auto",
              "stages": sorted(media_identity.library_stages(catalog[key]), key=media_identity.STAGES.index)}
             for key, roots in groups.items()]
+
+
+def content_type_for_path(config, path) -> str:
+    """按作品账本路径查所属媒体库的内容类型；未命中已配置根目录时返回 `default`。"""
+    if not path or config is None:
+        return "default"
+    from .platform import resolve_root
+    location, index, _tail = resolve_root(path, config.locations)
+    if location is None:
+        return "default"
+    by_root = media_identity.content_types_by_root(config)
+    return by_root.get(media_identity.path_key(config.locations[location][index]), "default")
+
+
+def is_anime_path(config, path) -> bool:
+    """该账本路径是否属于动漫媒体库。"""
+    return content_type_for_path(config, path) == "anime"
+
+
+def is_anime_asset(config, path, name="", *, keywords=None) -> bool:
+    """该资产是否属于动漫：位于动漫媒体库，或路径／文件名命中动漫关键词规则。"""
+    if is_anime_path(config, path):
+        return True
+    from .anime_rules import DEFAULT_ANIME_KEYWORDS, matches_anime_keywords
+    return matches_anime_keywords(path, name, DEFAULT_ANIME_KEYWORDS if keywords is None else keywords)
+
+
+def anime_predicate(config, *, negate: bool = False, keywords=None):
+    """匹配动漫媒体库根目录、命中关键词规则或带有匹配标签的资产；反向时同时排除三者。"""
+    from .anime_rules import DEFAULT_ANIME_KEYWORDS, anime_keyword_sql, anime_tag_sql
+    active_keywords = DEFAULT_ANIME_KEYWORDS if keywords is None else keywords
+    roots = [
+        (item["location"], item["root"])
+        for row in libraries(config)
+        if row["content_type"] == "anime"
+        for item in row["roots"]
+    ]
+    terms: list[str] = []
+    params: list[str] = []
+    if roots:
+        root_clause, root_params = _root_scope(roots)
+        terms.append(root_clause)
+        params.extend(root_params)
+    kw_clause, kw_params = anime_keyword_sql(active_keywords)
+    if kw_clause != "0":
+        terms.append(kw_clause)
+        params.extend(kw_params)
+    tag_clause, tag_params = anime_tag_sql(active_keywords)
+    if tag_clause != "0":
+        terms.append(tag_clause)
+        params.extend(tag_params)
+    if not terms:
+        return ("1" if negate else "0"), []
+    combined = "(" + " OR ".join(terms) + ")"
+    return (f"NOT {combined}" if negate else combined), params
+
+
+def hentai_predicate(*, negate: bool = False, keywords=None):
+    """匹配路径、文件名或标签命中里番关键词的资产；反向时同时排除三者。"""
+    from .anime_rules import DEFAULT_HENTAI_KEYWORDS, anime_keyword_sql, anime_tag_sql
+    active_keywords = DEFAULT_HENTAI_KEYWORDS if keywords is None else keywords
+    terms: list[str] = []
+    params: list[str] = []
+    kw_clause, kw_params = anime_keyword_sql(active_keywords)
+    if kw_clause != "0":
+        terms.append(kw_clause)
+        params.extend(kw_params)
+    tag_clause, tag_params = anime_tag_sql(active_keywords)
+    if tag_clause != "0":
+        terms.append(tag_clause)
+        params.extend(tag_params)
+    if not terms:
+        return ("1" if negate else "0"), []
+    combined = "(" + " OR ".join(terms) + ")"
+    return (f"NOT {combined}" if negate else combined), params
 
 
 def predicate(config, library):

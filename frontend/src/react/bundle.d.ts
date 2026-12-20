@@ -382,8 +382,8 @@ export interface MediaSource {
   root_id?: string; library_id?: string;
   /** `online`：挂载可达性快照，`null` 是检测超时或还没检测（`media_configuration.reachability_states`）。 */
   location: string; root: string; path: string; online?: boolean | null; library?: string; library_icon?: string; cost?: 'free' | 'metered';
-  /** 媒体库来源色（强调色键名，空串不上色）与处理方式；`library_stages` 是自定义时所选步骤，逗号分隔。 */
-  library_color?: string; library_policy?: 'auto' | 'local' | 'custom'; library_stages?: string;
+  /** 媒体库来源色（强调色键名，空串不上色）、内容类型与处理方式；`library_stages` 是自定义时所选步骤，逗号分隔。 */
+  library_color?: string; library_content_type?: 'default' | 'anime'; library_policy?: 'auto' | 'local' | 'custom'; library_stages?: string;
 }
 
 export interface ConfigurationFact {

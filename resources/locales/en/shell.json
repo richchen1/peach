@@ -108,6 +108,8 @@
     "confirmLater_other": "Adds the {{count, number}} selected items to watch later.",
     "confirmLike_one": "Likes the {{count, number}} selected item. Existing like reasons are kept.",
     "confirmLike_other": "Likes the {{count, number}} selected items. Existing like reasons are kept.",
+    "confirmPlaylist_one": "Adds the {{count, number}} selected item to a playlist.",
+    "confirmPlaylist_other": "Adds the {{count, number}} selected items to a playlist.",
     "confirmRestore_one": "Restores the {{count, number}} selected item from the trash to the collection.",
     "confirmRestore_other": "Restores the {{count, number}} selected items from the trash to the collection.",
     "confirmSeen_one": "Marks the {{count, number}} selected item as watched.",

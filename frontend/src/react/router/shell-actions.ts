@@ -176,6 +176,7 @@ export interface WriterAccess {
 export interface ManagedOpenProps extends Record<ConfigurationPath, { section?: string }>,
   Record<import('../../cleanup-tools').CleanupToolPath, { writeAccess?: WriterAccess }> {
   '/jav': { tab: string; readOnly: boolean };
+  '/anime': Record<string, never>;
   '/ai': Record<string, never>;
   '/stats': { search: string };
   '/taste': { onboarding: boolean };

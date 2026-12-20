@@ -11,7 +11,7 @@
 }
 .peach-react [data-library-head] > * { min-width: 0; max-width: 100%; }
 .peach-react [data-library-head] > :nth-child(2) { flex: 1 1 180px; width: auto; }
-.peach-react [data-library-head] > :last-child { flex: 1 1 200px; width: auto; }
+.peach-react [data-library-head] > :nth-child(n+4) { flex: 1 1 190px; width: auto; }
 .peach-react [data-library-head] > :is(:first-child, :nth-child(3)) { flex-shrink: 0; }
 .peach-react [data-library-block] > :not([data-library-head], [data-library-folders]) { padding: 10px 8px 0; }
 .peach-react [data-library-folders] { display: flex; flex-direction: column; }

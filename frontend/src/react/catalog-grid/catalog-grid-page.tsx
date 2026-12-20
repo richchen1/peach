@@ -17,7 +17,8 @@ import { isOverlayPath, peachHistory } from '@peach/history';
 import { requestErrorMessage } from '@peach/legacy/core';
 import { activityStatusHtml, LOAD_MORE_STATUS } from '@peach/legacy/ui';
 
-import { apiGet } from '../../api';
+import { Button } from '@/components/base/buttons/button';
+import { apiGet, apiSend } from '../../api';
 import { PLAYBACK_PROGRESS_EVENT, type PlaybackProgress } from '../../player/telemetry';
 import { LOAD_MORE_MARGIN, RetryNote } from '../components/grid-reveal';
 import { SkeletonContent } from '../components/skeleton-content';
@@ -25,9 +26,10 @@ import { CatalogColumnFilterChips } from '../components/column-filter-chips';
 import { cardRatio, MediaCard, type MediaCardVariant } from '../components/media-card';
 import { MIX_FLIP_FACES, MixCard } from '../components/mix-card';
 import {
-  SHORTS_BATCH, arrangeTiles, catalogCardProps, catalogListScope, catalogParams, catalogQuery, catalogSummary, collapseGroups, entityQuery, latestCatalogPages, mixHasPicture,
+  SHORTS_BATCH, arrangeTiles, catalogCardProps, catalogListScope, catalogParams, catalogQuery, catalogSummary, collapseAnimeSeries, collapseGroups, collapsePlaylists, entityQuery, latestCatalogPages, mixHasPicture,
   replaceCatalogItem, shortsBoundaries, shortsParams, splitSections, type GridPage, type ShortsCut, type Tile,
 } from './catalog-grid';
+import { fetchPlaylists, PLAYLISTS_KEY, posterUrl as playlistPosterUrl, resumeAssetId, type PlaylistRow } from '../playlists/playlists';
 import type { CatalogGridProps, MediaCardLayout, MediaCardHelpers, MediaItem, MediaPage } from './types';
 import { VideoWall } from '../video-wall/video-wall';
 import { finiteWallFilters, wallHasCover } from '../video-wall/wall-layout';
@@ -129,6 +131,7 @@ function GridBody(props: CatalogGridProps & { filterBar?: ReactNode }) {
   const { helpers, actions, layout } = props;
   const entity = props.mode === 'entity';
   const trash = !entity && props.filters?.state === 'trash';
+  const animeLibrary = !entity && !trash && (props.filters?.anime === '1' || props.filters?.anime === 'hentai');
   const query = entity ? entityQuery(props) : catalogQuery(props);
   /* 资料页的第一页由壳和页头一起取来：同步落进这一代的缓存，首帧就是卡片，不再发一遍。 */
   const [retained] = useState(() => props.wall ? latestCatalogPages(query.queryKey) : undefined);
@@ -157,6 +160,11 @@ function GridBody(props: CatalogGridProps & { filterBar?: ReactNode }) {
     queryFn: ({ signal }) => catalogSummary(summaryParams, signal),
     enabled: progressive && !!result.data,
   });
+  const playlistsQuery = useQuery({
+    queryKey: PLAYLISTS_KEY,
+    queryFn: ({ signal }) => fetchPlaylists(signal),
+    enabled: animeLibrary,
+  });
 
   /* 一次取数落定就告诉壳一次，成功、为空、失败都算：壳里 `await` 这次重读的调用方据此放行。 */
   const settledRevision = useRef<number | null>(null);
@@ -166,10 +174,13 @@ function GridBody(props: CatalogGridProps & { filterBar?: ReactNode }) {
     props.settled?.(props.revision);
   }, [result.isPending, result.isPlaceholderData, props.revision]);
 
-  const { tiles, pageStarts } = useMemo(() => arrangeTiles(result.data?.pages || [], {
+  const { tiles: arrangedTiles, pageStarts } = useMemo(() => arrangeTiles(result.data?.pages || [], {
     collapse: props.groupCollapse !== false, mix: !!props.mix && !trash, javImage: layout.javImage,
   }), [result.data, props.groupCollapse, props.mix, trash, layout.javImage]);
-  const shown = tiles.reduce((count, tile) => count + (tile.kind === 'card' ? 1 : 0), 0);
+  const tiles = useMemo(() => animeLibrary
+    ? collapseAnimeSeries(collapsePlaylists(arrangedTiles, playlistsQuery.data?.items || []))
+    : arrangedTiles, [animeLibrary, arrangedTiles, playlistsQuery.data]);
+  const shown = tiles.reduce((count, tile) => count + (tile.kind === 'card' || tile.kind === 'playlist' || tile.kind === 'anime-series' ? 1 : 0), 0);
   const total = Number(result.data?.pages[0]?.total ?? summary.data?.total ?? shown);
   const finiteWall = entity || finiteWallFilters(props.filters);
   const wallAvailable = !trash && !props.selectMode && !!actions.wallPlayer && !!actions.wallDetails;
@@ -221,6 +232,10 @@ function GridBody(props: CatalogGridProps & { filterBar?: ReactNode }) {
 
   const card = (tile: Tile) => tile.kind === 'mix'
     ? <HomeMix key={`mix:${tile.seed.id}`} seed={tile.seed} layout={layout} helpers={helpers} actions={actions} />
+    : tile.kind === 'playlist'
+    ? <AnimePlaylistMix key={`playlist:${tile.playlist.id}`} playlist={tile.playlist} actions={actions} />
+    : tile.kind === 'anime-series'
+    ? <AnimeSeriesMix key={`series:${tile.key}`} name={tile.name} items={tile.items} actions={actions} />
     : (
       <MediaCard key={tile.item.id} item={tile.item} grouped={props.groupCollapse !== false}
         variant={trash && tile.item.medium && tile.item.medium !== 'video' ? 'resource' : 'grid'} layout={layout}
@@ -470,5 +485,80 @@ function HomeMix({ seed, layout, helpers, actions }: {
       flipImages={flipImages} faceHtml={(id) => faces.current.get(id) || ''} canFlip={actions.canFlip}
       faces={[]} onOpenEntity={actions.openEntity}
       onOpen={(anchor) => actions.openMix(seed.id, anchor)} openLabel={t('catalog:homeMix.open', { label })} />
+  );
+}
+
+/** 动漫馆藏里折叠后的合集（播放列表）卡：外形与 Mix 一致，点开直接播放列表。 */
+function AnimePlaylistMix({ playlist, actions }: {
+  playlist: PlaylistRow; actions: CatalogGridProps['actions'];
+}) {
+  const resume = resumeAssetId(playlist);
+  const name = playlist.name.trim() || t('catalog:playlistsPage.untitled');
+  const open = () => {
+    if (actions.openPlaylist && resume) {
+      actions.openPlaylist(playlist.id, resume);
+      return;
+    }
+    window.location.assign('/playlists');
+  };
+  return (
+    <MixCard data-playlist-card={String(playlist.id)} name={name}
+      caption={playlist.source_kind === 'mix' ? t('catalog:playlistsPage.savedFromMix') : t('catalog:playlistsPage.manual')}
+      count={playlist.item_count}
+      badge={t('catalog:detailQueue.playlist')}
+      glyph wholeCard
+      poster={playlist.preview_asset_id ? playlistPosterUrl(playlist.preview_asset_id) : null}
+      flipImages={async () => (playlist.preview_ids || []).map(playlistPosterUrl)}
+      canFlip={actions.canFlip}
+      faces={playlist.faces || []}
+      onOpenEntity={actions.openEntity}
+      onOpen={open}
+      openLabel={t('catalog:playlistsPage.open', { name })} />
+  );
+}
+
+/** 动漫馆藏里未保存为播放列表的同系列多集自动折叠卡：默认不写库，点卡直接播最小集，点按钮一键保存为真实播放列表。 */
+function AnimeSeriesMix({ name, items, actions }: {
+  name: string; items: MediaItem[]; actions: CatalogGridProps['actions'];
+}) {
+  const [saving, setSaving] = useState(false);
+  const first = items[0];
+  const open = (anchor: HTMLElement) => {
+    if (first) actions.open(first, anchor);
+  };
+  const saveAsPlaylist = () => {
+    if (saving || !items.length) return;
+    setSaving(true);
+    void apiSend('/api/playlist', {
+      action: 'create',
+      name,
+      asset_ids: items.map(item => item.id),
+    }, 'POST')
+      .then(() => queryClient.invalidateQueries({ queryKey: PLAYLISTS_KEY }))
+      .finally(() => setSaving(false));
+  };
+  return (
+    <div className="flex flex-col gap-2" data-anime-series-card={name}>
+      <MixCard name={name}
+        caption={t('catalog:anime.autoSeriesCaption', { count: items.length })}
+        count={items.length}
+        badge={t('catalog:anime.autoSeriesBadge')}
+        glyph wholeCard
+        poster={first ? playlistPosterUrl(first.id) : null}
+        flipImages={async () => items.slice(0, MIX_FLIP_FACES).map(item => playlistPosterUrl(item.id))}
+        canFlip={actions.canFlip}
+        faces={[]}
+        onOpenEntity={actions.openEntity}
+        onOpen={open}
+        openLabel={t('catalog:playlistsPage.open', { name })} />
+      <Button
+        size="small"
+        variant="secondary"
+        disabled={saving}
+        onClick={saveAsPlaylist}
+      >
+        {saving ? t('catalog:anime.savingPlaylist') : t('catalog:anime.saveAsPlaylist')}
+      </Button>
+    </div>
   );
 }

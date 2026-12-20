@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "69981e31-d375-4a0e-ad89-87a77bdc23a2", e._sentryDebugIdIdentifier = "sentry-dbid-69981e31-d375-4a0e-ad89-87a77bdc23a2");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "978e1535-570a-447e-a448-a41498f3303d", e._sentryDebugIdIdentifier = "sentry-dbid-978e1535-570a-447e-a448-a41498f3303d");
 	} catch {}
 })();
 import { $03e8ab2d84d7657a$export$4338b53315abf666 as e, $0c4a58759813079a$export$4e328f61c538687f as t, $121970af65029459$export$f8aeda7b10753fa1 as n, $12a3c853105e5a70$export$ad991b66133851cf as r, $191c9b6d48a0a4e2$export$294aa081a6c6f55d as i, $1dfb119a85e764e5$export$cc77c4ff7e8673c5 as a, $1f3c3b1a70cec653$export$ff05c3ac10437e03 as o, $23f2114a1b82827e$export$4282f70798064fe0 as s, $23f2114a1b82827e$export$cd4e5573fbe2b576 as c, $23f2114a1b82827e$export$e58f029f0fbfdb29 as l, $2aaf608024c21ca1$export$680ea196effce5f as u, $2aaf608024c21ca1$export$99faa760c7908e4f as d, $2add3ce32c6007eb$export$fedb369cb70207f1 as f, $2c9edc598a03d523$export$420e68273165f4ec as p, $2eb8e6d23f3d0cb0$export$43bb16f9c6d9e3f7 as m, $2ec61d1d4f780267$export$a8a3e93435678ff9 as h, $3274bf1495747a7b$export$5add1d006293d136 as g, $3578607fe3d4b096$export$cfa2225e87938781 as _, $390e54f620492c70$export$f680877a34711e37 as v, $3a442827418ebe87$export$eb2fcfdbd7ba97d4 as y, $3a442827418ebe87$export$f9c6924e160136d1 as b, $3e6197669829fe11$export$40bfa8c7b0832715 as x, $41fb335299a4a39e$export$37fb8590cf2c088c as S, $41fb335299a4a39e$export$f5b8910cec6cf069 as C, $43a3b93638fe5db9$export$75b6ee27786ba447 as w, $51a3e22a5186a962$export$c826860796309d1b as T, $535772f9d2c1f38d$export$2d6ec8fc375ceafa as E, $535772f9d2c1f38d$export$c5251b9e124bf29 as D, $542a13ca2fa5b484$export$5b6b19405a83ff9d as O, $58246871e4652552$export$c9698ec7f05a07e1 as k, $600b3cf69ae46262$export$90fc3a17d93f704c as ee, $60f33508b4cd9d3b$export$85fd5fdf27bacc79 as te, $7230ffa83bc0c2cf$export$2881499e37b75b9a as ne, $7230ffa83bc0c2cf$export$29f1550f4b0d4415 as re, $7230ffa83bc0c2cf$export$4d86445c2cf5e3 as A, $7230ffa83bc0c2cf$export$9d4c57ee4c6ffdd8 as ie, $7230ffa83bc0c2cf$export$df3a06d6289f983e as j, $7230ffa83bc0c2cf$export$ef03459518577ad4 as ae, $7230ffa83bc0c2cf$export$fabf2dc03a41866e as oe, $72abaeab4d80592f$export$78efe591171d7d45 as se, $757ec6630f26125c$export$e908e06f4b8e3402 as ce, $8296dad1a4c5e0dc$export$8f71654801c2f7cd as le, $84102b64e5ca022f$export$dd0bbc9b26defe37 as M, $860f7da480e22816$export$b8473d3665f3a75a as ue, $8e9d2fae0ecb9001$export$457c3d6518dd4c6f as de, $93635573935797de$export$80ee6245ec4f29ec as fe, $a747a10fe70a57da$export$c17fa47878dc55b6 as N, $ad063034c8620db8$export$461939dd4422153 as pe, $ad063034c8620db8$export$aa8b41735afcabd2 as me, $ad063034c8620db8$export$d0bdf45af03a6ea3 as he, $ad063034c8620db8$export$dbc69fd56b53d5e as ge, $b27c684a33948c64$export$2f817fcdc4b89ae0 as _e, $bbaa08b3cd72f041$export$9d1611c77c2fe928 as ve, $c4867b2f328c2698$export$e5c5a5f917a5871c as ye, $cdaed739b1139372$export$c24727297075ec6a as be, $cf2482eff2eeeec2$export$87b761675e8eaa10 as xe, $cf2482eff2eeeec2$export$f12b703ca79dfbb1 as Se, $d07e34cce18680fd$export$84c95a83c799e074 as Ce, $d07e34cce18680fd$export$93522d1a439f3617 as we, $d07e34cce18680fd$export$b21e0b124e224484 as Te, $d07e34cce18680fd$export$b4a036af3fc0b032 as Ee, $d07e34cce18680fd$export$d33f79e3ffc3dc83 as De, $d27d541f9569d26d$export$45712eceda6fad21 as Oe, $e8ac3c3f5d4bae7f$export$d6875122194c7b44 as ke, $e969f22b6713ca4a$export$ae780daf29e6d456 as Ae, $ea3928288112382f$export$439d29a4e110a164 as je, $eb76cf4feb040f77$export$cd11ab140839f11d as Me, $ef182bb9912241d8$export$3274cf84b703fff as Ne, $efe09c6d1c304b50$export$9afb8bc826b033ea as Pe, $f2ff30fde7b014be$export$3ddf2d174ce01153 as Fe, $fd2148440a13ec26$export$fc1a364ae1f3ff10 as Ie, $fe21c36db05242bb$export$a98f0dcb43a68a25 as Le, $fe21c36db05242bb$export$d7b12c4107be0d61 as Re, ACCENTS as ze, AILibrarySettings as Be, ActionSpinner as Ve, ActivityStatus as He, AnimatedItems as Ue, AnimatedNumber as We, ApiError as Ge, Button as P, ButtonLink as Ke, CLOUD_LOCATIONS as qe, CLOUD_PROXY_HELP as Je, CONFIGURATION_KEY as Ye, CONFIGURATION_SECTIONS as Xe, CONFIGURATION_URL as Ze, CREDENTIAL_STATE as Qe, Cell as $e, ChartBackground as et, ChartContainer as tt, ChartLegend as nt, ChartLegendContent as rt, ChartTip as it, ChartTooltip as at, ChartTooltipContent as ot, Checkbox as st, Chip as ct, CodeBlock as lt, CommandBlock as ut, CommandSteps as dt, ConfigurationChoice as ft, ConfigurationInput as pt, ConfigurationNumber as mt, Curve as ht, DATA_ITEM_GRAPHICAL_ITEM_ID_ATTRIBUTE_NAME as gt, DATA_ITEM_INDEX_ATTRIBUTE_NAME as _t, DataLabelColorsContextProvider as vt, DataLabelThemeContextProvider as yt, DefaultZIndexes as bt, DeleteIcon as xt, Disclosure as St, EDITION_TONE as Ct, ENTRY_LINKS_HELP as wt, ENTRY_LINKS_HINT as Tt, EmptyState as Et, ErrorText as F, Eu as Dt, EvilBarChart as Ot, ExternalLink as kt, FOLLOW_CREDENTIALS_KEY as At, FOLLOW_CREDENTIALS_KEY$1 as jt, FOLLOW_INITIAL_RANGE_OPTIONS as Mt, Fact as I, FactList as Nt, FieldErrorText as Pt, FieldLabel as Ft, FillObjectDefinition as It, Footer as L, Help as R, HintText as Lt, Input as z, L1 as Rt, LIBRARY_FOLDER_HELP as zt, LIBRARY_PROCESSING_KEY as Bt, Label as Vt, LabelList as Ht, LabelListFromLabelProp as Ut, Layer as Wt, LinkButton as Gt, LoadingIndicator as Kt, MEDIA_PROCESSING_KEY as qt, MEDIA_PROCESSING_URL as Jt, MEDIA_SOURCE_ICONS as Yt, MENU_POPOVER_SURFACE as Xt, NavigationOrderRows as Zt, Note as B, NumberSetting as Qt, PICK_FOLDER_URL as $t, POLICY_COLUMNS as en, POLICY_COVER_NOTE as tn, POLICY_MATRIX as nn, POLICY_SUMMARY as rn, PathLine as an, PolarLabelContextProvider as on, PolarLabelListContextProvider as sn, ProcessingMode as cn, Progress as ln, QueryErrorNote as un, RELEASE_NOTICE_EVENT as dn, REPAIR_CENTER_PATH as fn, RegisterGraphicalItemId as pn, Rows as mn, SCHEDULES as hn, SCRAPING_KEY as gn, SCRAPING_SETTINGS_URL as _n, SEGMENT as vn, SEGMENTED_TRACK as yn, SETTINGS_KEY as bn, SETTINGS_URL as xn, Section as V, SectionSkeleton as Sn, SectionToc as Cn, Sector as wn, SegmentedControl as Tn, SegmentedControlItem as En, SegmentedRadioGroup as Dn, Select as On, Select$1 as kn, SelectItem as An, SelectItem$1 as jn, SetPolarGraphicalItem as Mn, SetPolarLegendPayload as Nn, SetTooltipEntrySettings as Pn, SettingsCard as Fn, SettingsRow as H, Shape as In, SiteLabel as Ln, SortableBoardTabs as Rn, SourceLabel as zn, SourceMark as Bn, Stack as U, StatusLabel as Vn, Switch as Hn, THUMBNAIL_JOBS_KEY as Un, TIP_SWATCH as Wn, TaskCenterLink as Gn, TaskProgress as Kn, Text as qn, Textarea as Jn, Uz as Yn, ZIndexLayer as Xn, __toESM as Zn, _p as Qn, activityKind as $n, adaptEventsOfChild as er, apiGet as tr, apiSend as W, appSettingsStore as nr, applyLabelTheme as rr, arrayTooltipSearcher as ir, bodyFieldErrors as ar, busyProps as G, cardClass as or, checkClientUpdates as sr, cloudProxySkeleton as cr, clsx as lr, cn$1 as ur, codedText as dr, configurationDescriptionKey as fr, confirmModal as pr, createSelector as mr, credentialDone as hr, credentialsSkeleton as gr, cx as _r, d6 as vr, devicesSkeleton as yr, editionName as br, errorMessage as K, fetchConfiguration as xr, fetchCredentials as Sr, fetchLibraryProcessing as Cr, fetchMediaProcessing as wr, fetchSettings as Tr, fetchSources as Er, fetchThumbnailJobs as Dr, filledShapeLabelColors as Or, findAllByType as kr, fmtSize as Ar, gB as jr, get as Mr, getActiveStyleOverrides as Nr, getClassNameFromUnknown as Pr, getColorGraphicalItems as Fr, getColorsCount as Ir, getEntryFillId as Lr, getFillUrl as Rr, getIndexedEntryFillObject as zr, getMaxRadius as Br, getOwnStyles as Vr, getPercentValue as Hr, getTooltipNameProp as Ur, getValueByDataKey as Wr, h8 as Gr, hasOwnColors as Kr, i2 as qr, indexersSkeleton as Jr, inputFieldClassName as Yr, interfaceLanguage as Xr, interpolate as Zr, isDataAttribute as Qr, isNumber as $r, isSvgElementPropKey as ei, javBrowserSkeleton as ti, jobText as ni, joinList as ri, l1 as ii, ledgerBackupsSkeleton as ai, localizedFact as oi, matchAppend as si, mathSign as ci, momentText as li, motion as ui, overlayHost as di, peachHistory$1 as fi, pickServerFolder as pi, polarToCartesian as mi, pollUntil as hi, previewLibraryColor as gi, processingActive as _i, providerIcon as vi, queryClient as yi, randomId as bi, readEntryFill as xi, rememberShape as Si, rememberedShape as Ci, repositoryDocument as wi, require_jsx_runtime as Ti, require_react as Ei, resolveDefaultProps as Di, restartEffectText as Oi, saveCredential as ki, schedulePollInterval as Ai, sectionTitle as ji, selectActiveTooltipDataKey as Mi, selectActiveTooltipGraphicalItemId as Ni, selectActiveTooltipIndex as Pi, selectChartDataAndAlwaysIgnoreIndexes as Fi, selectChartOffsetInternal as Ii, serverLabel as q, serverLabelList as Li, serverText as Ri, settingsPath as zi, shellNavigate as Bi, sourceDefaultCost as Vi, splitFill as Hi, stageText as Ui, svgPropertiesNoEvents as Wi, svgPropertiesNoEventsFromUnknown as Gi, t as J, t3 as Ki, tone as qi, translateWithNodes as Ji, useAction as Y, useAnimationCallbacks as Yi, useAppSelector as Xi, useBackwardsCompatibleTheme as Zi, useClientUpdates as Qi, useDataLabelThemeResolver as $i, useIndexedLabelThemeResolver as ea, useLibraryTints as ta, useMouseClickItemDispatch as na, useMouseEnterItemDispatch as ra, useMouseLeaveItemDispatch as ia, useMutation as aa, useOrderedLibraries as oa, usePolarChartLayout as sa, useQuery as X, useQueryClient as ca, useRunSchedule as la, useSaveSchedule as ua, useSaveSettings as da, useSaveThumbnailMode as fa, useThemeFillObjects as pa, we as ma, withoutColors as ha, writeClipboardText as ga, z3 as _a } from "./peach-app.js";
@@ -8050,7 +8050,41 @@ function Af() {
 		})]
 	});
 }
-function jf({ name: e, value: t, onChange: n }) {
+var jf = [[
+	"default",
+	J("settings:libraryContentType.default"),
+	J("settings:libraryContentType.defaultHint")
+], [
+	"anime",
+	J("settings:libraryContentType.anime"),
+	J("settings:libraryContentType.animeHint")
+]];
+function Mf({ name: e, value: t, onChange: n }) {
+	return /* @__PURE__ */ (0, $.jsx)(On, {
+		"data-library-content-type": "",
+		className: "w-full",
+		"aria-label": J("settings:libraryContentType.label", { name: e }),
+		selectedKey: t,
+		prefix: J("settings:libraryContentType.prefix"),
+		renderValue: /* @__PURE__ */ (0, $.jsx)("span", {
+			className: "truncate",
+			children: jf.find(([e]) => e === t)?.[1]
+		}),
+		onSelectionChange: (e) => n(String(e)),
+		children: jf.map(([e, t, n]) => /* @__PURE__ */ (0, $.jsx)(An, {
+			id: e,
+			textValue: t,
+			children: /* @__PURE__ */ (0, $.jsxs)("span", {
+				className: "flex min-w-0 flex-col",
+				children: [/* @__PURE__ */ (0, $.jsx)("span", { children: t }), /* @__PURE__ */ (0, $.jsx)("span", {
+					className: "text-body-2-regular text-text-secondary whitespace-normal",
+					children: n
+				})]
+			})
+		}, e))
+	});
+}
+function Nf({ name: e, value: t, onChange: n }) {
 	return /* @__PURE__ */ (0, $.jsx)(On, {
 		"data-guide-target": "library-policy",
 		className: "w-full",
@@ -8075,7 +8109,7 @@ function jf({ name: e, value: t, onChange: n }) {
 		}, e))
 	});
 }
-function Mf({ name: e, value: t, onChange: n, previewsOff: r = !1 }) {
+function Pf({ name: e, value: t, onChange: n, previewsOff: r = !1 }) {
 	return /* @__PURE__ */ (0, $.jsxs)(St, {
 		defaultOpen: !0,
 		summary: J("settings:libraryPolicy.stepsSummary", {
@@ -8096,7 +8130,7 @@ function Mf({ name: e, value: t, onChange: n, previewsOff: r = !1 }) {
 		}), r ? /* @__PURE__ */ (0, $.jsx)(R, { children: J("settings:libraryPolicy.previewsOff") }) : null]
 	});
 }
-function Nf({ id: e, name: t, value: n, onChange: r }) {
+function Ff({ id: e, name: t, value: n, onChange: r }) {
 	let i = (0, Z.useRef)(null), [a, o] = (0, Z.useState)(!1), s = ze.find(([e]) => e === n)?.[1] || J("settings:libraryColor.none"), c = (t) => {
 		r(t), gi(e, t), o(!1);
 	};
@@ -8185,8 +8219,8 @@ function Nf({ id: e, name: t, value: n, onChange: r }) {
 	})] });
 }
 // src/react/settings/push-discovery-settings.tsx
-var Pf = "/api/configuration/push-discovery", Ff = "/api/configuration/push-discovery/secret";
-function If({ label: e, help: t, status: n, children: r }) {
+var If = "/api/configuration/push-discovery", Lf = "/api/configuration/push-discovery/secret";
+function Rf({ label: e, help: t, status: n, children: r }) {
 	return /* @__PURE__ */ (0, $.jsx)(wa, {
 		label: e,
 		description: /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("span", { children: t }), n ? /* @__PURE__ */ (0, $.jsx)("span", {
@@ -8196,7 +8230,7 @@ function If({ label: e, help: t, status: n, children: r }) {
 		children: r
 	});
 }
-function Lf({ initial: e, receipt: t }) {
+function zf({ initial: e, receipt: t }) {
 	let [n, r] = (0, Z.useState)(e), [i, a] = (0, Z.useState)(e.prefixes), [o, s] = (0, Z.useState)(""), c = Y(), l = n.media_roots, u = gl(), d = (0, Z.useId)(), [f, p] = (0, Z.useState)(e), m = (e, n) => {
 		r(e), p(e), a(e.prefixes), s(""), t(n);
 	}, h = (e, t) => a((n) => n.map((n, r) => r === e ? {
@@ -8219,9 +8253,9 @@ function Lf({ initial: e, receipt: t }) {
 			cloud: n.cloud,
 			prefixes: i
 		};
-		c.run("save", (e) => W(Pf, a, "POST", e), (e) => m(e, J("settings:shared.settingsSaved")), (e) => s(K(e)));
+		c.run("save", (e) => W(If, a, "POST", e), (e) => m(e, J("settings:shared.settingsSaved")), (e) => s(K(e)));
 	}, _ = () => {
-		c.run("secret", (e) => W(Ff, {}, "POST", e), (e) => m(e, J("settings:pushDiscovery.secretRotated")), (e) => s(K(e)));
+		c.run("secret", (e) => W(Lf, {}, "POST", e), (e) => m(e, J("settings:pushDiscovery.secretRotated")), (e) => s(K(e)));
 	}, v = [
 		J("settings:pushDiscovery.ingestedCount", { count: f.queue.ingested }),
 		f.queue.failed ? J("settings:pushDiscovery.failedCount", { count: f.queue.failed }) : "",
@@ -8244,7 +8278,7 @@ function Lf({ initial: e, receipt: t }) {
 				})]
 			}) }),
 			/* @__PURE__ */ (0, $.jsxs)(mn, { children: [
-				/* @__PURE__ */ (0, $.jsx)(If, {
+				/* @__PURE__ */ (0, $.jsx)(Rf, {
 					label: J("settings:fileDiscovery.autoImport"),
 					help: J("settings:fileDiscovery.autoImportHelp"),
 					status: f.enabled ? v : void 0,
@@ -8258,7 +8292,7 @@ function Lf({ initial: e, receipt: t }) {
 						})
 					})
 				}),
-				/* @__PURE__ */ (0, $.jsx)(If, {
+				/* @__PURE__ */ (0, $.jsx)(Rf, {
 					label: J("settings:fileDiscovery.monitorLocal"),
 					help: J("settings:fileDiscovery.monitorLocalHelp"),
 					status: f.enabled && f.watch_local ? y : void 0,
@@ -8414,7 +8448,7 @@ function Lf({ initial: e, receipt: t }) {
 	});
 }
 // src/react/settings/media-settings.tsx
-async function Rf(e) {
+async function Bf(e) {
 	let t;
 	try {
 		t = await Cr();
@@ -8429,14 +8463,15 @@ async function Rf(e) {
 	});
 	return n;
 }
-var zf = (e) => ja.find(([t]) => t === e)?.[1] ?? e, Bf = [...ja, ["smb", J("settings:mediaLibraries.smbShare")]], Vf = (e) => e.library_icon || wf(e.transport === "smb" ? "smb" : e.location)[0], Hf = async (e) => pi(e, (e) => W($t, e)), Uf = (e) => ({
+var Vf = (e) => ja.find(([t]) => t === e)?.[1] ?? e, Hf = [...ja, ["smb", J("settings:mediaLibraries.smbShare")]], Uf = (e) => e.library_icon || wf(e.transport === "smb" ? "smb" : e.location)[0], Wf = async (e) => pi(e, (e) => W($t, e)), Gf = (e) => ({
 	library_id: e.library_id,
 	library: e.library,
 	library_icon: e.library_icon,
 	library_color: e.library_color,
+	library_content_type: e.library_content_type,
 	library_policy: e.library_policy,
 	library_stages: e.library_stages
-}), Wf = (e) => e.library_stages ? Of.filter((t) => e.library_stages.split(",").includes(t)) : [], Gf = (e = "") => ({
+}), Kf = (e) => e.library_stages ? Of.filter((t) => e.library_stages.split(",").includes(t)) : [], qf = (e = "") => ({
 	path: e,
 	transport: e.startsWith("smb://") ? "smb" : "filesystem",
 	location: "local",
@@ -8445,11 +8480,12 @@ var zf = (e) => ja.find(([t]) => t === e)?.[1] ?? e, Bf = [...ja, ["smb", J("set
 	library: "",
 	library_icon: "",
 	library_color: "",
+	library_content_type: "default",
 	library_policy: "auto",
 	library_stages: "",
 	cost: "free"
 });
-function Kf(e) {
+function Jf(e) {
 	let t = e.media_sources?.filter((e) => ja.some(([t]) => t === e.location));
 	return t?.length ? t.map((e) => ({
 		transport: e.transport === "smb" || e.path.startsWith("smb://") ? "smb" : "filesystem",
@@ -8462,20 +8498,21 @@ function Kf(e) {
 		library: e.library || "",
 		library_icon: e.library_icon || "",
 		library_color: e.library_color || "",
+		library_content_type: e.library_content_type === "anime" ? "anime" : "default",
 		library_policy: e.library_policy || "auto",
 		library_stages: e.library_stages || "",
 		root_id: e.root_id,
 		library_id: e.library_id || bi(),
 		cost: e.cost ?? Vi(e.location)
-	})) : (e.media_dirs.length ? e.media_dirs : [""]).map((e) => Gf(e));
+	})) : (e.media_dirs.length ? e.media_dirs : [""]).map((e) => qf(e));
 }
-var qf = (e) => !(e instanceof Ge) || e.status !== 400 ? null : ar(e.body) ?? null;
-function Jf({ data: e, receipt: t, active: n = !0 }) {
+var Yf = (e) => !(e instanceof Ge) || e.status !== 400 ? null : ar(e.body) ?? null;
+function Xf({ data: e, receipt: t, active: n = !0 }) {
 	let r = !e.section_errors?.media_sources && !e.section_errors?.library_count, i = !!e.media_sources?.some((e) => Fa(e.location));
 	return (0, Z.useEffect)(() => {
 		if (r && e.editable) {
 			let t = /* @__PURE__ */ new Map();
-			for (let n of Kf(e)) t.set(n.library_id, (t.get(n.library_id) ?? 0) + 1);
+			for (let n of Jf(e)) t.set(n.library_id, (t.get(n.library_id) ?? 0) + 1);
 			Si("media", {
 				folders: [...t.values()],
 				cloud: i
@@ -8497,7 +8534,7 @@ function Jf({ data: e, receipt: t, active: n = !0 }) {
 		r && {
 			id: "library-folders",
 			label: J("settings:libraryFolders.title"),
-			content: e.editable ? /* @__PURE__ */ (0, $.jsx)(Yf, {
+			content: e.editable ? /* @__PURE__ */ (0, $.jsx)(Zf, {
 				data: e,
 				receipt: t,
 				active: n
@@ -8510,7 +8547,7 @@ function Jf({ data: e, receipt: t, active: n = !0 }) {
 		r && !e.editable && !!e.media_sources && {
 			id: "library-mounts",
 			label: J("settings:mountStatus.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Zf, { data: e })
+			content: /* @__PURE__ */ (0, $.jsx)($f, { data: e })
 		},
 		r && i && {
 			id: "library-cloud-proxy",
@@ -8520,7 +8557,7 @@ function Jf({ data: e, receipt: t, active: n = !0 }) {
 		r && e.push_discovery && {
 			id: "library-discovery",
 			label: J("settings:fileDiscovery.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Lf, {
+			content: /* @__PURE__ */ (0, $.jsx)(zf, {
 				initial: e.push_discovery,
 				receipt: t
 			})
@@ -8547,11 +8584,11 @@ function Jf({ data: e, receipt: t, active: n = !0 }) {
 		}
 	] });
 }
-function Yf({ data: e, receipt: t, active: n }) {
+function Zf({ data: e, receipt: t, active: n }) {
 	let { checked: r, checkFailed: i } = va(), { rows: a, edit: o, add: s, remove: c, errors: l, setErrors: u, picking: d, pick: f, inputRef: p } = La({
-		initial: () => Kf(e),
-		blank: () => Gf(),
-		pickFolder: Hf,
+		initial: () => Jf(e),
+		blank: () => qf(),
+		pickFolder: Wf,
 		describe: K
 	}), [m, h] = (0, Z.useState)(/* @__PURE__ */ new Set()), g = X({
 		queryKey: qt,
@@ -8571,7 +8608,7 @@ function Yf({ data: e, receipt: t, active: n }) {
 	let ne = (e, t) => {
 		let n = a.find((e) => e.library_id === t);
 		if (n) {
-			o(e, Uf(n));
+			o(e, Gf(n));
 			return;
 		}
 		let r = bi();
@@ -8580,6 +8617,7 @@ function Yf({ data: e, receipt: t, active: n }) {
 			library: "",
 			library_icon: "",
 			library_color: "",
+			library_content_type: "default",
 			library_policy: "auto",
 			library_stages: ""
 		}), te(r);
@@ -8601,7 +8639,7 @@ function Yf({ data: e, receipt: t, active: n }) {
 		if (D.busy || E.current) return;
 		b(""), E.current = !0;
 		let n = e.nativeEvent.submitter?.value === "scan";
-		Rf(n).then((e) => {
+		Bf(n).then((e) => {
 			E.current = !1, e && j(n);
 		});
 	}, A = (t) => e.media_sources?.find((e) => e.root_id === t.root_id && e.path === t.path), ie = (e) => {
@@ -8617,7 +8655,7 @@ function Yf({ data: e, receipt: t, active: n }) {
 		}, "POST", t), (e) => {
 			T.current = e.revision, u([]), t(J("settings:shared.settingsSaved")), w(e);
 		}, (e) => {
-			let t = qf(e);
+			let t = Yf(e);
 			u(t?.media_dirs ?? []), (!t || t.port) && b(t?.port || K(e));
 		});
 	}, ae = a.some((e) => Fa(e.location)), oe = ef(ae ? (e.mount_dependencies ?? []).filter((e) => !e.available) : [], n && ae && !C, "/api/configuration/mount-dependencies");
@@ -8679,13 +8717,22 @@ function Yf({ data: e, receipt: t, active: n }) {
 										value: e.library,
 										onChange: (e) => O(n, { library: e })
 									}),
-									/* @__PURE__ */ (0, $.jsx)(Nf, {
+									/* @__PURE__ */ (0, $.jsx)(Ff, {
 										id: e.library_id,
 										name: e.library,
 										value: e.library_color,
 										onChange: (e) => O(n, { library_color: e })
 									}),
-									/* @__PURE__ */ (0, $.jsx)(jf, {
+									/* @__PURE__ */ (0, $.jsx)(Mf, {
+										name: v,
+										value: e.library_content_type,
+										onChange: (t) => O(n, {
+											library_content_type: t,
+											library_policy: t === "anime" ? "local" : e.library_policy,
+											library_stages: t === "anime" ? "" : e.library_stages
+										})
+									}),
+									e.library_content_type === "anime" ? null : /* @__PURE__ */ (0, $.jsx)(Nf, {
 										name: v,
 										value: m,
 										onChange: (t) => O(n, {
@@ -8695,9 +8742,9 @@ function Yf({ data: e, receipt: t, active: n }) {
 									})
 								]
 							}),
-							m === "custom" ? /* @__PURE__ */ (0, $.jsx)(Mf, {
+							e.library_content_type === "anime" ? /* @__PURE__ */ (0, $.jsx)(R, { children: J("settings:libraryContentType.animeNote") }) : m === "custom" ? /* @__PURE__ */ (0, $.jsx)(Pf, {
 								name: v,
-								value: Wf(e),
+								value: Kf(e),
 								previewsOff: g,
 								onChange: (e) => O(n, { library_stages: Of.filter((t) => e.includes(t)).join(",") })
 							}) : null,
@@ -8719,12 +8766,12 @@ function Yf({ data: e, receipt: t, active: n }) {
 										picking: d === s,
 										onPick: () => void f(s),
 										onRemove: a.length > 1 ? () => c(s) : void 0,
-										status: A(n) ? /* @__PURE__ */ (0, $.jsx)(Xf, { online: A(n)?.online }) : null,
+										status: A(n) ? /* @__PURE__ */ (0, $.jsx)(Qf, { online: A(n)?.online }) : null,
 										children: [/* @__PURE__ */ (0, $.jsxs)(ka, { children: [
 											/* @__PURE__ */ (0, $.jsx)(Pa, {
 												index: s,
 												value: n.transport === "smb" ? "smb" : n.location,
-												options: Bf,
+												options: Hf,
 												onChange: (e) => {
 													let t = e === "smb";
 													o(s, {
@@ -8779,7 +8826,7 @@ function Yf({ data: e, receipt: t, active: n }) {
 													selectedKey: n.library_id,
 													renderValue: /* @__PURE__ */ (0, $.jsxs)("span", {
 														className: "flex min-w-0 items-center gap-2",
-														children: [/* @__PURE__ */ (0, $.jsx)(Bn, { mark: Vf(e) }), /* @__PURE__ */ (0, $.jsx)("span", {
+														children: [/* @__PURE__ */ (0, $.jsx)(Bn, { mark: Uf(e) }), /* @__PURE__ */ (0, $.jsx)("span", {
 															className: "truncate",
 															children: v
 														})]
@@ -8792,7 +8839,7 @@ function Yf({ data: e, receipt: t, active: n }) {
 														textValue: e.library || J("settings:mediaLibraries.untitled"),
 														children: /* @__PURE__ */ (0, $.jsxs)("span", {
 															className: "flex min-w-0 items-center gap-2",
-															children: [/* @__PURE__ */ (0, $.jsx)(Bn, { mark: Vf(e) }), /* @__PURE__ */ (0, $.jsx)("span", {
+															children: [/* @__PURE__ */ (0, $.jsx)(Bn, { mark: Uf(e) }), /* @__PURE__ */ (0, $.jsx)("span", {
 																className: "truncate",
 																children: e.library || J("settings:mediaLibraries.untitled")
 															})]
@@ -8914,7 +8961,7 @@ function Yf({ data: e, receipt: t, active: n }) {
 										"aria-label": J("settings:mediaLibraries.addDirectoryLabel", { name: v }),
 										onClick: () => {
 											s(), o(a.length, {
-												...Uf(e),
+												...Gf(e),
 												location: e.location,
 												cost: e.cost
 											});
@@ -8968,18 +9015,18 @@ function Yf({ data: e, receipt: t, active: n }) {
 		})]
 	});
 }
-function Xf({ online: e }) {
+function Qf({ online: e }) {
 	return /* @__PURE__ */ (0, $.jsx)(ya, { online: e });
 }
-function Zf({ data: e }) {
+function $f({ data: e }) {
 	let t = e.media_sources, n = Y(), { checked: r, checkFailed: i } = va();
 	return t ? /* @__PURE__ */ (0, $.jsxs)(V, {
 		guide: "mounts",
 		title: J("settings:mountStatus.title"),
 		children: [
 			/* @__PURE__ */ (0, $.jsx)(Nt, { children: t.map((e, t) => /* @__PURE__ */ (0, $.jsxs)(I, {
-				term: /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(Bn, { mark: Ia(e.location) }), zf(e.location)] }),
-				children: [e.path || J("settings:mountStatus.notConfigured"), /* @__PURE__ */ (0, $.jsx)(Xf, { online: e.online })]
+				term: /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(Bn, { mark: Ia(e.location) }), Vf(e.location)] }),
+				children: [e.path || J("settings:mountStatus.notConfigured"), /* @__PURE__ */ (0, $.jsx)(Qf, { online: e.online })]
 			}, t)) }),
 			n.error ? /* @__PURE__ */ (0, $.jsx)(U, {
 				divided: !0,
@@ -9000,7 +9047,7 @@ function Zf({ data: e }) {
 	}) : null;
 }
 // src/react/settings/password-pair.tsx
-function Qf({ label: e, password: t, confirmation: n, onPassword: r, onConfirmation: i, disabled: a = !1, passwordError: o, passwordHint: s, confirmationError: c, confirmationInvalid: l = !1 }) {
+function ep({ label: e, password: t, confirmation: n, onPassword: r, onConfirmation: i, disabled: a = !1, passwordError: o, passwordHint: s, confirmationError: c, confirmationInvalid: l = !1 }) {
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(z, {
 		id: "access-password",
 		type: "password",
@@ -9030,12 +9077,12 @@ function Qf({ label: e, password: t, confirmation: n, onPassword: r, onConfirmat
 	})] });
 }
 // src/react/settings/access-settings.tsx
-var $f = {
+var tp = {
 	legacy: J("settings:accessPassword.legacyHelp"),
 	locked: J("settings:accessPassword.lockedHelp"),
 	password: J("settings:accessPassword.passwordHelp")
 };
-function ep({ initial: e, receipt: t, onSaved: n }) {
+function np({ initial: e, receipt: t, onSaved: n }) {
 	let [r, i] = (0, Z.useState)(e), [a, o] = (0, Z.useState)(""), [s, c] = (0, Z.useState)(""), [l, u] = (0, Z.useState)(""), [d, f] = (0, Z.useState)(!1), [p, m] = (0, Z.useState)({}), h = (0, Z.useRef)(null), g = Y(), _ = (e) => {
 		e.preventDefault();
 		let p = {};
@@ -9052,7 +9099,7 @@ function ep({ initial: e, receipt: t, onSaved: n }) {
 			let t = e instanceof Ge ? e.body : null, n = ar(t) || ar(t?.detail);
 			n ? m(n) : g.setError(K(e));
 		});
-	}, v = $f[r.mode], y = r.mode !== "locked";
+	}, v = tp[r.mode], y = r.mode !== "locked";
 	return /* @__PURE__ */ (0, $.jsxs)(V, {
 		guide: "access",
 		title: J("settings:accessPassword.title"),
@@ -9084,7 +9131,7 @@ function ep({ initial: e, receipt: t, onSaved: n }) {
 					isInvalid: !!p.current_password,
 					hint: p.current_password || J("settings:accessPassword.currentHelp")
 				}) : null,
-				y && !d ? /* @__PURE__ */ (0, $.jsx)(Qf, {
+				y && !d ? /* @__PURE__ */ (0, $.jsx)(ep, {
 					label: r.mode === "password" ? J("settings:accessPassword.new") : J("settings:accessPassword.set"),
 					password: s,
 					confirmation: l,
@@ -9109,12 +9156,12 @@ function ep({ initial: e, receipt: t, onSaved: n }) {
 	});
 }
 // src/react/settings/api-token-settings.tsx
-var tp = "/api/configuration/access/token/rotate";
-function np(e, t) {
+var rp = "/api/configuration/access/token/rotate";
+function ip(e, t) {
 	let n = J("settings:accessToken.scriptsInvalidated"), r = J(e === "legacy" ? "settings:accessToken.rotateEffectLegacy" : e === "open" ? "settings:accessToken.rotateEffectOpen" : "settings:accessToken.rotateEffectPassword", { scripts: n });
 	return t ? J("settings:accessToken.rotateEffectPaired", { sentence: r }) : r;
 }
-function rp({ initial: e, mode: t, receipt: n }) {
+function ap({ initial: e, mode: t, receipt: n }) {
 	let [r, i] = (0, Z.useState)(e), [a, o] = (0, Z.useState)(null), s = Y(), c = ca();
 	return /* @__PURE__ */ (0, $.jsxs)(V, {
 		title: J("settings:accessToken.title"),
@@ -9161,10 +9208,10 @@ function rp({ initial: e, mode: t, receipt: n }) {
 				variant: "secondary",
 				onClick: () => void pr({
 					title: J("settings:accessToken.rotateTitle"),
-					body: np(t, r.paired),
+					body: ip(t, r.paired),
 					confirmLabel: J("settings:accessToken.rotate"),
 					onConfirm: async () => {
-						let e = await W(tp, {});
+						let e = await W(rp, {});
 						i(e), o(e), e.mode === "legacy" && c.invalidateQueries({ queryKey: ["access-sessions"] }), n(e.signed_out ? J("settings:accessToken.rotatedSignedOut", { count: e.signed_out }) : J("settings:accessToken.rotated"));
 					}
 				}),
@@ -9174,7 +9221,7 @@ function rp({ initial: e, mode: t, receipt: n }) {
 	});
 }
 // src/react/settings/certificate-trust.tsx
-function ip({ rows: e, label: t }) {
+function op({ rows: e, label: t }) {
 	let n = e.length + 8, r = e.flatMap((e, t) => [...e].flatMap((e, n) => e === "1" ? [`M${n + 4} ${t + 4}h1v1h-1z`] : [])).join("");
 	return /* @__PURE__ */ (0, $.jsx)("svg", {
 		role: "img",
@@ -9188,12 +9235,12 @@ function ip({ rows: e, label: t }) {
 		})
 	});
 }
-var ap = [
+var sp = [
 	[J("settings:certificateTrust.iosDevices"), J("settings:certificateTrust.iosSteps")],
 	["Android", J("settings:certificateTrust.androidSteps")],
 	[J("settings:certificateTrust.computer"), J("settings:certificateTrust.computerSteps")]
 ];
-function op({ initial: e }) {
+function cp({ initial: e }) {
 	let t = Math.max(60, e.expires_in - 60) * 1e3, n = X({
 		queryKey: ["ca-certificate"],
 		initialData: e,
@@ -9233,7 +9280,7 @@ function op({ initial: e }) {
 				}) : n.isStale ? /* @__PURE__ */ (0, $.jsx)(R, {
 					role: "status",
 					children: J("settings:certificateTrust.qrRefreshing")
-				}) : /* @__PURE__ */ (0, $.jsx)(ip, {
+				}) : /* @__PURE__ */ (0, $.jsx)(op, {
 					rows: r.qr,
 					label: J("settings:certificateTrust.qrLabel")
 				}), /* @__PURE__ */ (0, $.jsxs)("div", {
@@ -9253,7 +9300,7 @@ function op({ initial: e }) {
 					})] }), !i && !n.isStale ? /* @__PURE__ */ (0, $.jsx)(R, { children: J("settings:certificateTrust.qrHelp") }) : null]
 				})]
 			})] }),
-			/* @__PURE__ */ (0, $.jsx)(mn, { children: ap.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(H, {
+			/* @__PURE__ */ (0, $.jsx)(mn, { children: sp.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(H, {
 				label: e,
 				description: t
 			}, e)) }),
@@ -9271,27 +9318,27 @@ function op({ initial: e }) {
 	});
 }
 // src/react/settings/device-sessions.tsx
-var sp = "/api/configuration/access/sessions", cp = (e) => e.device || J("settings:deviceSessions.unknownBrowser"), lp = {
+var lp = "/api/configuration/access/sessions", up = (e) => e.device || J("settings:deviceSessions.unknownBrowser"), dp = {
 	glyph: Rt,
 	brand: "apple"
-}, up = {
+}, fp = {
 	glyph: ii,
 	brand: "android"
-}, dp = {
+}, pp = {
 	iPhone: {
-		platform: lp,
+		platform: dp,
 		terminal: Qn
 	},
 	iPad: {
-		platform: lp,
+		platform: dp,
 		terminal: Dt
 	},
 	Android: {
-		platform: up,
+		platform: fp,
 		terminal: Qn
 	},
 	"Android tablet": {
-		platform: up,
+		platform: fp,
 		terminal: Dt,
 		label: () => J("settings:deviceSessions.androidTablet")
 	},
@@ -9307,63 +9354,63 @@ var sp = "/api/configuration/access/sessions", cp = (e) => e.device || J("settin
 		terminal: _a
 	},
 	macOS: {
-		platform: lp,
+		platform: dp,
 		terminal: _a
 	},
 	Linux: { terminal: _a }
-}, fp = "inline size-4 -mt-0.5 mr-1 align-middle";
-function pp({ platform: e }) {
+}, mp = "inline size-4 -mt-0.5 mr-1 align-middle";
+function hp({ platform: e }) {
 	if ("browser" in e) return /* @__PURE__ */ (0, $.jsx)(ba, {
 		name: e.browser,
-		className: fp
+		className: mp
 	});
 	let { glyph: t, brand: n } = e;
 	return /* @__PURE__ */ (0, $.jsx)(t, {
 		"aria-hidden": !0,
 		"data-platform-mark": n,
-		className: fp
+		className: mp
 	});
 }
-function mp({ row: e }) {
-	if (!e.device) return cp(e);
-	let t = e.device.split(" · "), n = dp[t.at(-1) ?? ""] ? t.pop() : "", r = t.join(" · "), i = n ? dp[n].platform : void 0;
+function gp({ row: e }) {
+	if (!e.device) return up(e);
+	let t = e.device.split(" · "), n = pp[t.at(-1) ?? ""] ? t.pop() : "", r = t.join(" · "), i = n ? pp[n].platform : void 0;
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
 		r ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [Sa(r) ? /* @__PURE__ */ (0, $.jsx)(ba, {
 			name: r,
-			className: fp
+			className: mp
 		}) : null, r] }) : null,
 		r && n ? " · " : null,
-		n ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [i ? /* @__PURE__ */ (0, $.jsx)(pp, { platform: i }) : null, dp[n].label?.() ?? n] }) : null
+		n ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [i ? /* @__PURE__ */ (0, $.jsx)(hp, { platform: i }) : null, pp[n].label?.() ?? n] }) : null
 	] });
 }
-function hp({ row: e }) {
-	let t = dp[e.device.split(" · ").at(-1) ?? ""]?.terminal ?? vr;
+function _p({ row: e }) {
+	let t = pp[e.device.split(" · ").at(-1) ?? ""]?.terminal ?? vr;
 	return /* @__PURE__ */ (0, $.jsx)(t, {
 		"aria-hidden": !0,
 		className: "size-5 shrink-0 text-foreground-icon-secondary"
 	});
 }
-function gp({ row: e, children: t }) {
+function vp({ row: e, children: t }) {
 	return /* @__PURE__ */ (0, $.jsx)(wa, {
-		icon: /* @__PURE__ */ (0, $.jsx)(hp, { row: e }),
-		label: /* @__PURE__ */ (0, $.jsx)(mp, { row: e }),
-		description: yp(e),
+		icon: /* @__PURE__ */ (0, $.jsx)(_p, { row: e }),
+		label: /* @__PURE__ */ (0, $.jsx)(gp, { row: e }),
+		description: xp(e),
 		children: t
 	});
 }
-function _p(e, t = Date.now() / 1e3) {
+function yp(e, t = Date.now() / 1e3) {
 	let n = Math.max(0, t - e);
 	return n < 60 ? J("settings:deviceSessions.justNow") : n < 3600 ? J("settings:deviceSessions.minutesAgo", { count: Math.floor(n / 60) }) : n < 86400 ? J("settings:deviceSessions.hoursAgo", { count: Math.floor(n / 3600) }) : n < 2592e3 ? J("settings:deviceSessions.daysAgo", { count: Math.floor(n / 86400) }) : (/* @__PURE__ */ new Date(e * 1e3)).toLocaleDateString(Xr);
 }
-function vp(e) {
+function bp(e) {
 	return e.network === "loopback" ? J("settings:deviceSessions.loopback") : e.network ? e.remote ? J("settings:deviceSessions.viaRemoteAccess", { network: e.network }) : e.network : "";
 }
-var yp = (e) => [J("settings:deviceSessions.lastActive", { time: _p(e.last_seen) }), vp(e)].filter(Boolean).join(" · ");
-function bp({ revision: e, receipt: t }) {
+var xp = (e) => [J("settings:deviceSessions.lastActive", { time: yp(e.last_seen) }), bp(e)].filter(Boolean).join(" · ");
+function Sp({ revision: e, receipt: t }) {
 	let n = X({
 		queryKey: ["access-sessions", e],
 		refetchOnMount: "always",
-		queryFn: ({ signal: e }) => tr(sp, e)
+		queryFn: ({ signal: e }) => tr(lp, e)
 	});
 	return n.error ? /* @__PURE__ */ (0, $.jsx)(V, {
 		title: J("settings:signedInDevices.title"),
@@ -9374,12 +9421,12 @@ function bp({ revision: e, receipt: t }) {
 	}) : n.isFetching || !n.data ? /* @__PURE__ */ (0, $.jsx)(Sn, {
 		label: J("settings:deviceSessions.loading"),
 		html: yr
-	}) : /* @__PURE__ */ (0, $.jsx)(xp, {
+	}) : /* @__PURE__ */ (0, $.jsx)(Cp, {
 		initial: n.data,
 		receipt: t
 	});
 }
-function xp({ initial: e, receipt: t }) {
+function Cp({ initial: e, receipt: t }) {
 	let [n, r] = (0, Z.useState)(e);
 	(0, Z.useEffect)(() => r(e), [e]);
 	let i = n.sessions.filter((e) => !e.current);
@@ -9392,12 +9439,12 @@ function xp({ initial: e, receipt: t }) {
 	let a = (e) => void pr({
 		title: J("settings:deviceSessions.revokeTitle"),
 		body: J("settings:deviceSessions.revokeBody", {
-			device: cp(e),
-			details: yp(e)
+			device: up(e),
+			details: xp(e)
 		}),
 		confirmLabel: J("settings:deviceSessions.revokeConfirm"),
 		onConfirm: async () => {
-			r(await W(`${sp}/revoke`, {
+			r(await W(`${lp}/revoke`, {
 				revision: n.revision,
 				id: e.id
 			})), t(J("settings:deviceSessions.revoked"));
@@ -9406,7 +9453,7 @@ function xp({ initial: e, receipt: t }) {
 	return /* @__PURE__ */ (0, $.jsxs)(V, {
 		title: J("settings:signedInDevices.title"),
 		children: [
-			n.sessions.length ? /* @__PURE__ */ (0, $.jsx)(mn, { children: n.sessions.map((e) => /* @__PURE__ */ (0, $.jsx)(gp, {
+			n.sessions.length ? /* @__PURE__ */ (0, $.jsx)(mn, { children: n.sessions.map((e) => /* @__PURE__ */ (0, $.jsx)(vp, {
 				row: e,
 				children: e.current ? /* @__PURE__ */ (0, $.jsx)(ct, {
 					color: "blue",
@@ -9415,7 +9462,7 @@ function xp({ initial: e, receipt: t }) {
 				}) : n.manageable ? /* @__PURE__ */ (0, $.jsx)(P, {
 					size: "small",
 					variant: "secondary",
-					"aria-label": J("settings:deviceSessions.revokeDevice", { device: cp(e) }),
+					"aria-label": J("settings:deviceSessions.revokeDevice", { device: up(e) }),
 					onClick: () => a(e),
 					children: J("settings:deviceSessions.revoke")
 				}) : null
@@ -9433,7 +9480,7 @@ function xp({ initial: e, receipt: t }) {
 						body: J("settings:deviceSessions.revokeOthersBody", { count: i.length }),
 						confirmLabel: J("settings:deviceSessions.revokeConfirm"),
 						onConfirm: async () => {
-							let e = await W(`${sp}/revoke`, {
+							let e = await W(`${lp}/revoke`, {
 								revision: n.revision,
 								scope: "others"
 							});
@@ -9447,14 +9494,14 @@ function xp({ initial: e, receipt: t }) {
 	});
 }
 // src/react/settings/port-settings.tsx
-var Sp = [{
+var wp = [{
 	value: "0.0.0.0",
 	label: J("settings:accessAddress.lanDevices")
 }, {
 	value: "127.0.0.1",
 	label: J("settings:accessAddress.thisComputerOnly")
-}], Cp = (e) => /^\d+$/.test(e.trim()) && Number(e) >= 1 && Number(e) <= 65535 ? "" : q("errors.onboarding.portInvalid", ""), wp = (e) => /^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?$/i.test(e.trim()) ? "" : q("errors.onboarding.mdnsNameInvalid", "");
-function Tp({ data: e, receipt: t }) {
+}], Tp = (e) => /^\d+$/.test(e.trim()) && Number(e) >= 1 && Number(e) <= 65535 ? "" : q("errors.onboarding.portInvalid", ""), Ep = (e) => /^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?$/i.test(e.trim()) ? "" : q("errors.onboarding.mdnsNameInvalid", "");
+function Dp({ data: e, receipt: t }) {
 	let n = e.network, r = n ? n.editable : e.editable && e.port_editable !== !1, [i, a] = (0, Z.useState)(n?.host ?? "127.0.0.1"), [o, s] = (0, Z.useState)(n?.mdns_name ?? "peach"), [c, l] = (0, Z.useState)(String(e.port)), u = gl(), d = u.errors, [f, p] = (0, Z.useState)(null), m = Y();
 	return (0, Z.useEffect)(() => {
 		if (!f) return;
@@ -9479,8 +9526,8 @@ function Tp({ data: e, receipt: t }) {
 			r.preventDefault();
 			let a = r.currentTarget;
 			u.check(a, {
-				port: Cp(c),
-				mdns_name: n?.editable && i === "0.0.0.0" ? wp(o) : ""
+				port: Tp(c),
+				mdns_name: n?.editable && i === "0.0.0.0" ? Ep(o) : ""
 			}) && m.run("save", (t) => W(Ze, {
 				revision: e.revision,
 				media_dirs: e.media_dirs,
@@ -9499,17 +9546,17 @@ function Tp({ data: e, receipt: t }) {
 			});
 		} : void 0,
 		children: [/* @__PURE__ */ (0, $.jsxs)(U, { children: [
-			n ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(Ep, {
+			n ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(Op, {
 				label: J("settings:accessAddress.localUrl"),
 				value: n.local_url,
 				receipt: t
 			}), n.lan_url || n.ip_url ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
-				/* @__PURE__ */ (0, $.jsx)(Ep, {
+				/* @__PURE__ */ (0, $.jsx)(Op, {
 					label: J("settings:accessAddress.phoneUrl"),
 					value: n.lan_url || n.ip_url,
 					receipt: t
 				}),
-				n.lan_url && n.ip_url ? /* @__PURE__ */ (0, $.jsx)(Ep, {
+				n.lan_url && n.ip_url ? /* @__PURE__ */ (0, $.jsx)(Op, {
 					label: J("settings:accessAddress.alternateIp"),
 					value: n.ip_url,
 					receipt: t
@@ -9521,7 +9568,7 @@ function Tp({ data: e, receipt: t }) {
 				label: J("settings:accessAddress.whoCanConnect"),
 				value: i,
 				onChange: a,
-				options: Sp,
+				options: wp,
 				isDisabled: !!m.busy,
 				isInvalid: !!d.host,
 				errorMessage: d.host
@@ -9533,7 +9580,7 @@ function Tp({ data: e, receipt: t }) {
 				onChange: (e) => {
 					s(e), u.update("mdns_name");
 				},
-				onBlur: () => u.update("mdns_name", wp(o)),
+				onBlur: () => u.update("mdns_name", Ep(o)),
 				prefix: n.local_url.startsWith("https:") ? "https://" : "http://",
 				suffix: ".local",
 				autoComplete: "off",
@@ -9553,7 +9600,7 @@ function Tp({ data: e, receipt: t }) {
 				onChange: (e) => {
 					l(e), u.update("port");
 				},
-				onBlur: () => u.update("port", Cp(c)),
+				onBlur: () => u.update("port", Tp(c)),
 				isDisabled: !!m.busy,
 				validationBehavior: "aria",
 				isInvalid: !!d.port,
@@ -9575,7 +9622,7 @@ function Tp({ data: e, receipt: t }) {
 		}) : null]
 	});
 }
-function Ep({ label: e, value: t, receipt: n }) {
+function Op({ label: e, value: t, receipt: n }) {
 	let r = Y();
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "flex min-w-0 flex-col gap-2",
@@ -9600,7 +9647,7 @@ function Ep({ label: e, value: t, receipt: n }) {
 	});
 }
 // src/react/settings/peach-proxy-fields.tsx
-var Dp = [
+var kp = [
 	[
 		"environment",
 		J("settings:peachProxy.environment"),
@@ -9616,16 +9663,16 @@ var Dp = [
 		J("settings:shared.custom"),
 		"settings"
 	]
-], Op = [
-	Dp[0],
-	Dp[1],
+], Ap = [
+	kp[0],
+	kp[1],
 	[
 		"peach",
 		J("settings:peachProxy.usePeachProxy"),
 		"settings"
 	]
 ];
-function kp({ mode: e, onChange: t, labelledBy: n, website: r = !1 }) {
+function jp({ mode: e, onChange: t, labelledBy: n, website: r = !1 }) {
 	return /* @__PURE__ */ (0, $.jsx)(On, {
 		"aria-label": n ? void 0 : J(r ? "settings:peachProxy.website" : "settings:peachProxy.mode"),
 		"aria-labelledby": n,
@@ -9633,14 +9680,14 @@ function kp({ mode: e, onChange: t, labelledBy: n, website: r = !1 }) {
 		onSelectionChange: (e) => {
 			e !== null && t(String(e));
 		},
-		children: (r ? Op : Dp).map(([e, t, n]) => /* @__PURE__ */ (0, $.jsx)(An, {
+		children: (r ? Ap : kp).map(([e, t, n]) => /* @__PURE__ */ (0, $.jsx)(An, {
 			id: e,
 			glyph: n,
 			children: t
 		}, e))
 	});
 }
-function Ap({ id: e, value: t, onChange: n, saved: r = !1, required: i, error: a, onBlur: o }) {
+function Mp({ id: e, value: t, onChange: n, saved: r = !1, required: i, error: a, onBlur: o }) {
 	return /* @__PURE__ */ (0, $.jsx)(z, {
 		id: e,
 		type: "password",
@@ -9659,16 +9706,16 @@ function Ap({ id: e, value: t, onChange: n, saved: r = !1, required: i, error: a
 	});
 }
 // src/react/settings/tunnel-settings.tsx
-var jp = 2e3, Mp = 3e5, Np = [["quick", J("settings:cloudflareTunnel.quick")], ["named", J("settings:cloudflareTunnel.named")]], Pp = {
+var Np = 2e3, Pp = 3e5, Fp = [["quick", J("settings:cloudflareTunnel.quick")], ["named", J("settings:cloudflareTunnel.named")]], Ip = {
 	quick: J("settings:remoteAccess.quickHelp"),
 	named: J("settings:remoteAccess.namedHelp")
 };
-function Fp(e, t = !1) {
+function Lp(e, t = !1) {
 	if (!e.trim() && !t) return "";
 	let n = e.trim().replace(/\.+$/, "").replace(/^https?:\/\//i, "").replace(/\/+$/, "").replace(/\.+$/, "");
 	return n ? n.length > 253 || !/^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?(?:\.[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?)+$/i.test(n) ? q("errors.tunnel.invalidHostname", "", { value: e }) : "" : q("errors.tunnel.hostnameRequired", "");
 }
-function Ip({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
+function Rp({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 	let [i, a] = (0, Z.useState)(t);
 	(0, Z.useEffect)(() => {
 		r && a((e) => e.state === "stopped" ? e : {
@@ -9684,8 +9731,8 @@ function Ip({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 		let e = new AbortController();
 		return hi({
 			signal: e.signal,
-			everyMs: jp,
-			limitMs: Mp,
+			everyMs: Np,
+			limitMs: Pp,
 			read: (e) => xr(e),
 			apply: (e) => {
 				e.tunnel && (yi.setQueryData(Ye, e), a(e.tunnel), s(e.revision));
@@ -9695,7 +9742,7 @@ function Ip({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 	}, [i.state]);
 	let y = (e, t, n, r) => {
 		m.check(e, {
-			hostname: v && !_ ? Fp(u, n && !i.hostname) : "",
+			hostname: v && !_ ? Lp(u, n && !i.hostname) : "",
 			token: v && n && !_ && !i.token_set && !f.trim() ? q("errors.tunnel.tokenRequired", "") : ""
 		}) && g.run(t, (e) => W("/api/configuration/tunnel", {
 			revision: o,
@@ -9730,13 +9777,13 @@ function Ip({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 					l(e), m.clear();
 				},
 				className: yn,
-				children: Np.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(Re, {
+				children: Fp.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(Re, {
 					value: e,
 					className: vn,
 					children: t
 				}, e))
 			}) : null,
-			/* @__PURE__ */ (0, $.jsx)(R, { children: Pp[v ? "named" : "quick"] }),
+			/* @__PURE__ */ (0, $.jsx)(R, { children: Ip[v ? "named" : "quick"] }),
 			v ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(z, {
 				id: "tunnel-hostname",
 				"data-settings-field": "hostname",
@@ -9750,7 +9797,7 @@ function Ip({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 				isDisabled: _ || r,
 				validationBehavior: "aria",
 				onBlur: () => {
-					u.trim() && m.update("hostname", Fp(u));
+					u.trim() && m.update("hostname", Lp(u));
 				},
 				isInvalid: !!h.hostname,
 				hint: h.hostname || J("settings:remoteAccess.hostnameHelp")
@@ -9804,13 +9851,13 @@ function Ip({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 	});
 }
 // src/react/settings/network-settings.tsx
-function Lp({ data: e, receipt: t, issues: n }) {
+function zp({ data: e, receipt: t, issues: n }) {
 	let [r, i] = (0, Z.useState)(e.access), a = r?.mode === "open" || r?.mode === "locked";
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [n, /* @__PURE__ */ (0, $.jsx)(al, { entries: [
 		(!!e.network || e.editable && e.port_editable !== !1 && !e.section_errors?.media_sources) && {
 			id: "network-addresses",
 			label: J("settings:accessUrls.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Tp, {
+			content: /* @__PURE__ */ (0, $.jsx)(Dp, {
 				data: e,
 				receipt: t
 			})
@@ -9818,7 +9865,7 @@ function Lp({ data: e, receipt: t, issues: n }) {
 		e.access && {
 			id: "network-access",
 			label: J("settings:accessPassword.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(ep, {
+			content: /* @__PURE__ */ (0, $.jsx)(np, {
 				initial: e.access,
 				receipt: t,
 				onSaved: i
@@ -9827,7 +9874,7 @@ function Lp({ data: e, receipt: t, issues: n }) {
 		r && (r.mode === "password" || r.mode === "legacy") && {
 			id: "network-devices",
 			label: J("settings:signedInDevices.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(bp, {
+			content: /* @__PURE__ */ (0, $.jsx)(Sp, {
 				revision: r.revision,
 				receipt: t
 			})
@@ -9835,7 +9882,7 @@ function Lp({ data: e, receipt: t, issues: n }) {
 		r && e.api_token && {
 			id: "network-api-token",
 			label: J("settings:accessToken.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(rp, {
+			content: /* @__PURE__ */ (0, $.jsx)(ap, {
 				initial: e.api_token,
 				mode: r.mode,
 				receipt: t
@@ -9844,12 +9891,12 @@ function Lp({ data: e, receipt: t, issues: n }) {
 		e.certificate && {
 			id: "network-certificate",
 			label: J("settings:certificateTrust.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(op, { initial: e.certificate })
+			content: /* @__PURE__ */ (0, $.jsx)(cp, { initial: e.certificate })
 		},
 		e.tunnel && {
 			id: "network-tunnel",
 			label: J("settings:remoteAccess.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Ip, {
+			content: /* @__PURE__ */ (0, $.jsx)(Rp, {
 				revision: e.revision,
 				initial: e.tunnel,
 				receipt: t,
@@ -9859,14 +9906,14 @@ function Lp({ data: e, receipt: t, issues: n }) {
 		e.peach_proxy && {
 			id: "peachProxy",
 			label: J("settings:peachProxy.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Rp, {
+			content: /* @__PURE__ */ (0, $.jsx)(Bp, {
 				initial: e.peach_proxy,
 				receipt: t
 			})
 		}
 	] })] });
 }
-function Rp({ initial: e, receipt: t }) {
+function Bp({ initial: e, receipt: t }) {
 	let [n, r] = (0, Z.useState)(e), [i, a] = (0, Z.useState)(e.mode), [o, s] = (0, Z.useState)(e.website_mode ?? "environment"), [c, l] = (0, Z.useState)(""), u = Y(), d = gl(), f = () => {
 		if (i !== "proxy" || !c && n.proxy_saved) return "";
 		let e = c.trim(), t = /^(?:https?|socks5h?):\/\/([^/?#\s]+)\/?$/i.exec(e)?.[1];
@@ -9891,7 +9938,7 @@ function Rp({ initial: e, receipt: t }) {
 			/* @__PURE__ */ (0, $.jsxs)(mn, { children: [/* @__PURE__ */ (0, $.jsx)(H, {
 				label: J("settings:peachProxy.mode"),
 				description: J("settings:peachProxy.modeHelp"),
-				children: /* @__PURE__ */ (0, $.jsx)(kp, {
+				children: /* @__PURE__ */ (0, $.jsx)(jp, {
 					mode: i,
 					onChange: (e) => {
 						a(e), d.clear();
@@ -9900,7 +9947,7 @@ function Rp({ initial: e, receipt: t }) {
 			}), /* @__PURE__ */ (0, $.jsx)(H, {
 				label: J("settings:peachProxy.website"),
 				description: J("settings:peachProxy.websiteHelp"),
-				children: /* @__PURE__ */ (0, $.jsx)(kp, {
+				children: /* @__PURE__ */ (0, $.jsx)(jp, {
 					website: !0,
 					mode: o,
 					onChange: s
@@ -9909,7 +9956,7 @@ function Rp({ initial: e, receipt: t }) {
 			i === "proxy" || n.needs_selection || u.error ? /* @__PURE__ */ (0, $.jsxs)(U, {
 				divided: !0,
 				children: [
-					i === "proxy" ? /* @__PURE__ */ (0, $.jsx)(Ap, {
+					i === "proxy" ? /* @__PURE__ */ (0, $.jsx)(Mp, {
 						id: "peachProxyAddress",
 						value: c,
 						saved: n.proxy_saved,
@@ -9938,11 +9985,11 @@ function Rp({ initial: e, receipt: t }) {
 	});
 }
 // src/react/follow-manage/credentials.tsx
-var zp = J("follow:sourceCredentials.clearBody"), Bp = J("follow:sourceCredentials.worldReadable"), Vp = [jt, At];
-function Hp(e, t) {
+var Vp = J("follow:sourceCredentials.clearBody"), Hp = J("follow:sourceCredentials.worldReadable"), Up = [jt, At];
+function Wp(e, t) {
 	return (e.shared_fields || []).includes(t) ? J("follow:sourceCredentials.fromSharedHint") : e.fields.includes(t) ? J("follow:sourceCredentials.savedHint") : J("follow:sourceCredentials.notSet");
 }
-function Up({ row: e }) {
+function Gp({ row: e }) {
 	if (hr(e)) return /* @__PURE__ */ (0, $.jsx)(ct, {
 		variant: "caption",
 		color: "lime",
@@ -9955,8 +10002,8 @@ function Up({ row: e }) {
 		children: Qe[e.requirement] || ""
 	});
 }
-function Wp({ row: e, readOnly: t, open: n, toast: r }) {
-	let [i, a] = (0, Z.useState)({}), [o, s] = (0, Z.useState)(""), c = hr(e), l = e.browser_login === !0 && !t, u = Ua(Ha(e.provider), l && n, Vp), d = l ? u.data?.available : !1;
+function Kp({ row: e, readOnly: t, open: n, toast: r }) {
+	let [i, a] = (0, Z.useState)({}), [o, s] = (0, Z.useState)(""), c = hr(e), l = e.browser_login === !0 && !t, u = Ua(Ha(e.provider), l && n, Up), d = l ? u.data?.available : !1;
 	(0, Z.useEffect)(() => {
 		if (!n || d === void 0 || !e.browser_login) return;
 		let t = Ci("credentials"), r = new Set(Array.isArray(t?.browserLogin) ? t.browserLogin : []);
@@ -9976,7 +10023,7 @@ function Wp({ row: e, readOnly: t, open: n, toast: r }) {
 			if (e.note) s(q(e.note_code ?? "", e.note));
 			else {
 				s(""), a({});
-				for (let e of Vp) yi.invalidateQueries({
+				for (let e of Up) yi.invalidateQueries({
 					queryKey: e,
 					exact: !0
 				});
@@ -10016,7 +10063,7 @@ function Wp({ row: e, readOnly: t, open: n, toast: r }) {
 						children: (e.needs || []).map((n) => /* @__PURE__ */ (0, $.jsx)(z, {
 							type: "password",
 							label: n,
-							placeholder: Hp(e, n),
+							placeholder: Wp(e, n),
 							autoComplete: "off",
 							spellCheck: "false",
 							isDisabled: t || u.busy,
@@ -10036,7 +10083,7 @@ function Wp({ row: e, readOnly: t, open: n, toast: r }) {
 							...G(f.isPending || u.busy),
 							onClick: () => void pr({
 								title: J("follow:sourceCredentials.clearTitle"),
-								body: zp,
+								body: Vp,
 								confirmLabel: J("follow:sourceCredentials.clearTitle"),
 								danger: !0,
 								holdToConfirm: !0,
@@ -10069,8 +10116,8 @@ function Wp({ row: e, readOnly: t, open: n, toast: r }) {
 		]
 	});
 }
-var Gp = (e) => e.requirement === "required" && !hr(e), Kp = (e) => `credential-${e}`;
-function qp({ row: e, readOnly: t, open: n, onOpen: r, toast: i }) {
+var qp = (e) => e.requirement === "required" && !hr(e), Jp = (e) => `credential-${e}`;
+function Yp({ row: e, readOnly: t, open: n, onOpen: r, toast: i }) {
 	let a = /* @__PURE__ */ (0, $.jsxs)("span", {
 		className: "flex min-w-0 flex-wrap items-center gap-2",
 		children: [
@@ -10082,7 +10129,7 @@ function qp({ row: e, readOnly: t, open: n, onOpen: r, toast: i }) {
 				className: "min-w-0 text-body-medium wrap-anywhere text-text-primary",
 				children: e.provider_label
 			}),
-			/* @__PURE__ */ (0, $.jsx)(Up, { row: e }),
+			/* @__PURE__ */ (0, $.jsx)(Gp, { row: e }),
 			e.missing.map((e) => /* @__PURE__ */ (0, $.jsx)(ct, {
 				variant: "caption",
 				color: "rose",
@@ -10094,7 +10141,7 @@ function qp({ row: e, readOnly: t, open: n, onOpen: r, toast: i }) {
 		className: "flex flex-wrap items-center gap-3 border-b border-separator-border px-6 py-5 last:border-b-0 max-sm:px-4",
 		children: [a, e.requirement === "blocked" ? /* @__PURE__ */ (0, $.jsx)(R, { children: dr(e, "why") }) : null]
 	}) : /* @__PURE__ */ (0, $.jsxs)("div", {
-		id: Kp(e.provider),
+		id: Jp(e.provider),
 		tabIndex: -1,
 		"data-credential-provider": e.provider,
 		className: "flex scroll-mt-20 flex-col gap-2 border-b border-separator-border px-6 py-5 outline-none last:border-b-0 max-sm:px-4",
@@ -10104,7 +10151,7 @@ function qp({ row: e, readOnly: t, open: n, onOpen: r, toast: i }) {
 				summary: hr(e) ? J("follow:sourceCredentials.editCredentials") : J("follow:sourceCredentials.enterCredentials"),
 				isOpen: n,
 				onOpenChange: r,
-				children: /* @__PURE__ */ (0, $.jsx)(Wp, {
+				children: /* @__PURE__ */ (0, $.jsx)(Kp, {
 					row: e,
 					readOnly: t,
 					open: n,
@@ -10114,24 +10161,24 @@ function qp({ row: e, readOnly: t, open: n, onOpen: r, toast: i }) {
 			e.world_readable ? /* @__PURE__ */ (0, $.jsx)(B, {
 				tone: "error",
 				title: J("follow:sourceCredentials.permissionsTooOpen"),
-				children: Bp
+				children: Hp
 			}) : null
 		]
 	});
 }
-function Jp({ data: e, readOnly: t, toast: n, embedded: r = !1 }) {
-	let i = e.providers || [], a = i.filter(Gp), [o, s] = (0, Z.useState)({}), c = i.filter((e) => !(e.provider in o));
+function Xp({ data: e, readOnly: t, toast: n, embedded: r = !1 }) {
+	let i = e.providers || [], a = i.filter(qp), [o, s] = (0, Z.useState)({}), c = i.filter((e) => !(e.provider in o));
 	c.length && s({
 		...o,
-		...Object.fromEntries(c.map((e) => [e.provider, Gp(e)]))
+		...Object.fromEntries(c.map((e) => [e.provider, qp(e)]))
 	});
-	let l = (e) => o[e.provider] ?? Gp(e), u = (e, t) => s((n) => ({
+	let l = (e) => o[e.provider] ?? qp(e), u = (e, t) => s((n) => ({
 		...n,
 		[e]: t
 	})), d = () => {
 		let e = a[0];
 		e && (u(e.provider, !0), requestAnimationFrame(() => {
-			let t = document.getElementById(Kp(e.provider));
+			let t = document.getElementById(Jp(e.provider));
 			if (!t) return;
 			let n = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 			t.scrollIntoView({
@@ -10180,7 +10227,7 @@ function Jp({ data: e, readOnly: t, toast: n, embedded: r = !1 }) {
 				padding: "none",
 				className: "flex flex-col overflow-hidden"
 			}),
-			children: e.rows.map((e) => /* @__PURE__ */ (0, $.jsx)(qp, {
+			children: e.rows.map((e) => /* @__PURE__ */ (0, $.jsx)(Yp, {
 				row: e,
 				readOnly: t,
 				toast: n,
@@ -10212,7 +10259,7 @@ function Jp({ data: e, readOnly: t, toast: n, embedded: r = !1 }) {
 	});
 }
 // src/react/settings/entry-links-settings.tsx
-function Yp(e) {
+function Zp(e) {
 	let t = e.host.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 	if (!t) return "";
 	let n = t.length > 100 ? "errors.entryLinks.hostTooLong" : /^[a-z\d](?:[a-z\d-]*[a-z\d])?(?:\.[a-z\d](?:[a-z\d-]*[a-z\d])?)+$/i.test(t) ? "" : "errors.entryLinks.hostShape";
@@ -10222,7 +10269,7 @@ function Yp(e) {
 		example: e.default_host
 	}) : "";
 }
-function Xp({ initial: e, receipt: t }) {
+function Qp({ initial: e, receipt: t }) {
 	let [n, r] = (0, Z.useState)(e.sites), i = Y(), a = gl(), o = (e, t) => r((n) => n.map((n) => n.key === e ? {
 		...n,
 		host: t
@@ -10231,7 +10278,7 @@ function Xp({ initial: e, receipt: t }) {
 		guide: "entry-links",
 		title: J("settings:entryLinks.title"),
 		onSubmit: (e) => {
-			if (e.preventDefault(), !a.check(e.currentTarget, Object.fromEntries(n.map((e) => [e.key, Yp(e)])))) return;
+			if (e.preventDefault(), !a.check(e.currentTarget, Object.fromEntries(n.map((e) => [e.key, Zp(e)])))) return;
 			let o = { sites: Object.fromEntries(n.map((e) => [e.key, { host: e.host }])) };
 			i.run("save", (e) => W("/api/configuration/entry-links", o, "POST", e), (e) => {
 				r(e.sites), t(J("settings:shared.settingsSaved"));
@@ -10254,7 +10301,7 @@ function Xp({ initial: e, receipt: t }) {
 				onChange: (t) => {
 					o(e.key, t), a.update(e.key);
 				},
-				onBlur: () => a.update(e.key, Yp(e)),
+				onBlur: () => a.update(e.key, Zp(e)),
 				validationBehavior: "aria",
 				hint: a.errors[e.key] || Tt
 			}, e.key)),
@@ -10267,12 +10314,12 @@ function Xp({ initial: e, receipt: t }) {
 	});
 }
 // src/react/settings/indexer-settings.tsx
-var Zp = "/api/configuration/indexers", Qp = [
+var $p = "/api/configuration/indexers", em = [
 	"name",
 	"url",
 	"api_key"
-], $p = (e, t) => `${e.key}-${t}`;
-function em(e, t) {
+], tm = (e, t) => `${e.key}-${t}`;
+function nm(e, t) {
 	let n = t.trim();
 	if (e === "name") return n.length > 80 ? q("errors.resourceSearch.invalidIndexerName", "") : "";
 	if (e === "api_key") return n.length > 512 || /\s/.test(n) ? q("errors.resourceSearch.invalidApiKey", "") : "";
@@ -10282,10 +10329,10 @@ function em(e, t) {
 	} catch {}
 	return q("errors.resourceSearch.endpointFormat", "");
 }
-function tm({ receipt: e }) {
+function rm({ receipt: e }) {
 	let t = X({
 		queryKey: ["indexers"],
-		queryFn: ({ signal: e }) => tr(Zp, e),
+		queryFn: ({ signal: e }) => tr($p, e),
 		refetchOnMount: "always"
 	});
 	return t.error ? /* @__PURE__ */ (0, $.jsx)(un, {
@@ -10294,21 +10341,21 @@ function tm({ receipt: e }) {
 	}) : t.isFetching ? /* @__PURE__ */ (0, $.jsx)(Sn, {
 		label: J("settings:indexers.loading"),
 		html: Jr
-	}) : t.data ? /* @__PURE__ */ (0, $.jsx)(im, {
+	}) : t.data ? /* @__PURE__ */ (0, $.jsx)(om, {
 		initial: t.data,
 		receipt: e
 	}) : null;
 }
-function nm(e) {
+function im(e) {
 	try {
 		return new globalThis.URL(e).host;
 	} catch {
 		return e;
 	}
 }
-function rm({ row: e, index: t }) {
+function am({ row: e, index: t }) {
 	let n = [
-		e.url ? nm(e.url) : J("settings:indexers.noUrl"),
+		e.url ? im(e.url) : J("settings:indexers.noUrl"),
 		e.enabled ? J("settings:shared.enabled") : J("settings:shared.disabled"),
 		e.api_key_set ? J("settings:indexers.apiKeySaved") : e.api_key ? J("settings:indexers.apiKeyUnsaved") : J("settings:indexers.noApiKey")
 	];
@@ -10316,14 +10363,14 @@ function rm({ row: e, index: t }) {
 		className: "flex min-w-0 items-baseline gap-3",
 		children: [/* @__PURE__ */ (0, $.jsx)("span", {
 			className: "shrink-0 text-text-primary",
-			children: e.name || nm(e.url) || J("settings:indexers.defaultName", { index: t + 1 })
+			children: e.name || im(e.url) || J("settings:indexers.defaultName", { index: t + 1 })
 		}), /* @__PURE__ */ (0, $.jsx)("span", {
 			className: "truncate text-body-2-regular text-text-secondary",
 			children: n.join(" · ")
 		})]
 	});
 }
-function im({ initial: e, receipt: t }) {
+function om({ initial: e, receipt: t }) {
 	let [n, r] = (0, Z.useState)(e.indexers), [i, a] = (0, Z.useState)({}), o = gl(), s = Y();
 	(0, Z.useEffect)(() => {
 		Si("indexers", { open: e.indexers.map((e) => !e.url) });
@@ -10332,7 +10379,7 @@ function im({ initial: e, receipt: t }) {
 		...n,
 		...t
 	} : n)), l = (e, t) => {
-		let n = $p(e, t), r = e[t] ?? "";
+		let n = tm(e, t), r = e[t] ?? "";
 		return {
 			"data-settings-field": n,
 			value: r,
@@ -10343,7 +10390,7 @@ function im({ initial: e, receipt: t }) {
 				c(e.key, { [t]: r }), o.update(n);
 			},
 			onBlur: () => {
-				r && o.update(n, em(t, r));
+				r && o.update(n, nm(t, r));
 			}
 		};
 	};
@@ -10353,11 +10400,11 @@ function im({ initial: e, receipt: t }) {
 		onSubmit: (e) => {
 			e.preventDefault();
 			let i = {}, c = {};
-			for (let e of n) for (let t of Qp) {
-				let n = em(t, e[t] ?? "");
-				n && (i[$p(e, t)] = n, c[e.key] = !0);
+			for (let e of n) for (let t of em) {
+				let n = nm(t, e[t] ?? "");
+				n && (i[tm(e, t)] = n, c[e.key] = !0);
 			}
-			o.check(e.currentTarget, i) ? s.run("save", (e) => W(Zp, { indexers: n }, "POST", e), (e) => {
+			o.check(e.currentTarget, i) ? s.run("save", (e) => W($p, { indexers: n }, "POST", e), (e) => {
 				r(e.indexers), t(J("settings:indexers.saved"));
 			}) : a((e) => ({
 				...e,
@@ -10384,7 +10431,7 @@ function im({ initial: e, receipt: t }) {
 						...t,
 						[n.key]: e
 					})),
-					summary: /* @__PURE__ */ (0, $.jsx)(rm, {
+					summary: /* @__PURE__ */ (0, $.jsx)(am, {
 						row: n,
 						index: o
 					}),
@@ -10395,7 +10442,7 @@ function im({ initial: e, receipt: t }) {
 								label: J("settings:shared.name"),
 								"aria-label": J("settings:indexers.nameLabel", { index: o + 1 }),
 								maxLength: 80,
-								placeholder: n.url ? nm(n.url) : J("settings:shared.endpointNameHint"),
+								placeholder: n.url ? im(n.url) : J("settings:shared.endpointNameHint"),
 								isDisabled: !!s.busy,
 								...l(n, "name")
 							}),
@@ -10424,7 +10471,7 @@ function im({ initial: e, receipt: t }) {
 									variant: "secondary",
 									size: "small",
 									disabled: !!s.busy,
-									onClick: () => void s.run("removeKey", (e) => W(Zp, {
+									onClick: () => void s.run("removeKey", (e) => W($p, {
 										action: "remove_api_key",
 										key: n.key
 									}, "POST", e), () => {
@@ -10475,8 +10522,8 @@ function im({ initial: e, receipt: t }) {
 	});
 }
 // src/react/settings/scraping-browser-settings.tsx
-var am = ["window", "headless"], om = (e) => J(e === "headless" ? "settings:scrapingBrowser.headless" : "settings:scrapingBrowser.window");
-function sm(e) {
+var sm = ["window", "headless"], cm = (e) => J(e === "headless" ? "settings:scrapingBrowser.headless" : "settings:scrapingBrowser.window");
+function lm(e) {
 	let t = X({
 		queryKey: gn,
 		queryFn: ({ signal: e }) => Er(e),
@@ -10487,7 +10534,7 @@ function sm(e) {
 		n !== void 0 && Si("scrapingBrowser", { available: n });
 	}, [n]), t;
 }
-function cm({ sources: e, receipt: t }) {
+function um({ sources: e, receipt: t }) {
 	let n = aa({
 		mutationFn: (e) => W(_n, { browser_mode: e }),
 		onSuccess: (e) => {
@@ -10512,9 +10559,9 @@ function cm({ sources: e, receipt: t }) {
 					onSelectionChange: (e) => {
 						e !== null && n.mutate(String(e));
 					},
-					children: am.map((e) => /* @__PURE__ */ (0, $.jsx)(jn, {
+					children: sm.map((e) => /* @__PURE__ */ (0, $.jsx)(jn, {
 						id: e,
-						children: om(e)
+						children: cm(e)
 					}, e))
 				})
 			})
@@ -10525,20 +10572,20 @@ function cm({ sources: e, receipt: t }) {
 	});
 }
 // src/react/settings/want-search-settings.tsx
-var lm = [
+var dm = [
 	1,
 	3,
 	7,
 	14,
 	30
-], um = [
+], fm = [
 	1,
 	3,
 	5,
 	10,
 	0
-], dm = (e) => e === 1 ? J("settings:wantSearch.daily") : J("settings:wantSearch.everyDays", { count: e }), fm = (e) => e === 0 ? J("settings:wantSearch.never") : J("settings:wantSearch.attempts", { count: e });
-function pm({ receipt: e }) {
+], pm = (e) => e === 1 ? J("settings:wantSearch.daily") : J("settings:wantSearch.everyDays", { count: e }), mm = (e) => e === 0 ? J("settings:wantSearch.never") : J("settings:wantSearch.attempts", { count: e });
+function hm({ receipt: e }) {
 	let t = X({
 		queryKey: bn,
 		queryFn: ({ signal: e }) => Tr(e),
@@ -10559,9 +10606,9 @@ function pm({ receipt: e }) {
 					onSelectionChange: (e) => {
 						e !== null && i({ wantStaleSearchDays: Number(e) });
 					},
-					children: lm.map((e) => /* @__PURE__ */ (0, $.jsx)(jn, {
+					children: dm.map((e) => /* @__PURE__ */ (0, $.jsx)(jn, {
 						id: String(e),
-						children: dm(e)
+						children: pm(e)
 					}, e))
 				})
 			})
@@ -10578,9 +10625,9 @@ function pm({ receipt: e }) {
 					onSelectionChange: (e) => {
 						e !== null && i({ wantStaleAttemptLimit: Number(e) });
 					},
-					children: um.map((e) => /* @__PURE__ */ (0, $.jsx)(jn, {
+					children: fm.map((e) => /* @__PURE__ */ (0, $.jsx)(jn, {
 						id: String(e),
-						children: fm(e)
+						children: mm(e)
 					}, e))
 				})
 			})
@@ -10591,7 +10638,7 @@ function pm({ receipt: e }) {
 	});
 }
 // src/react/settings/cover-fallback-settings.tsx
-function mm({ receipt: e }) {
+function gm({ receipt: e }) {
 	let t = X({
 		queryKey: bn,
 		queryFn: ({ signal: e }) => Tr(e),
@@ -10615,8 +10662,8 @@ function mm({ receipt: e }) {
 	});
 }
 // src/react/settings/source-settings.tsx
-function hm({ data: e, receipt: t, active: n, issues: r }) {
-	let i = sm(n), a = X({
+function _m({ data: e, receipt: t, active: n, issues: r }) {
+	let i = lm(n), a = X({
 		queryKey: jt,
 		queryFn: ({ signal: e }) => Sr(e),
 		enabled: n,
@@ -10633,7 +10680,7 @@ function hm({ data: e, receipt: t, active: n, issues: r }) {
 					variant: "secondary",
 					children: J("settings:sourceSettings.sourcesLink")
 				})
-			}), a.data ? /* @__PURE__ */ (0, $.jsx)(Jp, {
+			}), a.data ? /* @__PURE__ */ (0, $.jsx)(Xp, {
 				data: a.data,
 				readOnly: !!e.ledger_read_only,
 				toast: t,
@@ -10654,7 +10701,7 @@ function hm({ data: e, receipt: t, active: n, issues: r }) {
 		(i.data?.browser_available || i.isError) && {
 			id: "sources-scraping-browser",
 			label: J("settings:scrapingBrowser.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(cm, {
+			content: /* @__PURE__ */ (0, $.jsx)(um, {
 				sources: i,
 				receipt: t
 			})
@@ -10662,12 +10709,12 @@ function hm({ data: e, receipt: t, active: n, issues: r }) {
 		{
 			id: "sources-covers",
 			label: J("settings:coverFallback.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(mm, { receipt: t })
+			content: /* @__PURE__ */ (0, $.jsx)(gm, { receipt: t })
 		},
 		e.entry_links && {
 			id: "sources-entry-links",
 			label: J("settings:entryLinks.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Xp, {
+			content: /* @__PURE__ */ (0, $.jsx)(Qp, {
 				initial: e.entry_links,
 				receipt: t
 			})
@@ -10675,20 +10722,20 @@ function hm({ data: e, receipt: t, active: n, issues: r }) {
 		{
 			id: "sources-indexers",
 			label: J("settings:indexers.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(tm, { receipt: t })
+			content: /* @__PURE__ */ (0, $.jsx)(rm, { receipt: t })
 		},
 		{
 			id: "sources-want-search",
 			label: J("settings:wantSearch.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(pm, { receipt: t })
+			content: /* @__PURE__ */ (0, $.jsx)(hm, { receipt: t })
 		}
 	] })] });
 }
 // src/react/settings/configuration-panel.ts
-var gm = "flex flex-col gap-6";
-function _m(e) {
+var vm = "flex flex-col gap-6";
+function ym(e) {
 	return {
-		className: e.active ? `${gm} ui-board-group-active` : gm,
+		className: e.active ? `${vm} ui-board-group-active` : vm,
 		"data-board-group": String(e.index),
 		id: e.id,
 		role: "tabpanel",
@@ -10696,7 +10743,7 @@ function _m(e) {
 	};
 }
 // src/react/settings/configuration-shape.ts
-function vm(e) {
+function bm(e) {
 	let t = e.downloads;
 	if (!t) return null;
 	let n = t.media_sources ?? [];
@@ -10711,7 +10758,7 @@ function vm(e) {
 		localFolderPicker: yl(t.qbittorrent?.address ?? "")
 	};
 }
-function ym(e) {
+function xm(e) {
 	let t = e.tunnel;
 	return {
 		port: !!(e.editable && e.port_editable !== !1),
@@ -10726,7 +10773,7 @@ function ym(e) {
 		tunnelNote: !!(t && (!t.available || t.state === "starting" || t.state === "running" && t.url))
 	};
 }
-function bm(e) {
+function Sm(e) {
 	let t = e.updates, n = e.update_job?.state ?? "idle", r = !t || t.state === "unchecked" && !t.checked_at && n === "idle", i = +!!t?.package_kind + (r ? 0 : +!!t?.checked_at + (t?.state === "unchecked" ? 0 : 1) + (n === "idle" ? 0 : 1)), a = e.storage, o = e.automatic_updates;
 	return {
 		automatic: !!o?.available,
@@ -10750,12 +10797,12 @@ function bm(e) {
 	};
 }
 // src/react/settings/configuration-page.tsx
-function xm({ receipt: e, reopenTutorial: t, section: n = "", diagnostics: r }) {
+function Cm({ receipt: e, reopenTutorial: t, section: n = "", diagnostics: r }) {
 	let i = X({
 		queryKey: Ye,
 		queryFn: ({ signal: e }) => xr(e)
 	}), a = i.data;
-	return a ? /* @__PURE__ */ (0, $.jsx)(Tm, {
+	return a ? /* @__PURE__ */ (0, $.jsx)(Dm, {
 		data: a,
 		receipt: e,
 		reopenTutorial: t,
@@ -10774,7 +10821,7 @@ function xm({ receipt: e, reopenTutorial: t, section: n = "", diagnostics: r }) 
 		})
 	});
 }
-function Sm({ data: e, sections: t, reload: n, refreshing: r }) {
+function wm({ data: e, sections: t, reload: n, refreshing: r }) {
 	return /* @__PURE__ */ (0, $.jsx)($.Fragment, { children: t.map((t) => {
 		let i = e.section_errors?.[t];
 		return i ? /* @__PURE__ */ (0, $.jsx)(B, {
@@ -10791,14 +10838,14 @@ function Sm({ data: e, sections: t, reload: n, refreshing: r }) {
 		}, t) : null;
 	}) });
 }
-var Cm = "(max-width:1100px)", wm = 0;
-function Tm({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i, reload: a, refreshing: o }) {
-	let [s] = (0, Z.useState)(() => `board-tabs-${++wm}`), [c, l] = (0, Z.useState)(r), u = (0, Z.useRef)(null), d = (0, Z.useRef)(null), f = (0, Z.useRef)(c);
+var Tm = "(max-width:1100px)", Em = 0;
+function Dm({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i, reload: a, refreshing: o }) {
+	let [s] = (0, Z.useState)(() => `board-tabs-${++Em}`), [c, l] = (0, Z.useState)(r), u = (0, Z.useRef)(null), d = (0, Z.useRef)(null), f = (0, Z.useRef)(c);
 	(0, Z.useEffect)(() => {
 		l(r);
 	}, [r]), (0, Z.useEffect)(() => {
-		let t = vm(e);
-		t && Si("downloads", t), Si("network", ym(e)), Si("maintenance", bm(e));
+		let t = bm(e);
+		t && Si("downloads", t), Si("network", xm(e)), Si("maintenance", Sm(e));
 	}, [e]), (0, Z.useLayoutEffect)(() => {
 		let e = d.current, t = u.current, n = () => t.style.setProperty("--settings-nav-height", `${e.offsetHeight}px`);
 		n();
@@ -10811,7 +10858,7 @@ function Tm({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 		if (!e || !t) return;
 		let n = parseFloat(getComputedStyle(e).top);
 		if (!Number.isFinite(n) || e.getBoundingClientRect().top > n + 1) return;
-		let r = matchMedia(Cm).matches ? e.getBoundingClientRect().bottom + 8 : n;
+		let r = matchMedia(Tm).matches ? e.getBoundingClientRect().bottom + 8 : n;
 		window.scrollTo(0, Math.max(0, window.scrollY + t.getBoundingClientRect().top - r));
 	}, [c]);
 	let p = (e) => {
@@ -10819,15 +10866,15 @@ function Tm({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 			replace: !0,
 			state: fi.navigation.location.state
 		});
-	}, [m, h] = (0, Z.useState)(() => matchMedia(Cm).matches);
+	}, [m, h] = (0, Z.useState)(() => matchMedia(Tm).matches);
 	(0, Z.useEffect)(() => {
-		let e = matchMedia(Cm), t = () => h(e.matches);
+		let e = matchMedia(Tm), t = () => h(e.matches);
 		return e.addEventListener("change", t), () => e.removeEventListener("change", t);
 	}, []);
 	let g = {
 		data: e,
 		receipt: t
-	}, _ = (t) => /* @__PURE__ */ (0, $.jsx)(Sm, {
+	}, _ = (t) => /* @__PURE__ */ (0, $.jsx)(wm, {
 		data: e,
 		sections: t,
 		reload: a,
@@ -10846,7 +10893,7 @@ function Tm({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 				"media_sources",
 				"library_count",
 				"mount_dependencies"
-			]), /* @__PURE__ */ (0, $.jsx)(Jf, {
+			]), /* @__PURE__ */ (0, $.jsx)(Xf, {
 				...g,
 				active: e
 			})] })
@@ -10854,7 +10901,7 @@ function Tm({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 		{
 			id: "sources",
 			title: Xe.subscriptions,
-			body: (e) => /* @__PURE__ */ (0, $.jsx)(hm, {
+			body: (e) => /* @__PURE__ */ (0, $.jsx)(_m, {
 				...g,
 				active: e,
 				issues: _(["entry_links"])
@@ -10881,7 +10928,7 @@ function Tm({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 		...y ? [{
 			id: "network",
 			title: Xe.network,
-			body: () => /* @__PURE__ */ (0, $.jsx)(Lp, {
+			body: () => /* @__PURE__ */ (0, $.jsx)(zp, {
 				...g,
 				issues: _(v)
 			})
@@ -10940,7 +10987,7 @@ function Tm({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 				active: r === S
 			}, a = fr(e);
 			return /* @__PURE__ */ (0, $.jsxs)("div", {
-				..._m(i),
+				...ym(i),
 				children: [/* @__PURE__ */ (0, $.jsxs)("header", {
 					className: "flex min-w-0 flex-col gap-1",
 					children: [/* @__PURE__ */ (0, $.jsx)("h2", {
@@ -10957,6 +11004,6 @@ function Tm({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 		})]
 	});
 }
-export { xm as ConfigurationPage };
+export { Cm as ConfigurationPage };
 
-//# debugId=69981e31-d375-4a0e-ad89-87a77bdc23a2
+//# debugId=978e1535-570a-447e-a448-a41498f3303d

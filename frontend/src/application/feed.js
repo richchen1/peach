@@ -109,10 +109,10 @@ export function wireFeedNewRow(row){
   syncFeedRowAutoScroll(row);
 }
 
-/* 首页这一行在不在场：设置里关掉「在首页显示新作」就哪条目录路径上都没有它，骨架也不铺。人物页那一行另走资料页。 */
-export function isFeedNewPath(path){return appSettingsStore().value.feedNewRows!==false&&isCatalogPath(path)&&path!=='/junk-files'}
+/* 首页这一行在不在场：设置里关掉「在首页显示新作」或位于动漫/里番馆藏时都没有它，骨架也不铺。人物页那一行另走资料页。 */
+export function isFeedNewPath(path){const qAnime=new URLSearchParams(location.search).get('anime');return appSettingsStore().value.feedNewRows!==false&&isCatalogPath(path)&&path!=='/junk-files'&&qAnime!=='1'&&qAnime!=='hentai'}
 
-function homeFeedCurrent(){return isFeedNewPath(location.pathname)&&state.browse!=='folders'}
+function homeFeedCurrent(){return isFeedNewPath(location.pathname)&&state.browse!=='folders'&&state.anime!=='1'&&state.anime!=='hentai'}
 
 export function renderHomeFeed(){
   if(!homeFeedCurrent()){clearHomeFeed();return}

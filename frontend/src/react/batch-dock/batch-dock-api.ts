@@ -12,9 +12,9 @@ import type { BulkReversal } from '../components/bulk-action';
 /** 目录（含资料页与标签页）、回收站、垃圾文件、关注页。 */
 export type BatchContext = 'catalog' | 'trash' | 'junk' | 'follow';
 
-/** 一颗键回到壳的哪条流程：`batch` 走 `/api/batch`，`region` 是判定产地的弹层，`follow` 写关注条目，
+/** 一颗键回到壳的哪条流程：`batch` 走 `/api/batch`，`playlist` 是加入播放列表的弹层，`region` 是判定产地的弹层，`follow` 写关注条目，
  *  `junk` 是垃圾文件的判定，`clear` 退出多选。 */
-export type BatchGroup = 'batch' | 'region' | 'follow' | 'junk' | 'clear';
+export type BatchGroup = 'batch' | 'region' | 'playlist' | 'follow' | 'junk' | 'clear';
 
 /** 确认弹窗：标题与按钮同一个动词，正文写范围与做什么；能否撤销那一句由 `reversal` 补。 */
 export interface BatchConfirm {
@@ -99,6 +99,8 @@ export function batchActions(context: BatchContext, junkDismissed = false): Batc
           confirm: confirm(t('shell:batchCatalog.markWatched'), 'shell:batchCatalog.confirmSeen') },
         { group: 'batch', operation: 'later', label: t('manage:shared.watchLater'), glyph: 'bookmark-plus', reversal: 'undo',
           confirm: confirm(t('shell:batchCatalog.addToWatchLater'), 'shell:batchCatalog.confirmLater') },
+        { group: 'playlist', operation: 'playlist', label: t('manage:batchDock.addToPlaylist'), glyph: 'playlist', reversal: 'undo',
+          confirm: confirm(t('shell:playlistDialog.addTitle'), 'shell:batchCatalog.confirmPlaylist') },
         { group: 'region', operation: 'region', label: t('manage:batchDock.setRegion'), glyph: 'globe', reversal: 'irreversible',
           confirm: confirm(t('shell:batchRegion.title'), 'shell:batchRegion.hint') },
         { group: 'batch', operation: 'dispose', label: t('manage:shared.moveToTrash'), glyph: 'trash', danger: true, reversal: 'undo', holdToConfirm: true,

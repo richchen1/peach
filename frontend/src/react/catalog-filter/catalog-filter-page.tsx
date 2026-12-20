@@ -64,7 +64,10 @@ function Glass(props: CatalogFilterProps) {
   const bottomRow = useRef<HTMLDivElement>(null);
   const [singleRow, setSingleRow] = useState(false);
   const scope = useFilterScope(props.state, viewRow);
-  const tags = props.tags.map(tag => ({ id: tag.k, label: tag.label, count: tag.n, selected: tag.selected }));
+  const animeMode = !!props.animeMode;
+  const tags = animeMode ? [] : props.tags.map(tag => ({ id: tag.k, label: tag.label, count: tag.n, selected: tag.selected }));
+  const ANIME_HIDDEN_SORTS = new Set(['o', 'performer', 'studio', 'orgasm', 'creator', 'agency']);
+  const visibleSorts = animeMode ? props.sorts.filter(item => !ANIME_HIDDEN_SORTS.has(item.key)) : props.sorts;
   const selectedPerformer = props.combo.find(item => item.key === 'performer')?.value;
   const selectedStudio = props.combo.find(item => item.key === 'studio')?.value;
 
@@ -100,17 +103,17 @@ function Glass(props: CatalogFilterProps) {
 
   return (
     <FilterGlassRows label={t('catalog:catalogFilter.filterAndSort')} topLabel={t('catalog:catalogFilter.viewsAndTags')}
-      attrs={{ 'data-filter-frame': '', 'data-catalog-frame': '', ...(singleRow ? { 'data-single-row': '' } : {}) }}
+      attrs={{ 'data-filter-frame': '', 'data-catalog-frame': '', ...(singleRow ? { 'data-single-row': '' } : {}), ...(animeMode ? { 'data-anime-filter': '' } : {}) }}
       className={props.trash ? TRASH_FRAME : 'mx-4'} topClassName="gap-1.5 overflow-visible" bottomClassName="min-h-12"
       bottomRef={bottomRow} busy={props.count === null || props.refreshing}
       panes={scope.pane}
       top={props.trash ? null : (
         <div ref={scroll} data-catalog-scroll="">
           {scope.choices(t('catalog:catalogFilter.views'), props.views.map(({ k, ...view }) => ({ ...view, key: k })), actions.setView)}
-          <FilterTagStrip choices={tags} onSelect={actions.toggleTag} pending={props.tiersPending} />
+          {animeMode ? null : <FilterTagStrip choices={tags} onSelect={actions.toggleTag} pending={props.tiersPending} />}
         </div>
       )}
-      bottom={props.trash ? <TrashHead {...props} /> : <Head {...props} filters={
+      bottom={props.trash ? <TrashHead {...props} /> : <Head {...props} sorts={visibleSorts} filters={animeMode ? null : (
           <>
             <FilterDropdown single id="home-performers" orderKey="performer" label={t('catalog:shared.performers')} active={!!selectedPerformer}
               pending={facetPending} error={facetError} withAvatar
@@ -131,7 +134,7 @@ function Glass(props: CatalogFilterProps) {
               choices={tags} onSelect={actions.toggleTag}
               onClear={tags.some(tag => tag.selected) ? () => actions.toggleTag('') : undefined} />
           </>
-      } />}
+      )} />}
     />
   );
 }

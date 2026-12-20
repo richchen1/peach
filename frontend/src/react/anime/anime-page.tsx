@@ -1,0 +1,465 @@
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { peachHistory } from '@peach/history';
+
+import { Button } from '@/components/base/buttons/button';
+import { Input } from '@/components/base/input/input';
+import { LinkButton } from '@/components/base/buttons/link-button';
+import { apiGet, apiSend } from '../../api';
+import { t } from '../../i18n';
+import { cardClass } from '../components/card';
+import { Icon } from '../settings-panel/icon';
+import { AnimeDiscover, AnimeOnlineCatalog, AnimeReleases, AnimeWants, type AnimeMode } from './anime-sections';
+
+export interface AnimeSeriesItem {
+  id: number;
+  name: string;
+  count: number;
+  cover_asset_id: number | null;
+  has_thumb: boolean;
+  latest_added_at?: string | null;
+}
+
+export interface AnimeSeriesResponse {
+  configured: boolean;
+  has_library?: boolean;
+  keywords?: string[];
+  items: AnimeSeriesItem[];
+}
+
+const DEFAULT_KEYWORDS = [
+  'anime', 'hentai', 'hanime', '动漫', '動漫', '动画', '動畫',
+  '里番', '裏番', '3d动画', '3d動畫', '[ani]', '【ani】',
+];
+
+export type AnimeTab = 'library' | 'series' | 'wants' | 'releases' | 'discover' | 'online';
+
+const ANIME_TABS: readonly { value: AnimeTab; labelKey: string }[] = [
+  { value: 'library', labelKey: 'catalog:anime.collection' },
+  { value: 'series', labelKey: 'catalog:anime.series' },
+  { value: 'wants', labelKey: 'catalog:anime.wants' },
+  { value: 'releases', labelKey: 'catalog:anime.releases' },
+  { value: 'discover', labelKey: 'catalog:anime.discover' },
+  { value: 'online', labelKey: 'catalog:anime.online' },
+];
+
+export function animeMode(search: string): AnimeMode {
+  const params = new URLSearchParams(search);
+  return params.get('mode') === 'hentai' || params.get('anime') === 'hentai' ? 'hentai' : 'anime';
+}
+
+export function animeTab(pathname: string, search: string): AnimeTab {
+  if (pathname === '/anime') {
+    const raw = new URLSearchParams(search).get('tab');
+    if (raw === 'library' || raw === 'series' || raw === 'wants' || raw === 'releases' || raw === 'discover' || raw === 'online') {
+      return raw;
+    }
+    return 'series';
+  }
+  return 'library';
+}
+
+const navSeq = () => peachHistory.navigation.seq;
+
+/** 动漫专区常驻页头：在 `/?anime=1`（完整馆藏网格）与 `/anime?tab=...`（系列、想要、新作、发现、在线目录）之间共用。 */
+export function AnimePageHeader({
+  navigate,
+  onRulesSaved,
+}: {
+  navigate(path: string): void;
+  onRulesSaved?: () => void;
+}) {
+  useSyncExternalStore(peachHistory.listen, navSeq);
+  const queryClient = useQueryClient();
+  const [tab, setTab] = useState<AnimeTab>(() => animeTab(location.pathname, location.search));
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [draftKeywords, setDraftKeywords] = useState<string[] | null>(null);
+  const [newKeyword, setNewKeyword] = useState('');
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [classifyOpen, setClassifyOpen] = useState(false);
+  const [classifyItems, setClassifyItems] = useState<Array<{
+    asset_id: number; name: string; tier: string; mode: string; tag: string; matched_title: string;
+  }> | null>(null);
+  const [classifyNotice, setClassifyNotice] = useState('');
+
+  const currentTab = animeTab(location.pathname, location.search);
+  useEffect(() => {
+    setTab(currentTab);
+  }, [currentTab]);
+
+  useEffect(() => {
+    const sync = () => setTab(animeTab(location.pathname, location.search));
+    window.addEventListener('popstate', sync);
+    window.addEventListener('peach:route', sync);
+    const observer = new MutationObserver(sync);
+    const host = document.getElementById('animeLibraryHeader');
+    if (host) observer.observe(host, { attributes: true, attributeFilter: ['hidden'] });
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener('peach:route', sync);
+      observer.disconnect();
+    };
+  }, []);
+
+  const seriesQuery = useQuery({
+    queryKey: ['anime-series'],
+    queryFn: ({ signal }) => apiGet<AnimeSeriesResponse>('/api/anime/series', signal),
+  });
+
+  const activeKeywords = draftKeywords ?? seriesQuery.data?.keywords ?? [];
+
+  const saveRules = useMutation({
+    mutationFn: (keywords: string[]) => apiSend('/api/settings', { animeKeywords: keywords }, 'POST'),
+    onSuccess: () => {
+      setDraftKeywords(null);
+      setSavedNotice(true);
+      void queryClient.invalidateQueries({ queryKey: ['anime-series'] });
+      onRulesSaved?.();
+      window.setTimeout(() => setSavedNotice(false), 2500);
+    },
+  });
+
+  const runClassify = useMutation({
+    mutationFn: (apply: boolean) =>
+      apiSend<{ ok: boolean; count: number; applied: number; items: Array<{ asset_id: number; name: string; tier: string; mode: string; tag: string; matched_title: string }> }>(
+        '/api/anime/auto-classify',
+        { apply, limit: 100 },
+        'POST',
+      ),
+    onSuccess: (res, apply) => {
+      setClassifyOpen(true);
+      setClassifyItems(res.items || []);
+      if (apply) {
+        setClassifyNotice(t('catalog:anime.autoClassifyApplied', { count: res.applied }));
+        void queryClient.invalidateQueries({ queryKey: ['anime-series'] });
+        onRulesSaved?.();
+      } else {
+        setClassifyNotice('');
+      }
+    },
+  });
+
+  const addKeyword = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = newKeyword.trim();
+    if (!trimmed) return;
+    if (!activeKeywords.some(word => word.toLowerCase() === trimmed.toLowerCase())) {
+      setDraftKeywords([...activeKeywords, trimmed]);
+    }
+    setNewKeyword('');
+  };
+
+  const removeKeyword = (target: string) => {
+    setDraftKeywords(activeKeywords.filter(word => word !== target));
+  };
+
+  const currentMode = animeMode(location.search);
+
+  const switchMode = (nextMode: AnimeMode) => {
+    if (nextMode === currentMode) return;
+    if (tab === 'library') {
+      navigate(nextMode === 'hentai' ? '/?anime=hentai' : '/?anime=1');
+      return;
+    }
+    navigate(nextMode === 'hentai' ? `/anime?tab=${tab}&mode=hentai` : `/anime?tab=${tab}`);
+  };
+
+  const switchTab = (next: AnimeTab) => {
+    setTab(next);
+    if (next === 'library') {
+      navigate(currentMode === 'hentai' ? '/?anime=hentai' : '/?anime=1');
+      return;
+    }
+    navigate(currentMode === 'hentai' ? `/anime?tab=${next}&mode=hentai` : `/anime?tab=${next}`);
+  };
+
+  return (
+    <div className="flex w-full flex-col gap-4 px-4 pt-4 pb-2 md:px-6">
+      <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 data-page-title="" className="text-display-4-medium text-text-primary max-board-narrow:text-title-1-medium">
+              {currentMode === 'hentai' ? t('catalog:anime.hentaiTitle') : t('catalog:anime.title')}
+            </h2>
+            <div role="tablist" aria-label={t('catalog:anime.modeLabel')} className="flex items-center gap-1.5">
+              <Button
+                role="tab"
+                aria-selected={currentMode === 'anime'}
+                variant={currentMode === 'anime' ? 'primary' : 'secondary'}
+                size="small"
+                onClick={() => switchMode('anime')}
+              >
+                {t('catalog:anime.title')}
+              </Button>
+              <Button
+                role="tab"
+                aria-selected={currentMode === 'hentai'}
+                variant={currentMode === 'hentai' ? 'primary' : 'secondary'}
+                size="small"
+                onClick={() => switchMode('hentai')}
+              >
+                {t('catalog:anime.hentaiTitle')}
+              </Button>
+            </div>
+          </div>
+          <div role="tablist" aria-label={t('catalog:anime.tabsLabel')} className="flex flex-wrap items-center gap-2">
+            {ANIME_TABS.map(item => (
+              <Button
+                key={item.value}
+                role="tab"
+                aria-selected={tab === item.value}
+                variant={tab === item.value ? 'primary' : 'secondary'}
+                size="small"
+                onClick={() => switchTab(item.value)}
+              >
+                {t(item.labelKey)}
+              </Button>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="small"
+            disabled={runClassify.isPending}
+            onClick={() => runClassify.mutate(false)}
+          >
+            {runClassify.isPending ? t('catalog:anime.autoClassifyScanning') : t('catalog:anime.autoClassify')}
+          </Button>
+          <Button
+            variant="secondary"
+            size="small"
+            aria-expanded={rulesOpen}
+            onClick={() => setRulesOpen(open => !open)}
+          >
+            {t('catalog:anime.rulesSummary', { count: (seriesQuery.data?.keywords ?? []).length })}
+          </Button>
+        </div>
+      </div>
+
+      {classifyOpen ? (
+        <div className={cardClass({ variant: 'raised', className: 'flex flex-col gap-3 p-4' })}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-body-2-medium text-text-primary">
+              {classifyNotice
+                ? classifyNotice
+                : (classifyItems?.length ?? 0) === 0
+                ? t('catalog:anime.autoClassifyEmpty')
+                : t('catalog:anime.autoClassifyPreviewTitle', { count: classifyItems?.length ?? 0 })}
+            </span>
+            <div className="flex items-center gap-2">
+              {!classifyNotice && (classifyItems?.length ?? 0) > 0 ? (
+                <Button
+                  size="small"
+                  variant="primary"
+                  disabled={runClassify.isPending}
+                  onClick={() => runClassify.mutate(true)}
+                >
+                  {t('catalog:anime.autoClassifyApply', { count: classifyItems?.length ?? 0 })}
+                </Button>
+              ) : null}
+              <Button size="small" variant="secondary" onClick={() => setClassifyOpen(false)}>
+                {t('catalog:anime.closeModal')}
+              </Button>
+            </div>
+          </div>
+          {!classifyNotice && (classifyItems?.length ?? 0) > 0 ? (
+            <div className="flex max-h-48 flex-col gap-1 overflow-y-auto text-caption-1-regular text-text-secondary">
+              {classifyItems!.slice(0, 30).map(item => (
+                <div key={`${item.asset_id}-${item.tag}`} className="flex flex-wrap items-center gap-2">
+                  <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-medium text-text-primary">
+                    {item.tag}
+                  </span>
+                  <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-regular text-text-secondary">
+                    {item.tier === 'origin' ? t('catalog:anime.autoClassifyTierOrigin') : t('catalog:anime.autoClassifyTierOnline')}
+                  </span>
+                  <span className="truncate max-w-md text-text-primary">{item.name}</span>
+                  {item.matched_title ? <span className="text-text-tertiary">→ {item.matched_title}</span> : null}
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {rulesOpen ? (
+        <div className={cardClass({ variant: 'raised', className: 'flex flex-col gap-3 p-4' })}>
+          <div className="flex flex-wrap items-center gap-2">
+            {activeKeywords.length === 0 ? (
+              <span className="text-body-2-regular text-text-secondary">{t('catalog:anime.rulesEmpty')}</span>
+            ) : activeKeywords.map((word) => (
+              <span
+                key={word}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border-button-default bg-background-secondary-default px-3 py-1 text-body-2-medium text-text-primary"
+              >
+                <span>{word}</span>
+                <button
+                  type="button"
+                  aria-label={t('catalog:anime.rulesRemove', { keyword: word })}
+                  className="text-text-tertiary hover:text-text-primary"
+                  onClick={() => removeKeyword(word)}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+          <form onSubmit={addKeyword} className="flex flex-wrap items-center gap-2">
+            <Input
+              className="min-w-56 flex-1"
+              placeholder={t('catalog:anime.rulesPlaceholder')}
+              value={newKeyword}
+              onChange={setNewKeyword}
+            />
+            <Button type="submit" variant="secondary" size="small">{t('catalog:anime.rulesAdd')}</Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="small"
+              onClick={() => setDraftKeywords([...DEFAULT_KEYWORDS])}
+            >
+              {t('catalog:anime.rulesReset')}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="small"
+              disabled={draftKeywords === null || saveRules.isPending}
+              onClick={() => saveRules.mutate(activeKeywords)}
+            >
+              {t('catalog:anime.rulesSave')}
+            </Button>
+            {savedNotice ? (
+              <span className="text-body-2-regular text-text-secondary">{t('catalog:anime.rulesSaved')}</span>
+            ) : null}
+          </form>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** `/anime?tab=...` 分区正文；馆藏视图直接复用 `/?anime=1` 主目录网格。 */
+export function AnimePage({ navigate }: { navigate(path: string): void }) {
+  useSyncExternalStore(peachHistory.listen, navSeq);
+  const tab = animeTab(location.pathname, location.search);
+  const mode = animeMode(location.search);
+
+  useEffect(() => {
+    if (location.pathname === '/anime' && new URLSearchParams(location.search).get('tab') === 'library') {
+      navigate('/?anime=1');
+    }
+  }, [navigate, tab]);
+
+  const seriesQuery = useQuery({
+    queryKey: ['anime-series'],
+    queryFn: ({ signal }) => apiGet<AnimeSeriesResponse>('/api/anime/series', signal),
+    enabled: tab === 'series',
+  });
+
+  if (tab === 'wants') {
+    return (
+      <div className="flex w-full flex-col gap-5 px-4 py-4 md:px-6">
+        <AnimeWants mode={mode} />
+      </div>
+    );
+  }
+  if (tab === 'releases') {
+    return (
+      <div className="flex w-full flex-col gap-5 px-4 py-4 md:px-6">
+        <AnimeReleases mode={mode} />
+      </div>
+    );
+  }
+  if (tab === 'discover') {
+    return (
+      <div className="flex w-full flex-col gap-5 px-4 py-4 md:px-6">
+        <AnimeDiscover mode={mode} />
+      </div>
+    );
+  }
+  if (tab === 'online') {
+    return (
+      <div className="flex w-full flex-col gap-5 px-4 py-4 md:px-6">
+        <AnimeOnlineCatalog mode={mode} />
+      </div>
+    );
+  }
+
+  const configured = seriesQuery.data?.configured;
+  const seriesItems = seriesQuery.data?.items ?? [];
+
+  return (
+    <div className="flex w-full flex-col gap-5 px-4 py-4 md:px-6">
+      {configured === false ? (
+        <div className={cardClass({ variant: 'raised', className: 'flex flex-col items-start gap-3 p-6' })}>
+          <div className="flex items-center gap-2 text-title-3-medium text-text-primary">
+            <Icon name="sparkles" />
+            <span>{t('catalog:anime.noLibraryTitle')}</span>
+          </div>
+          <p className="max-w-160 text-body-1-regular text-text-secondary">
+            {t('catalog:anime.noLibraryDescription')}
+          </p>
+          <LinkButton variant="primary" href="/settings/library" onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+            event.preventDefault();
+            navigate('/settings/library');
+          }}>
+            {t('catalog:anime.openSettings')}
+          </LinkButton>
+        </div>
+      ) : seriesQuery.isLoading ? (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div key={index} className={cardClass({ variant: 'raised', padding: 'none', className: 'aspect-[16/10] animate-pulse' })} />
+          ))}
+        </div>
+      ) : seriesItems.length === 0 ? (
+        <div className={cardClass({ variant: 'raised', className: 'flex flex-col items-start gap-2 p-6' })}>
+          <div className="text-title-3-medium text-text-primary">{t('catalog:anime.noSeriesTitle')}</div>
+          <p className="text-body-1-regular text-text-secondary">{t('catalog:anime.noSeriesDescription')}</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+          {seriesItems.map((series) => (
+            <a
+              key={series.id}
+              href={`/series/${series.id}`}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+                event.preventDefault();
+                navigate(`/series/${series.id}`);
+              }}
+              className={cardClass({
+                variant: 'raised',
+                padding: 'none',
+                className: 'group flex flex-col overflow-hidden transition hover:border-border-accent',
+              })}
+            >
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-background-secondary-default">
+                {series.cover_asset_id && series.has_thumb ? (
+                  <img
+                    src={`/thumb?id=${series.cover_asset_id}`}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover transition group-hover:scale-[1.02]"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-text-tertiary">
+                    <Icon name="sparkles" />
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-col gap-1 p-3">
+                <div className="truncate text-body-1-medium text-text-primary">{series.name}</div>
+                <div className="text-body-2-regular text-text-secondary">
+                  {t('catalog:anime.episodeCount', { count: series.count })}
+                </div>
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

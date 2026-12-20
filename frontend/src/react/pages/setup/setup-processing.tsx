@@ -5,7 +5,7 @@ import { joinList, t } from '../../../i18n';
 export function libraryFields(row?: SetupFolder): Partial<SetupFolder> {
   return row ? {
     library_id: row.library_id, library: row.library, library_icon: row.library_icon, library_color: row.library_color,
-    library_policy: row.library_policy, library_stages: row.library_stages,
+    library_content_type: row.library_content_type, library_policy: row.library_policy, library_stages: row.library_stages,
   } : {};
 }
 

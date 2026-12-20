@@ -456,7 +456,8 @@ def media_library_list(request: Request, args: dict[str, str] = Depends(require_
     from .media_sources import cost_for
     config = settings_file.active()
     return {"libraries": [{"id": row["id"], "name": row["name"], "icon": row["icon"], "folders": len(row["roots"]),
-                           "color": row["color"], "policy": row["policy"], "stages": row["stages"],
+                           "color": row["color"], "content_type": row["content_type"],
+                           "policy": row["policy"], "stages": row["stages"],
                            "roots": [{"root_id": root["root_id"], "location": root["location"]} for root in row["roots"]],
                            "metered": any(cost_for(root['location'], root['root'], config) == 'metered'
                                           for root in row['roots'])}
