@@ -1011,6 +1011,15 @@
     "videos": "影片",
     "wet": "湿润"
   },
+  "libraryContentType": {
+    "anime": "动漫",
+    "animeHint": "按片名与集数归类系列，仅本地整理，不识别番号",
+    "animeNote": "动漫库按文件名中的片名与集数自动归类系列，读取本地 NFO 与封面，不识别番号也不联网查 JAV 来源。",
+    "default": "常规影片",
+    "defaultHint": "自动识别番号与对应来源",
+    "label": "{{name}} 内容类型",
+    "prefix": "内容类型"
+  },
   "libraryPolicy": {
     "auto": "自动补全",
     "autoHint": "缺什么联网补什么",

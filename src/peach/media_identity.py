@@ -10,6 +10,8 @@ from .user_messages import UserValueError
 
 #: 媒体库处理方式（ADR-0116）。`auto` 是默认值，配置里不写；`custom` 另存所选步骤。
 POLICIES = ("auto", "local", "custom")
+#: 媒体库内容类型。`default` 是默认值，配置里不写；`anime` 按片名与剧集整理，不走 JAV 番号识别与刮削。
+CONTENT_TYPES = ("default", "anime")
 #: 处理步骤：读取视频信息、联网补资料、联网补封面、联网补人物图片、生成九宫格预览。
 STAGES = ("probe", "metadata", "cover", "people", "preview")
 _LOCAL_STAGES = frozenset({"probe", "preview"})
@@ -21,8 +23,23 @@ def path_key(path):
     return str(PureWindowsPath(path)).casefold()
 
 
+def library_content_type(library):
+    """媒体库内容类型；默认 `default`，动漫库为 `anime`。"""
+    value = library.get("content_type") or "default"
+    return value if value in CONTENT_TYPES else "default"
+
+
+def content_types_by_root(config):
+    """`{规范化账本前缀: 内容类型}`，扫描、处理与展示按作品路径所属根目录查。"""
+    libraries, roots = catalog(config)
+    return {path_key(value["root"]): library_content_type(libraries.get(value["library_id"], {}))
+            for value in roots.values()}
+
+
 def library_stages(library):
-    """一个媒体库在处理时要做的步骤。自动补全全做，仅使用本地资料不联网，自定义按所选。"""
+    """一个媒体库在处理时要做的步骤。动漫库仅本地整理；其余按自动补全、仅使用本地资料或自定义。"""
+    if library_content_type(library) == "anime":
+        return _LOCAL_STAGES
     policy = library.get("policy") or "auto"
     if policy == "local":
         return _LOCAL_STAGES
@@ -108,6 +125,9 @@ def _validate_library(value):
     color = value.get("color", "")
     if color and not _COLOR.fullmatch(color):
         raise UserValueError("errors.mediaIdentity.libraryColorInvalid")
+    content_type = value.get("content_type", "")
+    if content_type not in ("", *CONTENT_TYPES):
+        raise UserValueError("errors.mediaIdentity.libraryContentTypeInvalid")
     policy = value.get("policy", "")
     if policy not in ("", *POLICIES):
         raise UserValueError("errors.mediaIdentity.libraryPolicyInvalid")
@@ -178,15 +198,20 @@ def _match_root(row, root, previous, by_path, *, windows):
 
 
 def _library_value(row, known, name):
-    """表单行里媒体库这一级的字段。来源色与处理方式只在设了时写进配置；表单没带的项沿用已保存的值。"""
+    """表单行里媒体库这一级的字段。来源色、内容类型与处理方式只在设了时写进配置；表单没带的项沿用已保存的值。"""
     value = dict(name=name, icon=str(row.get("library_icon", known.get("icon", ""))))
     color = str(row.get("library_color", known.get("color", "")))
+    content_type = str(row.get("library_content_type", known.get("content_type", "")))
     policy = str(row.get("library_policy", known.get("policy", "")))
     if color:
         value["color"] = color
-    if policy and policy != "auto":
+    if content_type and content_type != "default":
+        value["content_type"] = content_type
+    if content_type == "anime":
+        value["policy"] = "local"
+    elif policy and policy != "auto":
         value["policy"] = policy
-    if policy == "custom":
+    if value.get("policy") == "custom":
         chosen = str(row.get("library_stages", known.get("stages", ""))).split(",")
         if any(stage and stage not in STAGES for stage in chosen):
             raise UserValueError("errors.mediaIdentity.stagesInvalid")

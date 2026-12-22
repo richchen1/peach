@@ -97,6 +97,7 @@
     "confirmDispose": "将选中的 {{count, number}} 项移入回收站，文件保留在原处。",
     "confirmLater": "将选中的 {{count, number}} 项加入稍后看。",
     "confirmLike": "将选中的 {{count, number}} 项标为喜欢，已写的喜欢理由保留。",
+    "confirmPlaylist": "将选中的 {{count, number}} 项加入播放列表。",
     "confirmRestore": "将选中的 {{count, number}} 项从回收站还原到馆藏。",
     "confirmSeen": "将选中的 {{count, number}} 项标为看过。",
     "deleteSelected": "永久删除所选项目",

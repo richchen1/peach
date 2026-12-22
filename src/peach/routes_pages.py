@@ -569,7 +569,7 @@ def _submitted_media_rows(rows: object) -> dict[str, list]:
         "media_root": [_json_text(row.get("root")) for row in rows],
         "media_cost": [row.get("cost") for row in rows],
         "media_identity": [{key: row[key] for key in ("root_id", "library_id", "library", "library_icon", "change_mode",
-                                                     "library_color", "library_policy", "library_stages")
+                                                     "library_color", "library_content_type", "library_policy", "library_stages")
                             if key in row} for row in rows],
     }
 
@@ -1114,6 +1114,7 @@ def entity_route(request: Request, name: str,
 @router.api_route("/series", methods=["GET", "HEAD"])
 @router.api_route("/tags", methods=["GET", "HEAD"])
 @router.api_route("/jav", methods=["GET", "HEAD"])
+@router.api_route("/anime", methods=["GET", "HEAD"])
 @router.api_route("/ai", methods=["GET", "HEAD"])
 @router.api_route("/unseen", methods=["GET", "HEAD"])
 @router.api_route("/watch-later", methods=["GET", "HEAD"])

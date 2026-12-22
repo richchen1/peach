@@ -31,6 +31,10 @@
     "manageTags": "Manage tags",
     "newFollow": "New follow"
   },
+  "animeTabs": {
+    "collection": "Collection",
+    "series": "Series"
+  },
   "javTabs": {
     "collection": "Collection",
     "discover": "Discover",
@@ -87,6 +91,7 @@
     "following": "Following",
     "home": "Home",
     "immerse": "Immersive",
+    "anime": "Anime",
     "jav": "JAV",
     "manage": "Manage",
     "performers": "Performers",

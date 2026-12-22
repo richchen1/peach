@@ -62,6 +62,7 @@
     "title": "需要处理"
   },
   "batchDock": {
+    "addToPlaylist": "加入播放列表",
     "clearSelection": "取消",
     "deletePermanently": "彻底删除",
     "label": "所选项目操作",

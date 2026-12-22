@@ -1020,6 +1020,15 @@
     "videos": "Videos",
     "wet": "Wet"
   },
+  "libraryContentType": {
+    "anime": "Anime",
+    "animeHint": "Organize locally by title and episode without code matching",
+    "animeNote": "Anime libraries group episodes into series by title, read local NFOs and covers, and skip code matching and JAV scraping.",
+    "default": "Standard",
+    "defaultHint": "Match release codes and metadata sources automatically",
+    "label": "{{name}} content type",
+    "prefix": "Content"
+  },
   "libraryPolicy": {
     "auto": "Fill in automatically",
     "autoHint": "Fetch whatever is missing online",

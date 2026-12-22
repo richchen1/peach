@@ -30,6 +30,10 @@
     "manageTags": "标签管理",
     "newFollow": "添加关注"
   },
+  "animeTabs": {
+    "collection": "馆藏",
+    "series": "系列"
+  },
   "javTabs": {
     "collection": "馆藏",
     "discover": "发现",
@@ -87,6 +91,7 @@
     "home": "首页",
     "immerse": "沉浸模式",
     "jav": "JAV",
+    "anime": "动漫",
     "manage": "管理",
     "performers": "艺人",
     "playlists": "播放列表",

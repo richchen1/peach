@@ -32,6 +32,9 @@ from .profiles import DEFAULT_PROFILE_ID
 
 #: 默认侧栏顺序。首页和 AI 助手是跨馆藏入口。
 DEFAULT_SIDEBAR_ORDER = (
+    "", "ai", "follow", "jav", "anime", "performers", "tags", "studios", "flagged", "manage",
+)
+_SIDEBAR_ORDER_BEFORE_ANIME = (
     "", "ai", "follow", "jav", "performers", "tags", "studios", "flagged", "manage",
 )
 _SIDEBAR_ORDER_BEFORE_AI = (
@@ -385,6 +388,8 @@ def q_settings(contract: SettingsContract, _args=None) -> dict:
     sidebar_order = payload.get("sidebarOrder")
     if sidebar_order == list(_SIDEBAR_ORDER_BEFORE_AI) and payload.get("sidebarAiHidden") is not True:
         sidebar_order = None
+    elif sidebar_order == list(_SIDEBAR_ORDER_BEFORE_ANIME) and payload.get("sidebarAnimeHidden") is not True:
+        sidebar_order = None
     cadence = wants.cadence_from(payload)
     return {
         "sidebarOrder": normalise_sidebar_order(sidebar_order),
@@ -401,6 +406,7 @@ def q_settings(contract: SettingsContract, _args=None) -> dict:
         "postSetupTutorialDone": payload.get("postSetupTutorialDone") is True,
         "organizeTemplates": normalise_organize_templates(payload.get("organizeTemplates")),
         "codePatterns": _stored_code_patterns(payload),
+        "animeKeywords": _stored_anime_keywords(payload),
         **feeds.compilation_switches(payload),
         "searchHistoryLimit": normalise_search_history_limit(payload.get("searchHistoryLimit")),
         "performerNameLanguage": (payload["performerNameLanguage"]
@@ -500,6 +506,9 @@ def w_settings(contract: SettingsContract, body) -> dict:
         merged["manageOrder"] = normalise_manage_order(body["manageOrder"])
     if "sidebarOrder" in body:
         merged["sidebarOrder"] = normalise_sidebar_order(body["sidebarOrder"])
+    if "animeKeywords" in body:
+        from .anime_rules import normalize_anime_keywords
+        merged["animeKeywords"] = list(normalize_anime_keywords(body["animeKeywords"]))
     if "followInitialDays" in body:
         merged["followInitialDays"] = normalise_follow_initial_days(body["followInitialDays"])
     if "postSetupTutorialDone" in body:
@@ -524,8 +533,20 @@ def w_settings(contract: SettingsContract, body) -> dict:
     if patch.get("sidebarOrder") == list(_SIDEBAR_ORDER_BEFORE_AI):
         # 用户在新版明确保存了相同的布局，后续读取应保留这一选择。
         patch["sidebarAiHidden"] = True
+    if patch.get("sidebarOrder") == list(_SIDEBAR_ORDER_BEFORE_ANIME):
+        patch["sidebarAnimeHidden"] = True
     _write_settings(contract, patch)
     return {"ok": True, **q_settings(contract)}
+
+
+def _stored_anime_keywords(payload: dict) -> list[str]:
+    from .anime_rules import normalize_anime_keywords
+    return list(normalize_anime_keywords(payload.get("animeKeywords")))
+
+
+def anime_keywords(contract: SettingsContract) -> tuple[str, ...]:
+    """读取当前档案的动漫自动分流关键词；未设置时返回内置默认值。"""
+    return tuple(_stored_anime_keywords(_stored(contract)))
 
 
 def _write_settings(contract: SettingsContract, patch: dict) -> None:

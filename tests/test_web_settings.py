@@ -11,6 +11,7 @@ from unittest import mock
 from pathlib import Path
 
 from peach import web_settings
+from peach.anime_rules import DEFAULT_ANIME_KEYWORDS
 from peach.web_contract import WebContract
 from peach.web_settings import (
     DEFAULT_SIDEBAR_ORDER,
@@ -165,6 +166,7 @@ class SettingsRoundTripTests(unittest.TestCase):
                           "avatarRefreshDays": 90, "faviconRefreshDays": 365,
                           "followInitialDays": 30, "postSetupTutorialDone": False,
                           "organizeTemplates": {}, "codePatterns": [],
+                          "animeKeywords": list(DEFAULT_ANIME_KEYWORDS),
                           "feedHideGroupCompilations": True,
                           "feedHideSoloCompilations": False, "feedHideExcerpts": True,
                           "searchHistoryLimit": None, "performerNameLanguage": "zh-CN", "taskSpeedMode": "standard",
@@ -357,6 +359,7 @@ class SettingsRoundTripTests(unittest.TestCase):
                           "avatarRefreshDays": 90, "faviconRefreshDays": 365,
                           "followInitialDays": 30, "postSetupTutorialDone": False,
                           "organizeTemplates": {}, "codePatterns": [],
+                          "animeKeywords": list(DEFAULT_ANIME_KEYWORDS),
                           "feedHideGroupCompilations": True,
                           "feedHideSoloCompilations": False, "feedHideExcerpts": True,
                           "searchHistoryLimit": None, "performerNameLanguage": "zh-CN", "taskSpeedMode": "standard",
@@ -496,7 +499,7 @@ class ContractRegistrationTests(unittest.TestCase):
         # AI 助手紧接首页。系列、事务所、播放列表和沉浸模式可按需添加。
         self.assertEqual(
             DEFAULT_SIDEBAR_ORDER,
-            ("", "ai", "follow", "jav", "performers", "tags", "studios", "flagged", "manage"))
+            ("", "ai", "follow", "jav", "anime", "performers", "tags", "studios", "flagged", "manage"))
         self.assertNotIn("playlists", DEFAULT_SIDEBAR_ORDER)
         self.assertIn("series", web_settings.OPTIONAL_SIDEBAR_KEYS)
         self.assertIn("agencies", web_settings.OPTIONAL_SIDEBAR_KEYS)

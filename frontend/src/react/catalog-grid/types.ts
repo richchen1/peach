@@ -103,6 +103,8 @@ export interface MediaCardActions {
   openShorts(): void;
   /** 打开以这一条为种子的 Mix。 */
   openMix(seedId: number, anchor: HTMLElement): void;
+  /** 打开一个播放列表（合集）。 */
+  openPlaylist?(id: number, resumeAssetId: number | null): void;
   openEntity(kind: string, name: string): void;
   /** 打开「未归属」那一批。 */
   openUnowned(): void;

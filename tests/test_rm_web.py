@@ -2115,6 +2115,8 @@ class WebDataTests(unittest.TestCase):
             "/api/wants", "/api/wants/magnets",
             "/api/jav/detail", "/api/jav/reviews", "/api/jav/resources", "/api/jav/discoveries", "/api/jav/releases",
             "/api/jav/discoveries/metadata", "/api/jav/catalog",
+            "/api/anime/series", "/api/anime/calendar", "/api/anime/discover",
+            "/api/anime/online", "/api/anime/wants", "/api/anime/resources",
             "/api/result-updates",
             "/api/taste/signals",
         })
@@ -2149,6 +2151,7 @@ class WebDataTests(unittest.TestCase):
             "/api/organize/preview", "/api/organize/apply", "/api/organize/rollback",
             "/api/feeds/check", "/api/feeds/source", "/api/feeds/discovery",
             "/api/wants", "/api/face-models",
+            "/api/anime/wants", "/api/anime/auto-classify",
         })
         with self.assertRaises(rm_web.ContractRouteNotFound):
             rm_web.dispatch_api_get(self.contract, "/api/typo", {})

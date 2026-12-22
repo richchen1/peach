@@ -24,13 +24,13 @@ export interface CatalogState extends CatalogFilters {
   loc: string; creator: string; performer: string; studio: string; owner: string;
   tag: string; tag_match: string; len: string; dur_min: string; dur_max: string;
   orient: string; region: string; state: string; sort: string; dir: string;
-  seed: string; q: string; jav: string; thumb: string;
+  seed: string; q: string; jav: string; anime: string; thumb: string;
   browse: string; folder: string; folder_recursive: string; translation_missing: string;
 }
 
 const HOME_QUERY_KEYS = [
   'loc', 'creator', 'performer', 'studio', 'owner', 'tag', 'tag_match', 'len', 'dur_min', 'dur_max',
-  'orient', 'region', 'year', 'sort', 'dir', 'q', 'jav',
+  'orient', 'region', 'year', 'sort', 'dir', 'q', 'jav', 'anime',
   'browse', 'folder', 'folder_recursive', 'translation_missing', ...CATALOG_ANY_KEYS, 'column_filters', 'exclude_vertical',
 ] as const;
 
@@ -63,7 +63,7 @@ export function initialCatalogFilters(address: CatalogAddress, preferences: Cata
     dur_min: read('dur_min') || '', dur_max: read('dur_max') || '', orient: orientParam(read('orient')),
     region: read('region') || '', year: read('year') || '', state,
     ...resolveSort(read('sort'), read('dir'), preferences), seed: read('seed') || seed(),
-    q: read('q') || '', jav: read('jav') || '', thumb: read('thumb') || previewDefault(preferences),
+    q: read('q') || '', jav: read('jav') || '', anime: read('anime') || '', thumb: read('thumb') || previewDefault(preferences),
     browse: read('browse') === 'folders' || read('folder') ? 'folders' : '',
     folder: read('folder') || '', folder_recursive: read('folder_recursive') === '0' ? '0' : '',
     translation_missing: read('translation_missing') || '',
@@ -102,7 +102,7 @@ export function resetCatalogFilters(previous: Readonly<CatalogFilters>, preferen
     len: '', dur_min: '', dur_max: '', orient: '', region: '', year: '', state: '',
     sort: preferences.defaultSort,
     dir: preferredDirection(preferences.defaultSort, preferences.defaultSort, preferences.defaultSortDirection),
-    seed: seed(), q: '', jav: '', thumb: previewDefault(preferences),
+    seed: seed(), q: '', jav: '', anime: '', thumb: previewDefault(preferences),
     browse: '', folder: '', folder_recursive: '', translation_missing: '',
   };
 }

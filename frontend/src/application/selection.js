@@ -16,6 +16,7 @@ import { loadingState } from './loading.js';
 import { applicationEffects } from './effects';
 import { confirmModal, setActionBusy } from '../ui-kit';
 import { openBatchRegionDialog } from '../react/batch-dock/batch-region-dialog';
+import { openAddItemsToPlaylist } from './playlists.js';
 import { reloadAfterWrite } from './layout.js';
 import { receiptsState } from './receipts.js';
 import { photoSize } from './../appearance/layout';
@@ -117,6 +118,11 @@ export async function runCatalogBatchFor(operation,ids,button,action=batchAction
   }});
 }
 
+export async function pickBatchPlaylist(){
+  const ids=[...selected];if(!ids.length)return;
+  await openAddItemsToPlaylist(ids,{onDone:()=>setSelectMode(false,true)});
+}
+
 export async function pickBatchRegion(){
   const ids=[...selected];if(!ids.length)return;
   const {body}=declaredConfirm(declaredAction('region'),ids.length);
@@ -198,7 +204,7 @@ applicationEffects.listen(window, ENTER_SELECTION_EVENT, ()=>{
 $('#selectMode').disabled=false;
 selectionState.REGION_CHOICES = [['jp',t('shell:region.japan')],['kr',t('shell:region.korea')],['cn',t('shell:region.china')],['west',t('shell:region.western')],
   ['other',t('shell:region.other')],['none',t('shell:region.clear')]];
-selectionState.BATCH_RUNNERS = {batch:runCatalogBatch,region:pickBatchRegion,follow:runFollowBatch,junk:runJunkBatch,
+selectionState.BATCH_RUNNERS = {batch:runCatalogBatch,region:pickBatchRegion,playlist:pickBatchPlaylist,follow:runFollowBatch,junk:runJunkBatch,
   clear:()=>setSelectMode(false,true)};
 applicationEffects.handler($('#density'), 'onclick', ()=>{if(photoViewActive()){
     setPhotoSize(photoSize()==='big'?'small':'big');return}

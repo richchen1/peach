@@ -159,7 +159,11 @@ def attach_jav_display_fields(row: dict, tags=(), entity_kinds=(), source_names=
     row["region_label_code"] = region_label_code(region)
     # 详情页要能分开「这条是你定的」和「这是按番号猜的」，后者才需要请人确认。
     row["region_settled"] = bool(stored)
-    row["is_jav"] = is_jav_asset(
+    content_type = "anime" if media_libraries.is_anime_asset(
+        settings_file.active(), row.get("path"), row.get("name")
+    ) else media_libraries.content_type_for_path(settings_file.active(), row.get("path"))
+    row["content_type"] = content_type
+    row["is_jav"] = False if content_type == "anime" else is_jav_asset(
         code, row.get("studio"), row.get("release_date"), entity_kinds,
         region,
     )
@@ -512,6 +516,36 @@ def _catalog_tag_filter(contract, args):
     return where, par
 
 
+def _anime_and_jav_filters(contract: WebContract, args, *, trash: bool):
+    """根据 anime 与 jav 参数生成内容类型筛选子句。"""
+    where: list[str] = []
+    par: list = []
+    if trash:
+        return where, par
+    if args.get("anime") == "1":
+        from .web_settings import anime_keywords
+        anime_clause, anime_par = media_libraries.anime_predicate(
+            settings_file.active(), keywords=anime_keywords(contract)
+        )
+        not_hentai_clause, not_hentai_par = media_libraries.hentai_predicate(negate=True)
+        where.extend((anime_clause, not_hentai_clause))
+        par.extend(anime_par)
+        par.extend(not_hentai_par)
+    elif args.get("anime") == "hentai":
+        hentai_clause, hentai_par = media_libraries.hentai_predicate()
+        where.append(hentai_clause)
+        par.extend(hentai_par)
+    if args.get("jav") == "1":
+        from .web_settings import anime_keywords
+        where.append(JAV_ASSET_PREDICATE)
+        non_anime_clause, non_anime_par = media_libraries.anime_predicate(
+            settings_file.active(), negate=True, keywords=anime_keywords(contract)
+        )
+        where.append(non_anime_clause)
+        par.extend(non_anime_par)
+    return where, par
+
+
 def catalog_filter(contract: WebContract, args):
     """视频列表与侧栏使用同一组筛选条件。"""
     trash = args.get("state") == "trash"
@@ -557,9 +591,9 @@ def catalog_filter(contract: WebContract, args):
     year_where, year_par = release_year_filter(args.get('year'), trash=trash)
     where += year_where
     par += year_par
-    if not trash and args.get("jav") == "1":
-        # 只有番号形态还不够：JI-103 这类 creator clip 没有任何发行证据。
-        where.append(JAV_ASSET_PREDICATE)
+    content_where, content_par = _anime_and_jav_filters(contract, args, trash=trash)
+    where += content_where
+    par += content_par
     translation_where, translation_par = _translation_filter(_catalog_filter_values(args, "translation_missing"), trash)
     where += translation_where
     par += translation_par
@@ -2056,3 +2090,41 @@ def write_item_tag(c, aid: int, operation: str, raw: str, *, ai_review: dict | N
                       "WHERE asset_id=? AND entity_id=? AND role='tag' AND source='web-user'",
                       (json.dumps(ai_review, ensure_ascii=False), aid, entity_id))
     return tag
+
+
+def q_anime_series(contract: WebContract, args):
+    """动漫专区的系列列表：聚合动漫媒体库以及命中动漫关键词规则的可见视频。"""
+    from .web_settings import anime_keywords
+    config = settings_file.active()
+    keywords = anime_keywords(contract)
+    has_library = any(row["content_type"] == "anime" for row in media_libraries.libraries(config))
+    configured = has_library or bool(keywords)
+    if not configured:
+        return {"configured": False, "has_library": False, "keywords": list(keywords), "items": []}
+    clause, params = media_libraries.anime_predicate(config, keywords=keywords)
+    with contract.read_connection() as c:
+        rows = c.execute(
+            f"""
+            SELECT e.id, e.canonical_name AS name,
+                   COUNT(DISTINCT a.id) AS count,
+                   COALESCE(
+                     MIN(CASE WHEN a.snapshot_path IS NOT NULL THEN a.id END),
+                     MIN(a.id)
+                   ) AS cover_asset_id,
+                   MAX(CASE WHEN a.snapshot_path IS NOT NULL THEN 1 ELSE 0 END) AS has_thumb,
+                   MAX(a.first_seen) AS latest_added_at
+            FROM entity e
+            JOIN asset_entity ae ON ae.entity_id = e.id
+            JOIN asset a ON a.id = ae.asset_id
+            WHERE e.kind = 'series' AND {VISIBLE_CATALOG_ASSET} AND ({clause})
+            GROUP BY e.id, e.canonical_name
+            ORDER BY latest_added_at DESC, e.canonical_name COLLATE NOCASE ASC
+            """,
+            params,
+        ).fetchall()
+    items = []
+    for row in rows:
+        item = dict(row)
+        item["has_thumb"] = bool(item["has_thumb"])
+        items.append(item)
+    return {"configured": True, "has_library": has_library, "keywords": list(keywords), "items": items}

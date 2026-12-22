@@ -128,6 +128,8 @@ export interface CatalogFilterProps {
   offscreen: boolean;
   /** 设置里关掉了「首页显示女优与厂牌头像」：两排头像整块不画，浮层照旧。 */
   hideTiers?: boolean;
+  /** 动漫馆藏视图（`/?anime=1`）：隐藏女优/厂牌头像与 JAV 专用筛选，切换为动漫版浮层。 */
+  animeMode?: boolean;
   combo: EntityComboItem[];
   /** 交集条只在目录铺在屏幕上时有所指；索引页、资料页与管理页盖住目录时收起。 */
   comboHidden: boolean;

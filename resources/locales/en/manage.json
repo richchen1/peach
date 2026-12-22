@@ -75,6 +75,7 @@
     "title": "Needs attention"
   },
   "batchDock": {
+    "addToPlaylist": "Add to playlist",
     "clearSelection": "Clear selection",
     "deletePermanently": "Delete permanently",
     "label": "Actions for selected items",
