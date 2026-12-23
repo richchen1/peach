@@ -9,8 +9,6 @@ from __future__ import annotations
 import json
 import re
 import threading
-import time
-import urllib.error
 import urllib.parse
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -20,91 +18,12 @@ from typing import Any
 
 import httpx
 
-from . import peach_proxy, settings_file
-from .anime_words import ANIME_CHINESE_SUB_PATTERN, BANGUMI_HENTAI_TAG, HENTAI_RECENT_DAY_LABELS
+from . import anime_metadata, peach_proxy, settings_file
+from .anime_words import ANIME_CHINESE_SUB_PATTERN, HENTAI_RECENT_DAY_LABELS
 from .user_messages import UserValueError
 
-USER_AGENT = "peach-mitao/1.0 (https://github.com/peach-mitao)"
-BGM_BASE = "https://api.bgm.tv"
-ANILIST_URL = "https://graphql.anilist.co"
-CACHE_LOCK = threading.Lock()
-_CACHE: dict[str, tuple[float, Any]] = {}
+USER_AGENT = anime_metadata.USER_AGENT
 WANTS_LOCK = threading.Lock()
-
-CALENDAR_TTL = 900.0
-SEARCH_TTL = 300.0
-REQUEST_TIMEOUT = 12.0
-
-
-def _cache_get(key: str) -> Any | None:
-    now = time.monotonic()
-    with CACHE_LOCK:
-        entry = _CACHE.get(key)
-        if not entry:
-            return None
-        expires_at, payload = entry
-        if expires_at <= now:
-            _CACHE.pop(key, None)
-            return None
-        return payload
-
-
-def _cache_set(key: str, payload: Any, ttl: float) -> None:
-    with CACHE_LOCK:
-        if len(_CACHE) > 64:
-            oldest = min(_CACHE, key=lambda k: _CACHE[k][0])
-            _CACHE.pop(oldest, None)
-        _CACHE[key] = (time.monotonic() + ttl, payload)
-
-
-def _fetch_json(url: str, *, method: str = "GET", body: dict[str, Any] | None = None) -> Any:
-    headers = {
-        "User-Agent": USER_AGENT,
-        "Accept": "application/json",
-    }
-    with peach_proxy.http_client(timeout=REQUEST_TIMEOUT, follow_redirects=True) as client:
-        resp = client.request(method, url, json=body, headers=headers)
-        resp.raise_for_status()
-        return resp.json()
-
-
-def _image_url(images: dict[str, Any] | None) -> str:
-    if not isinstance(images, dict):
-        return ""
-    for key in ("large", "common", "medium", "small", "grid"):
-        value = images.get(key)
-        if isinstance(value, str) and value.strip():
-            return value.strip()
-    return ""
-
-
-def _normalize_subject(raw: dict[str, Any]) -> dict[str, Any]:
-    subject_id = int(raw.get("id") or 0)
-    rating = raw.get("rating") if isinstance(raw.get("rating"), dict) else {}
-    tags_raw = raw.get("tags") if isinstance(raw.get("tags"), list) else []
-    tags: list[str] = []
-    for item in tags_raw[:8]:
-        if isinstance(item, dict) and item.get("name"):
-            tags.append(str(item["name"]))
-        elif isinstance(item, str) and item.strip():
-            tags.append(item.strip())
-    name_cn = str(raw.get("name_cn") or "").strip()
-    name = str(raw.get("name") or "").strip()
-    return {
-        "id": subject_id,
-        "source": "bangumi",
-        "title": name_cn or name,
-        "original_title": name,
-        "air_date": str(raw.get("date") or raw.get("air_date") or "").strip(),
-        "score": rating.get("score"),
-        "votes": rating.get("total"),
-        "rank": rating.get("rank") or raw.get("rank"),
-        "episodes": raw.get("eps") or raw.get("total_episodes"),
-        "cover_url": _image_url(raw.get("images") or raw.get("image")),
-        "summary": str(raw.get("summary") or "").strip(),
-        "tags": tags,
-        "url": f"https://bgm.tv/subject/{subject_id}" if subject_id else "",
-    }
 
 
 def _normalize_mode(raw: object) -> str:
@@ -164,58 +83,6 @@ def _int_arg(args: dict[str, Any], key: str, default: int, *, low: int = 1, high
     return max(low, min(high, value))
 
 
-def _format_anilist_date(start: Any) -> str:
-    if not isinstance(start, dict):
-        return ""
-    year, month, day = start.get("year"), start.get("month"), start.get("day")
-    if year and month and day:
-        return f"{int(year):04d}-{int(month):02d}-{int(day):02d}"
-    if year and month:
-        return f"{int(year):04d}-{int(month):02d}"
-    return f"{int(year):04d}" if year else ""
-
-
-def _pick_anilist_titles(title_obj: Any) -> tuple[str, str, str]:
-    obj = title_obj if isinstance(title_obj, dict) else {}
-    native = str(obj.get("native") or "").strip()
-    romaji = str(obj.get("romaji") or "").strip()
-    english = str(obj.get("english") or "").strip()
-    display = native or english or romaji
-    original = native or romaji or english
-    secondary = romaji if romaji and romaji != display else original
-    return display, original, secondary
-
-
-def _normalize_anilist(raw: dict[str, Any]) -> dict[str, Any]:
-    media_id = int(raw.get("id") or 0)
-    display_title, original_title, secondary_title = _pick_anilist_titles(raw.get("title"))
-    air_date = _format_anilist_date(raw.get("startDate"))
-    cover_obj = raw.get("coverImage") if isinstance(raw.get("coverImage"), dict) else {}
-    cover_url = str(cover_obj.get("extraLarge") or cover_obj.get("large") or cover_obj.get("medium") or "").strip()
-    avg_score = raw.get("averageScore")
-    score = round(float(avg_score) / 10.0, 1) if isinstance(avg_score, (int, float)) and avg_score > 0 else None
-    genres = [str(g) for g in (raw.get("genres") or []) if g][:6]
-    fmt = str(raw.get("format") or "").strip()
-    tags = [fmt, *genres] if fmt else genres
-    hanime_query = urllib.parse.quote(original_title or display_title)
-    return {
-        "id": media_id,
-        "source": "anilist",
-        "title": display_title,
-        "original_title": secondary_title,
-        "air_date": air_date,
-        "score": score,
-        "votes": raw.get("popularity"),
-        "rank": None,
-        "episodes": raw.get("episodes"),
-        "cover_url": cover_url,
-        "summary": "",
-        "tags": tags[:8],
-        "url": f"https://anilist.co/anime/{media_id}" if media_id else "",
-        "hanime1_url": f"https://hanime1.me/search?query={hanime_query}" if hanime_query else "",
-    }
-
-
 def _search_anilist_hentai(
     keyword: str,
     *,
@@ -224,72 +91,9 @@ def _search_anilist_hentai(
     page: int = 1,
     release: str = "all",
 ) -> dict[str, Any]:
-    sort_map = {
-        "heat": "POPULARITY_DESC",
-        "score": "SCORE_DESC",
-        "rank": "SCORE_DESC",
-        "date": "START_DATE_DESC",
-        "match": "SEARCH_MATCH" if keyword else "POPULARITY_DESC",
-    }
-    anilist_sort = sort_map.get(sort, "POPULARITY_DESC")
-    status_filter = None
-    if release == "released":
-        status_filter = ["FINISHED", "RELEASING"]
-    elif release == "upcoming":
-        status_filter = ["NOT_YET_RELEASED"]
-    cache_key = f"anilist:hentai:{keyword}:{anilist_sort}:{limit}:{page}:{release}"
-    cached = _cache_get(cache_key)
-    if cached is None:
-        query = """
-        query ($page: Int, $perPage: Int, $search: String, $sort: [MediaSort], $statusIn: [MediaStatus]) {
-          Page(page: $page, perPage: $perPage) {
-            pageInfo { total }
-            media(type: ANIME, isAdult: true, genre_in: ["Hentai"], format_in: [OVA, ONA], search: $search, sort: $sort, status_in: $statusIn) {
-              id
-              title { native romaji english }
-              startDate { year month day }
-              episodes
-              averageScore
-              popularity
-              format
-              genres
-              coverImage { large extraLarge medium }
-            }
-          }
-        }
-        """
-        variables: dict[str, Any] = {
-            "page": page,
-            "perPage": limit,
-            "sort": [anilist_sort],
-        }
-        if keyword:
-            variables["search"] = keyword
-        if status_filter:
-            variables["statusIn"] = status_filter
-        try:
-            data = _fetch_json(ANILIST_URL, method="POST", body={"query": query, "variables": variables})
-        except (httpx.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
-            return {
-                "source": "anilist",
-                "mode": "hentai",
-                "sort": sort,
-                "total": 0,
-                "items": [],
-                "error": str(exc),
-            }
-        page_obj = ((data or {}).get("data") or {}).get("Page") or {}
-        raw_items = page_obj.get("media") or []
-        total = int((page_obj.get("pageInfo") or {}).get("total") or len(raw_items))
-        cached = {
-            "source": "anilist",
-            "mode": "hentai",
-            "sort": sort,
-            "total": total,
-            "items": [_normalize_anilist(item) for item in raw_items if isinstance(item, dict)],
-        }
-        _cache_set(cache_key, cached, SEARCH_TTL)
-
+    cached = anime_metadata.search_anilist_hentai(
+        keyword, sort=sort, limit=limit, page=page, release=release,
+    )
     wanted = _want_ids("hentai")
     return {
         **cached,
@@ -307,44 +111,9 @@ def _search_subjects(
     extra_filter: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     resolved_mode = _normalize_mode(mode)
-    allowed_sorts = {"match", "heat", "rank", "score"}
-    resolved_sort = sort if sort in allowed_sorts else ("match" if keyword else "heat")
-    filter_body: dict[str, Any] = {"type": [2]}
-    if resolved_mode == "hentai":
-        filter_body["tag"] = [BANGUMI_HENTAI_TAG]
-        filter_body["nsfw"] = True
-    if extra_filter:
-        filter_body.update(extra_filter)
-    cache_key = f"search:{resolved_mode}:{keyword}:{resolved_sort}:{limit}:{offset}:{json.dumps(filter_body, sort_keys=True, ensure_ascii=False)}"
-    cached = _cache_get(cache_key)
-    if cached is None:
-        url = f"{BGM_BASE}/v0/search/subjects?limit={limit}&offset={offset}"
-        body = {
-            "keyword": keyword,
-            "sort": resolved_sort,
-            "filter": filter_body,
-        }
-        try:
-            data = _fetch_json(url, method="POST", body=body)
-        except (httpx.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
-            return {
-                "source": "bangumi",
-                "mode": resolved_mode,
-                "sort": resolved_sort,
-                "total": 0,
-                "items": [],
-                "error": str(exc),
-            }
-        raw_items = data.get("data") if isinstance(data, dict) else []
-        cached = {
-            "source": "bangumi",
-            "mode": resolved_mode,
-            "sort": resolved_sort,
-            "total": int(data.get("total") or 0) if isinstance(data, dict) else 0,
-            "items": [_normalize_subject(item) for item in raw_items if isinstance(item, dict)],
-        }
-        _cache_set(cache_key, cached, SEARCH_TTL)
-
+    cached = anime_metadata.search_bangumi_subjects(
+        keyword, sort=sort, limit=limit, offset=offset, mode=resolved_mode, extra_filter=extra_filter,
+    )
     wanted = _want_ids(resolved_mode)
     return {
         **cached,
@@ -371,34 +140,9 @@ def q_anime_calendar(contract, args):
             ] if recent["items"] else [],
         }
 
-    cache_key = "calendar"
-    cached = _cache_get(cache_key)
-    if cached is None:
-        try:
-            raw_days = _fetch_json(f"{BGM_BASE}/calendar")
-        except (httpx.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
-            return {"source": "bangumi", "mode": "anime", "days": [], "error": str(exc)}
-        days: list[dict[str, Any]] = []
-        if isinstance(raw_days, list):
-            for entry in raw_days:
-                if not isinstance(entry, dict):
-                    continue
-                weekday = entry.get("weekday") if isinstance(entry.get("weekday"), dict) else {}
-                items = [
-                    _normalize_subject(item)
-                    for item in (entry.get("items") or [])
-                    if isinstance(item, dict)
-                ]
-                days.append({
-                    "id": int(weekday.get("id") or 0),
-                    "en": str(weekday.get("en") or ""),
-                    "cn": str(weekday.get("cn") or ""),
-                    "ja": str(weekday.get("ja") or ""),
-                    "items": items,
-                })
-        cached = {"source": "bangumi", "mode": "anime", "days": days}
-        _cache_set(cache_key, cached, CALENDAR_TTL)
-
+    cached = anime_metadata.fetch_bangumi_calendar()
+    if cached.get("error"):
+        return cached
     wanted = _want_ids("anime")
     return {
         **cached,

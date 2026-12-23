@@ -232,6 +232,8 @@ follow = [
 "src/peach/genre_taxonomy.py" = ["metadata", "catalog", "web"]
 # 标签词表是 genre 投影的落点，复核页与目录页也按它筛选。
 "src/peach/anime_rules.py" = ["metadata", "catalog"]
+"src/peach/anime_metadata.py" = ["metadata", "catalog"]
+"src/peach/web_anime_complete.py" = ["catalog", "metadata"]
 "src/peach/catalog_rules.py" = ["metadata", "catalog", "web"]
 # 内容数据模块与带 code 的原句（ADR-0159）：没有自己的测试文件，域取直接用它们的那些模块。
 # 账本取值、文件名原词与 `Said` 散在扫描、采集、关注、下载与页面各处，几乎每个域都有读者。

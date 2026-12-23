@@ -39,7 +39,7 @@ from .genre_decisions import load_genre_decisions
 from .metadata import (candidate_text_is_valid, source_text_is_valid,
                        extract_catalog_evidence, extract_peach_fields, relay_args,
                        validate_provider_code)
-from . import media_libraries, metadata_routes
+from . import anime_metadata, media_libraries, metadata_routes
 from .anime_rules import parse_anime_filename
 from .entities import upsert_asset_entity
 from . import media_identity
@@ -1720,10 +1720,8 @@ def _missing_fields(row, local_fields=()):
 
 
 def _queue_metadata(prepared, row, code, verify_existing, fields, entries, has_nfo, local_ok, *, anime=False):
-    """已有边车或发行识别证据的作品进入外部采集队列；动漫库仅本地整理，不入外部队列。"""
-    if anime:
-        return
-    if code or has_nfo or western_artwork.scene_identity(row) is not None:
+    """已有边车、发行识别证据或动漫/里番作品进入对应外部采集队列。"""
+    if anime or code or has_nfo or western_artwork.scene_identity(row) is not None:
         prepared.append((row, code, verify_existing, fields, entries, local_ok))
 
 
@@ -1980,6 +1978,9 @@ class _RemoteSession:
         self._rejected_catalogs = set()
         self.source_tags = False
         self.genre_decisions = None
+        self._anime_keywords_cache = None
+        self._anime_match_cache = {}
+        self._anime_image_cache = {}
 
     def configure_tags(self, database, genre_decisions):
         with database.read_connection() as connection:
@@ -2076,6 +2077,11 @@ class _RemoteSession:
         已经给过候选的来源（`_answered_sources`），资料那一步不再问它们。
         """
         entries, covers = [], 0
+        if self._is_anime_row(row):
+            plan = self._anime_plan(row, missing, cover_root, fetch_cover)
+            if plan is not None:
+                return self._anime_collect(row, plan, cover_root, update=update)
+            return entries, covers
         western = self._western_plan(row, missing, cover_root, answered, fetch_cover)
         if western is not None:
             return self._western_collect(row, western, update=update, issue=issue, received=received)
@@ -2093,6 +2099,9 @@ class _RemoteSession:
 
     def asks(self, row, code, missing, cover_root, *, answered=(), fetch_cover=True):
         """`collect` 这一行会不会去问外部来源，判据与它逐条相同。断网时只把要问的行记成未取得。"""
+        if self._is_anime_row(row):
+            plan = self._anime_plan(row, missing, cover_root, fetch_cover)
+            return bool(plan and (plan[0] or plan[1]))
         western = self._western_plan(row, missing, cover_root, answered, fetch_cover)
         if western is not None:
             identity, requests, target = western
@@ -2104,6 +2113,50 @@ class _RemoteSession:
         return (self._asks_metadata(chain, code, missing, answered)
                 or bool(fetch_cover and _asks_cover(code, *_studio_evidence(row))
                         and not cover_settled(cover_root / (code + '.jpg'))))
+
+    def _anime_keywords(self):
+        if self._anime_keywords_cache is None and self.database is not None:
+            with self.database.read_connection() as connection:
+                self._anime_keywords_cache = read_settings(connection).get('animeKeywords')
+        return self._anime_keywords_cache
+
+    def _is_anime_row(self, row):
+        return media_libraries.is_anime_asset(
+            self._config, row.get('path'), row.get('name'), keywords=self._anime_keywords(),
+        )
+
+    def _anime_roots(self):
+        return tuple(root for paths in self._config.locations.values() for root in paths)
+
+    def _anime_plan(self, row, missing, cover_root, fetch_cover):
+        want_meta = bool(set(missing) & {'title', 'original_title', 'release_date', 'series', 'tags'})
+        key = western_artwork.artwork_key(row['id'], None)
+        cover_path = cover_root / f'{key}.jpg'
+        want_cover = bool(fetch_cover and not cover_path.is_file())
+        if not want_meta and not want_cover:
+            return None
+        return want_meta, want_cover
+
+    def _anime_collect(self, row, plan, cover_root, *, update):
+        want_meta, want_cover = plan
+        roots = self._anime_roots()
+        match = anime_metadata.resolve_anime_match(row, library_roots=roots, cache=self._anime_match_cache)
+        if match is None:
+            return [], 0
+        label = 'Bangumi' if match.provider == 'bangumi' else 'AniList'
+        current_source = {'key': match.provider, 'label': label}
+        if want_meta and self.database is not None:
+            update(**stage_fields('library.fetchMetadata'), current_action='querying_metadata',
+                   current_started_at=time.time(), current_deadline_at=None, current_source=current_source)
+            with self.database.write_transaction() as connection:
+                anime_metadata.apply_anime_metadata(connection, row['id'], row, match, library_roots=roots)
+        covers = 0
+        if want_cover:
+            update(**stage_fields('library.fetchCovers'), current_action='fetching_cover',
+                   current_started_at=time.time(), current_deadline_at=None, current_source=current_source)
+            if anime_metadata.install_anime_cover(cover_root, row['id'], None, match, image_cache=self._anime_image_cache):
+                covers = 1
+        return [], covers
 
     def western_sources(self, row):
         identity = western_artwork.scene_identity(row)

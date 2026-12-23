@@ -98,7 +98,20 @@
     "sourceIndexer": "Prowlarr / Indexer",
     "indexerHint": "No Prowlarr / Jackett configured yet. Add one in Settings → Downloads to aggregate dozens of sites here.",
     "searchWithZh": "+ ZH Sub",
-    "subtitleSearchLabel": "External ZH subtitles:"
+    "subtitleSearchLabel": "External ZH subtitles:",
+    "autoComplete": "Auto-complete",
+    "autoCompleteScanning": "Matching online metadata…",
+    "autoCompleteEmpty": "No anime or hentai videos need metadata or cover completion.",
+    "autoCompletePreviewTitle": "Matched {{count}} items for metadata and official cover completion",
+    "autoCompleteApply": "Apply all ({{count}})",
+    "autoCompleteApplyCoversOnly": "Fill covers only",
+    "autoCompleteApplied": "Filled {{metadata}} metadata items and {{covers}} covers.",
+    "autoCompleteCoverBadge": "Cover",
+    "autoCompleteMetaBadge": "Metadata",
+    "fillSeriesCover": "Fill cover",
+    "fillingSeriesCover": "Filling…",
+    "seriesCoverFilled": "Filled {{count}} covers",
+    "seriesCoverMissing": "No matching official cover found"
   },
   "aiLibrary": {
     "reviewTranslation": "Review the text before saving the translation.",
@@ -1475,7 +1488,12 @@
     "saveName": "Save name",
     "savedFromMix": "Saved from Mix",
     "search": "Filter playlists",
-    "untitled": "Untitled playlist"
+    "untitled": "Untitled playlist",
+    "fillCovers": "Fill covers",
+    "fillAllCovers": "Fill playlist covers",
+    "fillingCovers": "Filling covers…",
+    "coversFilled": "Filled {{count}} covers for playlists",
+    "coversNoneFound": "No matching official covers found"
   },
   "rangeFilter": {
     "apply": "Apply range",

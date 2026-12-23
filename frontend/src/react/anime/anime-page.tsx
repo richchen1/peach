@@ -9,6 +9,7 @@ import { apiGet, apiSend } from '../../api';
 import { t } from '../../i18n';
 import { cardClass } from '../components/card';
 import { Icon } from '../settings-panel/icon';
+import { PLAYLISTS_KEY } from '../playlists/playlists';
 import { AnimeDiscover, AnimeOnlineCatalog, AnimeReleases, AnimeWants, type AnimeMode } from './anime-sections';
 
 export interface AnimeSeriesItem {
@@ -17,7 +18,34 @@ export interface AnimeSeriesItem {
   count: number;
   cover_asset_id: number | null;
   has_thumb: boolean;
+  cover_url?: string;
+  has_cover?: boolean;
   latest_added_at?: string | null;
+}
+
+interface AnimeCompleteItem {
+  asset_id: number;
+  name: string;
+  mode: string;
+  provider: string;
+  subject_id: number;
+  matched_title: string;
+  original_title?: string;
+  air_date?: string;
+  cover_url?: string;
+  url?: string;
+  tier?: string;
+  will_fill_cover: boolean;
+  will_fill_fields: string[];
+}
+
+interface AnimeCompleteResponse {
+  ok: boolean;
+  apply: boolean;
+  count: number;
+  applied_metadata: number;
+  applied_covers: number;
+  items: AnimeCompleteItem[];
 }
 
 export interface AnimeSeriesResponse {
@@ -81,6 +109,9 @@ export function AnimePageHeader({
     asset_id: number; name: string; tier: string; mode: string; tag: string; matched_title: string;
   }> | null>(null);
   const [classifyNotice, setClassifyNotice] = useState('');
+  const [completeOpen, setCompleteOpen] = useState(false);
+  const [completeItems, setCompleteItems] = useState<AnimeCompleteItem[] | null>(null);
+  const [completeNotice, setCompleteNotice] = useState('');
 
   const currentTab = animeTab(location.pathname, location.search);
   useEffect(() => {
@@ -135,6 +166,31 @@ export function AnimePageHeader({
         onRulesSaved?.();
       } else {
         setClassifyNotice('');
+      }
+    },
+  });
+
+  const runAutoComplete = useMutation({
+    mutationFn: (vars: { apply: boolean; covers_only?: boolean }) =>
+      apiSend<AnimeCompleteResponse>(
+        '/api/anime/auto-complete',
+        { apply: vars.apply, covers_only: Boolean(vars.covers_only), mode: animeMode(location.search), limit: 80 },
+        'POST',
+      ),
+    onSuccess: (res, vars) => {
+      setCompleteOpen(true);
+      setCompleteItems(res.items || []);
+      if (vars.apply) {
+        setCompleteNotice(t('catalog:anime.autoCompleteApplied', {
+          metadata: res.applied_metadata || 0,
+          covers: res.applied_covers || 0,
+        }));
+        void queryClient.invalidateQueries({ queryKey: ['anime-series'] });
+        void queryClient.invalidateQueries({ queryKey: PLAYLISTS_KEY });
+        void queryClient.invalidateQueries({ queryKey: ['catalog-grid'] });
+        onRulesSaved?.();
+      } else {
+        setCompleteNotice('');
       }
     },
   });
@@ -219,6 +275,14 @@ export function AnimePageHeader({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
+            variant="primary"
+            size="small"
+            disabled={runAutoComplete.isPending}
+            onClick={() => runAutoComplete.mutate({ apply: false })}
+          >
+            {runAutoComplete.isPending ? t('catalog:anime.autoCompleteScanning') : t('catalog:anime.autoComplete')}
+          </Button>
+          <Button
             variant="secondary"
             size="small"
             disabled={runClassify.isPending}
@@ -236,6 +300,80 @@ export function AnimePageHeader({
           </Button>
         </div>
       </div>
+
+      {completeOpen ? (
+        <div className={cardClass({ variant: 'raised', className: 'flex flex-col gap-3 p-4' })}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-body-2-medium text-text-primary">
+              {completeNotice
+                ? completeNotice
+                : (completeItems?.length ?? 0) === 0
+                ? t('catalog:anime.autoCompleteEmpty')
+                : t('catalog:anime.autoCompletePreviewTitle', { count: completeItems?.length ?? 0 })}
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {!completeNotice && (completeItems?.length ?? 0) > 0 ? (
+                <>
+                  <Button
+                    size="small"
+                    variant="secondary"
+                    disabled={runAutoComplete.isPending}
+                    onClick={() => runAutoComplete.mutate({ apply: true, covers_only: true })}
+                  >
+                    {t('catalog:anime.autoCompleteApplyCoversOnly')}
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="primary"
+                    disabled={runAutoComplete.isPending}
+                    onClick={() => runAutoComplete.mutate({ apply: true })}
+                  >
+                    {t('catalog:anime.autoCompleteApply', { count: completeItems?.length ?? 0 })}
+                  </Button>
+                </>
+              ) : null}
+              <Button size="small" variant="secondary" onClick={() => setCompleteOpen(false)}>
+                {t('catalog:anime.closeModal')}
+              </Button>
+            </div>
+          </div>
+          {!completeNotice && (completeItems?.length ?? 0) > 0 ? (
+            <div className="flex max-h-60 flex-col gap-2 overflow-y-auto text-caption-1-regular text-text-secondary">
+              {completeItems!.slice(0, 30).map(item => (
+                <div key={item.asset_id} className="flex items-center gap-2.5">
+                  {item.cover_url ? (
+                    <img
+                      src={item.cover_url}
+                      alt=""
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="h-10 w-7 shrink-0 rounded object-cover"
+                    />
+                  ) : null}
+                  <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-medium text-text-primary">
+                    {item.provider === 'anilist' ? 'AniList' : 'Bangumi'}
+                  </span>
+                  <span className="max-w-xs truncate text-text-primary">{item.name}</span>
+                  <span className="text-text-tertiary">→ {item.matched_title}</span>
+                  {item.air_date ? <span className="text-text-tertiary">({item.air_date})</span> : null}
+                  <span className="ml-auto flex items-center gap-1">
+                    {item.will_fill_cover ? (
+                      <span className="rounded bg-accent-500/15 px-1.5 py-0.5 text-caption-2-medium text-text-primary">
+                        {t('catalog:anime.autoCompleteCoverBadge')}
+                      </span>
+                    ) : null}
+                    {item.will_fill_fields.length > 0 ? (
+                      <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-regular text-text-secondary">
+                        {t('catalog:anime.autoCompleteMetaBadge')}
+                      </span>
+                    ) : null}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {classifyOpen ? (
         <div className={cardClass({ variant: 'raised', className: 'flex flex-col gap-3 p-4' })}>
@@ -438,7 +576,14 @@ export function AnimePage({ navigate }: { navigate(path: string): void }) {
               })}
             >
               <div className="relative aspect-card-cover w-full overflow-hidden bg-background-secondary-default">
-                {series.cover_asset_id && series.has_thumb ? (
+                {series.cover_url ? (
+                  <img
+                    src={series.cover_url}
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-cover transition group-hover:scale-105"
+                  />
+                ) : series.cover_asset_id && series.has_thumb ? (
                   <img
                     src={`/thumb?id=${series.cover_asset_id}`}
                     alt=""

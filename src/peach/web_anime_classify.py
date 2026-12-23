@@ -10,26 +10,21 @@
 from __future__ import annotations
 
 import re
-import unicodedata
 from typing import Any
 
+from .anime_metadata import (
+    normalize_title_token as _norm,
+    search_anilist_hentai as _search_anilist_hentai,
+    search_bangumi_subjects as _search_subjects,
+)
 from .anime_rules import parse_anime_filename
 from .anime_words import TAG_ANIME, TAG_HENTAI
-from .web_anime import _search_anilist_hentai, _search_subjects
 from .web_catalog import VISIBLE_CATALOG_ASSET
 
 SOURCE_ORIGIN = "anime_auto_origin"
 SOURCE_ONLINE = "anime_auto_online"
 
-_NON_ALNUM_RE = re.compile(r"[\s\-—–_·.,:;!?/\\()（）\[\]【】'\"「」『』]+")
 _JAV_CODE_RE = re.compile(r"^[A-Z]{2,6}-\d{2,5}$", re.I)
-
-
-def _norm(text: str | None) -> str:
-    if not text:
-        return ""
-    value = unicodedata.normalize("NFKC", str(text)).casefold().strip()
-    return _NON_ALNUM_RE.sub("", value)
 
 
 def _parse_origin(origin: str | None) -> tuple[str, int] | None:

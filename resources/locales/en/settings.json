@@ -1022,8 +1022,8 @@
   },
   "libraryContentType": {
     "anime": "Anime",
-    "animeHint": "Organize locally by title and episode without code matching",
-    "animeNote": "Anime libraries group episodes into series by title, read local NFOs and covers, and skip code matching and JAV scraping.",
+    "animeHint": "Group by title and episode, auto-completing via Bangumi / AniList",
+    "animeNote": "Anime libraries group episodes by title and episode, auto-complete metadata and covers via Bangumi / AniList, and skip code matching and JAV scraping.",
     "default": "Standard",
     "defaultHint": "Match release codes and metadata sources automatically",
     "label": "{{name}} content type",

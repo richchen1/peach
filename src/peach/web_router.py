@@ -24,6 +24,7 @@ from .web_activity import (
     w_watch_later,
 )
 from .web_anime_classify import w_anime_auto_classify
+from .web_anime_complete import w_anime_auto_complete
 from .web_anime import (
     q_anime_calendar,
     q_anime_discover,
@@ -127,7 +128,7 @@ from .web_organize import (
     q_organize, q_organize_example, w_organize_apply, w_organize_preview, w_organize_rollback,
 )
 from .web_orphan_records import q_orphan_records, w_orphan_attach
-from .web_playlists import q_playlist, q_playlists, w_playlist
+from .web_playlists import q_playlist, q_playlists, w_playlist, w_playlist_fill_covers
 from .web_custom_metadata import q_custom_metadata, w_custom_metadata
 from .web_resource_sync import w_purge_missing, w_resource_sync_apply, w_resource_sync_scan
 from .web_review import REVIEW_TABLES, q_review, q_review_counts, w_review_decision, w_review_genre
@@ -547,6 +548,8 @@ POST_HANDLERS = {
     "/api/wants": w_wants,
     "/api/anime/wants": w_anime_wants,
     "/api/anime/auto-classify": w_anime_auto_classify,
+    "/api/anime/auto-complete": w_anime_auto_complete,
+    "/api/playlists/fill-covers": w_playlist_fill_covers,
     "/api/item-tag": w_item_tag,
     "/api/item-edit": w_item_edit,
     "/api/catalog-membership": w_catalog_membership,

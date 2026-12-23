@@ -97,7 +97,20 @@
     "sourceIndexer": "Prowlarr / 索引器",
     "indexerHint": "未配置 Prowlarr / Jackett？前往「设置 → 下载」添加后即可在此自动聚合数十个站点。",
     "searchWithZh": "加搜中字",
-    "subtitleSearchLabel": "外挂中文字幕搜索："
+    "subtitleSearchLabel": "外挂中文字幕搜索：",
+    "autoComplete": "自动补全",
+    "autoCompleteScanning": "正在匹配在线资料…",
+    "autoCompleteEmpty": "没有发现需要补全资料或封面的动漫／里番视频。",
+    "autoCompletePreviewTitle": "匹配到 {{count}} 个可补全视频（可补资料与官方封面）",
+    "autoCompleteApply": "确认补全（{{count}}）",
+    "autoCompleteApplyCoversOnly": "仅补齐封面",
+    "autoCompleteApplied": "已补全 {{metadata}} 条资料，补齐 {{covers}} 张封面。",
+    "autoCompleteCoverBadge": "补封面",
+    "autoCompleteMetaBadge": "补资料",
+    "fillSeriesCover": "补齐封面",
+    "fillingSeriesCover": "补齐中…",
+    "seriesCoverFilled": "已补齐 {{count}} 张封面",
+    "seriesCoverMissing": "未找到匹配的官方封面"
   },
   "aiLibrary": {
     "reviewTranslation": "请核对文字后保存译文。",
@@ -1418,7 +1431,12 @@
     "saveName": "保存名称",
     "savedFromMix": "由 Mix 保存",
     "search": "筛选播放列表",
-    "untitled": "未命名播放列表"
+    "untitled": "未命名播放列表",
+    "fillCovers": "补齐封面",
+    "fillAllCovers": "补齐列表封面",
+    "fillingCovers": "正在补齐封面…",
+    "coversFilled": "已为列表补齐 {{count}} 张封面",
+    "coversNoneFound": "未找到可补齐的官方封面"
   },
   "rangeFilter": {
     "apply": "应用范围",

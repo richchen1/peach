@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "a42dd79d-363a-4cb0-9962-bf76f8095a8c", e._sentryDebugIdIdentifier = "sentry-dbid-a42dd79d-363a-4cb0-9962-bf76f8095a8c");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "93ffcc40-e2d6-4f53-b2f0-494daa89ca0a", e._sentryDebugIdIdentifier = "sentry-dbid-93ffcc40-e2d6-4f53-b2f0-494daa89ca0a");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -1618,7 +1618,20 @@ var We = "peach.settings.v1", Ge = {
 		sourceIndexer: "Prowlarr / Indexer",
 		indexerHint: "No Prowlarr / Jackett configured yet. Add one in Settings → Downloads to aggregate dozens of sites here.",
 		searchWithZh: "+ ZH Sub",
-		subtitleSearchLabel: "External ZH subtitles:"
+		subtitleSearchLabel: "External ZH subtitles:",
+		autoComplete: "Auto-complete",
+		autoCompleteScanning: "Matching online metadata…",
+		autoCompleteEmpty: "No anime or hentai videos need metadata or cover completion.",
+		autoCompletePreviewTitle: "Matched {{count}} items for metadata and official cover completion",
+		autoCompleteApply: "Apply all ({{count}})",
+		autoCompleteApplyCoversOnly: "Fill covers only",
+		autoCompleteApplied: "Filled {{metadata}} metadata items and {{covers}} covers.",
+		autoCompleteCoverBadge: "Cover",
+		autoCompleteMetaBadge: "Metadata",
+		fillSeriesCover: "Fill cover",
+		fillingSeriesCover: "Filling…",
+		seriesCoverFilled: "Filled {{count}} covers",
+		seriesCoverMissing: "No matching official cover found"
 	},
 	aiLibrary: {
 		reviewTranslation: "Review the text before saving the translation.",
@@ -2697,7 +2710,12 @@ var We = "peach.settings.v1", Ge = {
 		saveName: "Save name",
 		savedFromMix: "Saved from Mix",
 		search: "Filter playlists",
-		untitled: "Untitled playlist"
+		untitled: "Untitled playlist",
+		fillCovers: "Fill covers",
+		fillAllCovers: "Fill playlist covers",
+		fillingCovers: "Filling covers…",
+		coversFilled: "Filled {{count}} covers for playlists",
+		coversNoneFound: "No matching official covers found"
 	},
 	rangeFilter: {
 		apply: "Apply range",
@@ -7286,8 +7304,8 @@ var We = "peach.settings.v1", Ge = {
 	},
 	libraryContentType: {
 		anime: "Anime",
-		animeHint: "Organize locally by title and episode without code matching",
-		animeNote: "Anime libraries group episodes into series by title, read local NFOs and covers, and skip code matching and JAV scraping.",
+		animeHint: "Group by title and episode, auto-completing via Bangumi / AniList",
+		animeNote: "Anime libraries group episodes by title and episode, auto-complete metadata and covers via Bangumi / AniList, and skip code matching and JAV scraping.",
 		default: "Standard",
 		defaultHint: "Match release codes and metadata sources automatically",
 		label: "{{name}} content type",
@@ -10623,7 +10641,20 @@ var We = "peach.settings.v1", Ge = {
 		sourceIndexer: "Prowlarr / 索引器",
 		indexerHint: "未配置 Prowlarr / Jackett？前往「设置 → 下载」添加后即可在此自动聚合数十个站点。",
 		searchWithZh: "加搜中字",
-		subtitleSearchLabel: "外挂中文字幕搜索："
+		subtitleSearchLabel: "外挂中文字幕搜索：",
+		autoComplete: "自动补全",
+		autoCompleteScanning: "正在匹配在线资料…",
+		autoCompleteEmpty: "没有发现需要补全资料或封面的动漫／里番视频。",
+		autoCompletePreviewTitle: "匹配到 {{count}} 个可补全视频（可补资料与官方封面）",
+		autoCompleteApply: "确认补全（{{count}}）",
+		autoCompleteApplyCoversOnly: "仅补齐封面",
+		autoCompleteApplied: "已补全 {{metadata}} 条资料，补齐 {{covers}} 张封面。",
+		autoCompleteCoverBadge: "补封面",
+		autoCompleteMetaBadge: "补资料",
+		fillSeriesCover: "补齐封面",
+		fillingSeriesCover: "补齐中…",
+		seriesCoverFilled: "已补齐 {{count}} 张封面",
+		seriesCoverMissing: "未找到匹配的官方封面"
 	},
 	aiLibrary: {
 		reviewTranslation: "请核对文字后保存译文。",
@@ -11650,7 +11681,12 @@ var We = "peach.settings.v1", Ge = {
 		saveName: "保存名称",
 		savedFromMix: "由 Mix 保存",
 		search: "筛选播放列表",
-		untitled: "未命名播放列表"
+		untitled: "未命名播放列表",
+		fillCovers: "补齐封面",
+		fillAllCovers: "补齐列表封面",
+		fillingCovers: "正在补齐封面…",
+		coversFilled: "已为列表补齐 {{count}} 张封面",
+		coversNoneFound: "未找到可补齐的官方封面"
 	},
 	rangeFilter: {
 		apply: "应用范围",
@@ -15904,8 +15940,8 @@ var We = "peach.settings.v1", Ge = {
 	},
 	libraryContentType: {
 		anime: "动漫",
-		animeHint: "按片名与集数归类系列，仅本地整理，不识别番号",
-		animeNote: "动漫库按文件名中的片名与集数自动归类系列，读取本地 NFO 与封面，不识别番号也不联网查 JAV 来源。",
+		animeHint: "按片名与集数归类系列，并自动补全 Bangumi / AniList 资料与封面",
+		animeNote: "动漫库按文件名中的片名与集数归类系列，自动补全通过 Bangumi / AniList 补齐资料与封面，不识别番号也不联网查 JAV 来源。",
 		default: "常规影片",
 		defaultHint: "自动识别番号与对应来源",
 		label: "{{name}} 内容类型",
@@ -47964,14 +48000,10 @@ function Y8({ setup: e, onDone: t, onRestore: n }) {
 																children: /* @__PURE__ */ (0, G.jsx)(E8, {
 																	name: e.library || B("shell:shared.untitledLibrary"),
 																	value: e.library_content_type || "default",
-																	onChange: (t) => Pe(e, {
-																		library_content_type: t,
-																		library_policy: t === "anime" ? "local" : e.library_policy || "auto",
-																		library_stages: t === "anime" ? "" : e.library_stages
-																	})
+																	onChange: (t) => Pe(e, { library_content_type: t })
 																})
 															}),
-															e.library_content_type === "anime" ? null : /* @__PURE__ */ (0, G.jsx)("div", {
+															/* @__PURE__ */ (0, G.jsx)("div", {
 																"data-setup-library-policy": "",
 																children: /* @__PURE__ */ (0, G.jsx)(D8, {
 																	name: e.library || B("shell:shared.untitledLibrary"),
@@ -47984,7 +48016,8 @@ function Y8({ setup: e, onDone: t, onRestore: n }) {
 															})
 														]
 													}),
-													e.library_content_type === "anime" ? /* @__PURE__ */ (0, G.jsx)(Ny, { children: B("settings:libraryContentType.animeNote") }) : e.library_policy === "custom" ? /* @__PURE__ */ (0, G.jsx)(O8, {
+													e.library_content_type === "anime" ? /* @__PURE__ */ (0, G.jsx)(Ny, { children: B("settings:libraryContentType.animeNote") }) : null,
+													e.library_policy === "custom" ? /* @__PURE__ */ (0, G.jsx)(O8, {
 														name: e.library || B("shell:shared.untitledLibrary"),
 														value: e.library_stages?.split(",").filter(Boolean) ?? C8,
 														onChange: (t) => Pe(e, { library_stages: t.join(",") })
@@ -63619,4 +63652,4 @@ Rt(), SR();
 var wR = document.getElementById("peach-page"), TR = wR ? CR[wR.dataset.page ?? ""] : void 0;
 wR && TR && (0, qt.createRoot)(wR).render(/* @__PURE__ */ (0, G.jsx)(Q8, { children: /* @__PURE__ */ (0, G.jsx)(TR, { data: { ...wR.dataset } }) }));
 
-//# debugId=a42dd79d-363a-4cb0-9962-bf76f8095a8c
+//# debugId=93ffcc40-e2d6-4f53-b2f0-494daa89ca0a

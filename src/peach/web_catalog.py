@@ -2122,9 +2122,33 @@ def q_anime_series(contract: WebContract, args):
             """,
             params,
         ).fetchall()
+        cover_rows = c.execute(
+            f"""
+            SELECT ae.entity_id, a.id, a.code
+            FROM asset_entity ae
+            JOIN entity e ON e.id = ae.entity_id
+            JOIN asset a ON a.id = ae.asset_id
+            WHERE e.kind = 'series' AND {VISIBLE_CATALOG_ASSET} AND ({clause})
+            ORDER BY ae.entity_id, a.id
+            """,
+            params,
+        ).fetchall()
+    series_cover: dict[int, str] = {}
+    for eid, aid, code in cover_rows:
+        eid_int = int(eid)
+        if eid_int in series_cover:
+            continue
+        key = artwork_key(int(aid), code)
+        if contract.has_cover(key):
+            ver = contract.cover_version(key)
+            url = f"/cover?code={key}&thumb=2"
+            series_cover[eid_int] = f"{url}&v={ver}" if ver else url
     items = []
     for row in rows:
         item = dict(row)
         item["has_thumb"] = bool(item["has_thumb"])
+        cover_url = series_cover.get(int(item["id"]), "")
+        item["cover_url"] = cover_url
+        item["has_cover"] = bool(cover_url)
         items.append(item)
     return {"configured": True, "has_library": has_library, "keywords": list(keywords), "items": items}

@@ -24,11 +24,13 @@ import type { WorkContextOperation } from '../components/work-context-menu';
 import { ModalFrame, ModalHeader } from '../components/modal-frame';
 import { ObjectOrderDialog } from '../components/object-order-dialog';
 import { spriteGlyph } from '../components/sprite-glyph';
+import { queryClient } from '../query';
 import { busyProps } from '../settings/use-action';
 import { IndexSearch } from '../index/index-search';
 import {
-  createPlaylist, deletePlaylist, fetchPlaylists, keepPlaylist, PLAYLISTS_KEY, posterUrl, recreatePlaylist,
-  refreshPlaylists, renamePlaylist, resumeAssetId, fetchPlaylist, reorderPlaylist, type PlaylistRow,
+  createPlaylist, deletePlaylist, fetchPlaylists, fillPlaylistCovers, keepPlaylist, PLAYLISTS_KEY,
+  playlistFlipImages, playlistPoster, recreatePlaylist, refreshPlaylists, renamePlaylist, resumeAssetId,
+  fetchPlaylist, reorderPlaylist, type PlaylistRow,
 } from './playlists';
 import { t } from '../../i18n';
 
@@ -36,6 +38,7 @@ const ELLIPSIS = spriteGlyph('ellipsis');
 const PENCIL = spriteGlyph('pencil');
 const TRASH = spriteGlyph('trash');
 const PLAYLIST = spriteGlyph('playlist');
+const IMAGE = spriteGlyph('image');
 
 const EMPTY_NAME = t('catalog:playlistsPage.nameRequired');
 
@@ -133,7 +136,9 @@ function RenameDialog({ target, close, toast }: { target: PlaylistRow | null; cl
  *  触发键静止时是透明的一枚字形，指上或展开才铺一块面，和裁剪封面那枚同一副
  *  （`../cover-crop/cover-crop-page.tsx`）。BoardUI 的图标钮静止态都有面：`ghost` 是一块
  *  浅蓝，`IconButton` 是白底描边，每张卡都顶着一块，署名行就不再只是头像与标题。 */
-function PlaylistMenu({ name, onRename, onDelete, onSort }: { name: string; onRename(): void; onDelete(): void; onSort(): void }) {
+function PlaylistMenu({ name, onRename, onDelete, onSort, onFillCovers }: {
+  name: string; onRename(): void; onDelete(): void; onSort(): void; onFillCovers(): void;
+}) {
   const icon = 'size-(--icon-inline) shrink-0';
   return (
     /* 面板外宽 172px，同旧卡片菜单：外框再加 10px 内边距与 1px 描边。 */
@@ -143,6 +148,9 @@ function PlaylistMenu({ name, onRename, onDelete, onSort }: { name: string; onRe
         className="flex size-7.5 flex-none cursor-pointer items-center justify-center rounded-2lg text-foreground-icon-secondary outline-none transition-colors hover:bg-background-primary-hover hover:text-foreground-icon-primary aria-expanded:bg-background-primary-hover aria-expanded:text-foreground-icon-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring">
         <ELLIPSIS aria-hidden className="size-4.5" />
       </button>}>
+      <ActionMenuItem id="fill-covers" icon={<IMAGE aria-hidden className={icon} />} onAction={onFillCovers}>
+        {t('catalog:playlistsPage.fillCovers')}
+      </ActionMenuItem>
       <ActionMenuItem id="rename" icon={<PENCIL aria-hidden className={icon} />} onAction={onRename}>
         {t('catalog:playlistsPage.editName')}
       </ActionMenuItem>
@@ -173,6 +181,19 @@ export function PlaylistsPage({ openPlaylist, openEntity, canFlip, toast, revisi
   /* 名字筛选在本页做：清单一次取全。 */
   const [query, setQuery] = useState('');
   const shown = query ? items.filter(row => row.name.toLocaleLowerCase().includes(query.toLocaleLowerCase())) : items;
+  const hasUncovered = items.some(row => row.item_count > 0 && !row.has_cover);
+
+  const fillCovers = useMutation({
+    mutationFn: (id?: number) => fillPlaylistCovers(id === undefined ? {} : { id }),
+    onSuccess: (res) => {
+      void refreshPlaylists();
+      void queryClient.invalidateQueries({ queryKey: ['catalog-grid'] });
+      toast(res.filled > 0
+        ? t('catalog:playlistsPage.coversFilled', { count: res.filled })
+        : t('catalog:playlistsPage.coversNoneFound'));
+    },
+    onError: (cause) => toast(errorMessage(cause) || t('catalog:shared.actionFailed')),
+  });
 
   const remove = (row: PlaylistRow) => {
     void confirmModal({
@@ -206,7 +227,14 @@ export function PlaylistsPage({ openPlaylist, openEntity, canFlip, toast, revisi
           : null)
         : items.length
         ? (<>
-          <div className="mb-4 flex"><IndexSearch label={t('catalog:playlistsPage.search')} value={query} onQuery={setQuery} /></div>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <IndexSearch label={t('catalog:playlistsPage.search')} value={query} onQuery={setQuery} />
+            {hasUncovered ? (
+              <Button size="small" variant="secondary" disabled={fillCovers.isPending} onClick={() => fillCovers.mutate(undefined)}>
+                {fillCovers.isPending ? t('catalog:playlistsPage.fillingCovers') : t('catalog:playlistsPage.fillAllCovers')}
+              </Button>
+            ) : null}
+          </div>
           {shown.length ? null : <EmptyState size="compact" icon={PLAYLIST} title={t('catalog:playlistsPage.noMatches')}
             actions={<Button size="small" onClick={() => setQuery('')}>{t('catalog:shared.clearFilters')}</Button>}>{null}</EmptyState>}
           <div data-playlist-grid="" className="card-grid-cover gap-4.5">
@@ -216,7 +244,9 @@ export function PlaylistsPage({ openPlaylist, openEntity, canFlip, toast, revisi
               const onRename = () => setRenaming(row);
               const onSort = () => setSorting(row);
               const onDelete = () => remove(row);
+              const onFillCovers = () => fillCovers.mutate(row.id);
               const contextOperations: WorkContextOperation[] = [
+                { id: 'fill-covers', label: t('catalog:playlistsPage.fillCovers'), icon: IMAGE, run: onFillCovers },
                 { id: 'rename', label: t('catalog:playlistsPage.editName'), icon: PENCIL, run: onRename },
                 { id: 'sort', label: t('catalog:playlistOrder.reorder'), icon: PLAYLIST, run: onSort },
                 { id: 'delete', label: t('catalog:playlistsPage.delete'), icon: TRASH, danger: true, run: onDelete },
@@ -227,13 +257,13 @@ export function PlaylistsPage({ openPlaylist, openEntity, canFlip, toast, revisi
                 <MixCard key={row.id} data-playlist-card={String(row.id)} name={name}
                   caption={row.source_kind === 'mix' ? t('catalog:playlistsPage.savedFromMix') : t('catalog:playlistsPage.manual')}
                   count={row.item_count}
-                  poster={row.preview_asset_id ? posterUrl(row.preview_asset_id) : null}
-                  flipImages={async () => (row.preview_ids || []).map(posterUrl)}
+                  poster={playlistPoster(row)}
+                  flipImages={async () => playlistFlipImages(row)}
                   canFlip={canFlip} faces={row.faces || []} onOpenEntity={openEntity}
                   {...(resume ? { onOpen: () => openPlaylist(row.id, resume) } : {})}
                   openLabel={t('catalog:playlistsPage.open', { name })}
                   contextOperations={contextOperations}
-                  menu={<PlaylistMenu name={name} onRename={onRename} onDelete={onDelete} onSort={onSort} />} />
+                  menu={<PlaylistMenu name={name} onRename={onRename} onDelete={onDelete} onSort={onSort} onFillCovers={onFillCovers} />} />
               );
             })}
           </div>
