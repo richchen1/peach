@@ -3,15 +3,21 @@ from __future__ import annotations
 
 import time
 import json
+from collections.abc import Sequence
 from contextlib import closing
 from pathlib import Path
 
-from . import interface_text, junk, ledger_backups, organize, settings_file
+from . import interface_text, junk, ledger_backups, media_libraries, organize, settings_file
+from .anime_rules import (classify_anime_folder_videos, folder_series_name,
+                          format_anime_episode_title, matches_anime_keywords,
+                          parse_anime_filename)
+from .anime_words import DEFAULT_HENTAI_KEYWORDS, TAG_ANIME, TAG_HENTAI
 from .catalog_rules import same_release_code
 from .coded_text import Said, from_error
 from .downloads import (INGESTED, LOCAL_PROVIDER_LABELS, POSTPROCESS_COMPLETE,
                         POSTPROCESS_PENDING, POSTPROCESS_QUEUED, POSTPROCESS_RUNNING,
                         DownloadStore, iso)
+from .entities import upsert_asset_entity
 from .field_owners import SCAN_FILENAME, write_owned_fields
 from .followups import Followup, FollowupType, register
 from .ingest_notices import NOTICES
@@ -99,19 +105,39 @@ def _bind_main(contract, task) -> tuple[int, str, list[int]]:
     return main, str(path), list(dict.fromkeys([main, *(int(row['id']) for row in rows)]))
 
 
-def _isolate_ads(contract, main: int, folder_ids: list[int]) -> int:
+def _protected_list(protected: int | Sequence[int]) -> list[int]:
+    if isinstance(protected, int):
+        return [protected]
+    return [int(item) for item in protected]
+
+
+def is_anime_task(task, folder_rows: Sequence[dict] = ()) -> bool:
+    """判断下载任务是否属于动漫/里番（来源标识或落地路径命中动漫媒体库/关键词）。"""
+    origin = str(getattr(task, "origin", "") or "").strip().lower()
+    if origin.startswith(("anime:", "hentai:")):
+        return True
+    config = settings_file.active()
+    if media_libraries.is_anime_asset(config, getattr(task, "ledger_path", None), getattr(task, "display_name", None)):
+        return True
+    return any(
+        media_libraries.is_anime_asset(config, row.get("path"), row.get("name"))
+        for row in folder_rows
+    )
+
+
+def _isolate_ads(contract, main: int | Sequence[int], folder_ids: list[int]) -> int:
     """只自动隔离既有垃圾规则达到自动线的附属资产；文件数本身不作为证据。"""
-    return junk.isolate(contract.database, asset_ids=folder_ids, protected_ids=[main])['isolated']
+    return junk.isolate(contract.database, asset_ids=folder_ids, protected_ids=_protected_list(main))['isolated']
 
 
-def _probe_folder(contract, task, main, folder_ids, *, on_junk=lambda result: None):
+def _probe_folder(contract, task, main: int | Sequence[int], folder_ids, *, on_junk=lambda result: None):
     """只为该下载范围补允许自动读取的媒体属性，正片身份在整个阶段都受保护。"""
     config = settings_file.active()
     if not config.configured or Path(contract.db_path).resolve() != (
             config.directory('database') / 'ledger.db').resolve():
         raise UserValueError('errors.downloadPostprocess.configMismatchProbe')
     return probe_unmeasured(contract.db_path, _ffprobe_path(config), task.location, task.ledger_path,
-                            asset_ids=folder_ids, config=config, protected_ids=[main], on_junk=on_junk)
+                            asset_ids=folder_ids, config=config, protected_ids=_protected_list(main), on_junk=on_junk)
 
 
 def collect_state_file(config, main: int) -> Path:
@@ -191,7 +217,7 @@ def _collection_retry_delay(state: dict, main: int) -> float | None:
     return max(delays) if delays else None
 
 
-def _organize(contract, task, main: int) -> dict:
+def _organize(contract, task, main: int | Sequence[int]) -> dict:
     if task.provider in LOCAL_PROVIDER_LABELS:
         return {"moved": 0, "skipped": Said("labels.downloadPostprocess.keepTorrentFiles")}
     templates = contract.download_organize_templates().get(task.location, {})
@@ -199,10 +225,11 @@ def _organize(contract, task, main: int) -> dict:
         return {"moved": 0, "skipped": Said("labels.downloadPostprocess.noTemplate")}
     if organize.unverified_location(task.location):
         return {"moved": 0, "skipped": Said("labels.downloadPostprocess.noVerifiedRename", location=task.location)}
+    target_ids = _protected_list(main)
     with contract.database.read_connection() as connection:
         plan = organize.build_plan(
             connection, location=task.location, file_template=templates.get("file", ""),
-            dir_template=templates.get("dir", ""), asset_ids=[main])
+            dir_template=templates.get("dir", ""), asset_ids=target_ids)
     movable = [row for row in plan["rows"] if row.get("action") in {"rename", "move"}]
     blocked = [row for row in plan['rows'] if row.get('reason') in {
         organize.SKIP_TARGET_EXISTS, organize.SKIP_OFFLINE, organize.SKIP_TOO_LONG}]
@@ -245,6 +272,125 @@ def _organize(contract, task, main: int) -> dict:
     return {**result, 'backup': str(backup), 'existing_foreign_keys': len(baseline)}
 
 
+def _resolve_anime_series_and_mode(task, main_rows: list[dict], roots: tuple[str, ...]) -> tuple[str, str, str]:
+    """确定动漫任务的规范双语系列名、内容模式（anime/hentai）与标签来源。"""
+    from .anime_lookup import SOURCE_ONLINE, SOURCE_ORIGIN, exact_online_match, resolve_bilingual_anime_title
+
+    origin = str(getattr(task, "origin", "") or "").strip().lower()
+    if origin.startswith(("anime:", "hentai:")):
+        mode = "hentai" if origin.startswith("hentai:") else "anime"
+        raw_title = str(getattr(task, "title", "") or getattr(task, "display_name", "") or "").strip()
+        if mode == "anime" and matches_anime_keywords(getattr(task, "ledger_path", ""), raw_title, DEFAULT_HENTAI_KEYWORDS):
+            mode = "hentai"
+        series = resolve_bilingual_anime_title(raw_title)
+        if not series and main_rows:
+            sample = main_rows[0]
+            series = folder_series_name(sample.get("path"), roots) or parse_anime_filename(
+                sample.get("name"), path=sample.get("path"), library_roots=roots
+            ).series
+        return series, mode, SOURCE_ORIGIN
+
+    sample = main_rows[0] if main_rows else {}
+    sample_path = str(sample.get("path") or getattr(task, "ledger_path", "") or "")
+    sample_name = str(sample.get("name") or getattr(task, "display_name", "") or "")
+    candidate = folder_series_name(sample_path, roots)
+    if not candidate:
+        info = parse_anime_filename(sample_name, path=sample_path, library_roots=roots)
+        candidate = info.series or info.title
+    mode = "hentai" if matches_anime_keywords(sample_path, sample_name, DEFAULT_HENTAI_KEYWORDS) else "anime"
+    series = candidate
+    if candidate:
+        matched = exact_online_match(candidate)
+        if matched:
+            matched_mode, _ref_id, matched_title, _provider = matched
+            mode = matched_mode
+            if matched_title:
+                series = matched_title
+    return series, mode, SOURCE_ONLINE
+
+
+def _write_anime_main_metadata(
+    contract,
+    main_ids: list[int],
+    row_by_id: dict[int, dict],
+    series_name: str,
+    mode: str,
+    tag_source: str,
+    roots: tuple[str, ...],
+) -> None:
+    target_tag = TAG_HENTAI if mode == "hentai" else TAG_ANIME
+    confidence = 1.0 if tag_source.endswith("origin") else 0.95
+    is_single = len(main_ids) == 1
+    with contract.database.write_transaction() as connection:
+        for mid in main_ids:
+            connection.execute(
+                "INSERT OR IGNORE INTO asset_tag (asset_id, tag, confidence, source) VALUES (?, ?, ?, ?)",
+                (mid, target_tag, confidence, tag_source),
+            )
+            mrow = row_by_id.get(mid) or {}
+            mname = str(mrow.get("name") or "")
+            mpath = str(mrow.get("path") or "")
+            ep_title = (
+                format_anime_episode_title(series_name, mname or mpath, is_single_video=is_single)
+                if series_name
+                else parse_anime_filename(mname, path=mpath, library_roots=roots).title
+            )
+            fields: dict[str, object] = {}
+            if series_name:
+                fields["series"] = series_name
+            if ep_title:
+                fields["catalog_title"] = ep_title
+            if fields:
+                write_owned_fields(connection, [mid], fields, SCAN_FILENAME, require_empty=False)
+                if series_name:
+                    saved = connection.execute("SELECT series FROM asset WHERE id=?", (mid,)).fetchone()
+                    if saved and saved[0] == series_name:
+                        upsert_asset_entity(
+                            connection, kind="series", name=series_name, asset_id=mid,
+                            role="series", source=SCAN_FILENAME,
+                        )
+
+
+def _run_anime_postprocess(contract, store: DownloadStore, task, main: int, folder_ids: list[int], handle) -> tuple[int, int, int, dict, dict]:
+    """动漫/里番下载后处理：全片探测、正片/花絮分类、保护全部正片、双语系列/标题与整理。"""
+    initial_rows = store.assets_under(task.location, task.ledger_path)
+    all_video_ids = [int(row["id"]) for row in initial_rows if row.get("medium") == "video"] or [main]
+
+    handle.progress(**stage_label("download.probeMedia"), throttle=0)
+    measured_junk = []
+    probed = _probe_folder(contract, task, all_video_ids, folder_ids, on_junk=measured_junk.append)
+    isolated = sum(result["isolated"] for result in measured_junk)
+
+    fresh_rows = store.assets_under(task.location, task.ledger_path)
+    video_rows = [row for row in fresh_rows if row.get("medium") == "video"]
+    main_ids, extra_ids = classify_anime_folder_videos(video_rows)
+    main_ids = main_ids or [main]
+    if main not in main_ids:
+        main = main_ids[0]
+        with contract.database.write_transaction(notify=False) as connection:
+            connection.execute("UPDATE download_task SET asset_id=? WHERE id=? AND asset_id IS NOT ?",
+                               (main, task.id, main))
+
+    handle.progress(**stage_label("download.isolateExtras"), throttle=0)
+    if extra_ids:
+        isolated += junk.isolate(
+            contract.database, asset_ids=extra_ids, protected_ids=main_ids, anime_context=True
+        )["isolated"]
+    isolated += _isolate_ads(contract, main_ids, folder_ids)
+
+    row_by_id = {int(row["id"]): row for row in fresh_rows}
+    main_rows = [row_by_id[mid] for mid in main_ids if mid in row_by_id]
+    config = settings_file.active()
+    roots = tuple(root for paths in config.locations.values() for root in paths)
+    series_name, mode, tag_source = _resolve_anime_series_and_mode(task, main_rows, roots)
+    _write_anime_main_metadata(contract, main_ids, row_by_id, series_name, mode, tag_source, roots)
+
+    task = store.get(task.id)
+    handle.progress(**stage_label("download.organizeFiles"), throttle=0)
+    organized = _organize(contract, task, main_ids)
+    return main, isolated, probed, {"candidates": 0}, organized
+
+
 def run(contract, key: str, handle) -> dict:
     task_id = _task_id(key)
     store = DownloadStore(contract.database)
@@ -257,23 +403,29 @@ def run(contract, key: str, handle) -> dict:
                       run_id=getattr(handle, "run_id", None))
     try:
         main, _path, folder_ids = _bind_main(contract, task)
-        handle.progress(**stage_label("download.isolateExtras"), throttle=0)
-        isolated = _isolate_ads(contract, main, folder_ids)
-        handle.progress(**stage_label("download.probeMedia"), throttle=0)
-        measured_junk = []
-        probed = _probe_folder(contract, task, main, folder_ids, on_junk=measured_junk.append)
-        isolated += sum(result['isolated'] for result in measured_junk)
-        isolated += _isolate_ads(contract, main, folder_ids)
-        handle.progress(**stage_label("download.fetchMetadata"), throttle=0)
-        metadata = _collect(contract, main, handle)
-        isolated += int(metadata.get('junk_isolated') or 0)
-        isolated += _isolate_ads(contract, main, folder_ids)
-        task = store.get(task_id)
-        handle.progress(**stage_label("download.organizeFiles"), throttle=0)
-        organized = _organize(contract, task, main)
-        rows = declared_rows(metadata.get('followups'))
-        if rows and getattr(handle, 'run_id', None) is not None:
-            contract.task_runs.enqueue_followups(handle.run_id, rows)
+        folder_rows = store.assets_under(task.location, task.ledger_path)
+        if is_anime_task(task, folder_rows):
+            main, isolated, probed, metadata, organized = _run_anime_postprocess(
+                contract, store, task, main, folder_ids, handle
+            )
+        else:
+            handle.progress(**stage_label("download.isolateExtras"), throttle=0)
+            isolated = _isolate_ads(contract, main, folder_ids)
+            handle.progress(**stage_label("download.probeMedia"), throttle=0)
+            measured_junk = []
+            probed = _probe_folder(contract, task, main, folder_ids, on_junk=measured_junk.append)
+            isolated += sum(result['isolated'] for result in measured_junk)
+            isolated += _isolate_ads(contract, main, folder_ids)
+            handle.progress(**stage_label("download.fetchMetadata"), throttle=0)
+            metadata = _collect(contract, main, handle)
+            isolated += int(metadata.get('junk_isolated') or 0)
+            isolated += _isolate_ads(contract, main, folder_ids)
+            task = store.get(task_id)
+            handle.progress(**stage_label("download.organizeFiles"), throttle=0)
+            organized = _organize(contract, task, main)
+            rows = declared_rows(metadata.get('followups'))
+            if rows and getattr(handle, 'run_id', None) is not None:
+                contract.task_runs.enqueue_followups(handle.run_id, rows)
     except JobDeferred as error:
         # 给扫描与采集让路：后继回到队列，路让回来后从头续跑，这次不算失败。
         store.postprocess(task_id, POSTPROCESS_QUEUED, detail=from_error(error))

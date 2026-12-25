@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "a42dd79d-363a-4cb0-9962-bf76f8095a8c", e._sentryDebugIdIdentifier = "sentry-dbid-a42dd79d-363a-4cb0-9962-bf76f8095a8c");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "c98d94e1-45f0-4c13-8fa9-dcff7982f385", e._sentryDebugIdIdentifier = "sentry-dbid-c98d94e1-45f0-4c13-8fa9-dcff7982f385");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -1612,6 +1612,11 @@ var We = "peach.settings.v1", Ge = {
 		autoClassifyPreviewTitle: "Found {{count}} videos to classify (by origin & exact online title)",
 		autoClassifyApply: "Apply ({{count}})",
 		autoClassifyApplied: "Applied {{count}} reversible classification tags.",
+		autoClassifyAppliedSummary: "Applied {{count}} updates ({{tagCount}} tags · {{retitleCount}} bilingual titles · {{junkCount}} isolated extras).",
+		autoClassifyActionTag: "Add tag",
+		autoClassifyActionRetitle: "Bilingual title",
+		autoClassifyActionJunk: "Isolate extra",
+		autoClassifyProposedSeries: "Series: {{series}}",
 		autoClassifyTierOrigin: "Origin",
 		autoClassifyTierOnline: "Online",
 		chineseBadge: "ZH Sub",
@@ -10617,6 +10622,11 @@ var We = "peach.settings.v1", Ge = {
 		autoClassifyPreviewTitle: "识别到 {{count}} 个可自动归类视频（按 origin 与在线片名精确匹配）",
 		autoClassifyApply: "应用分类（{{count}}）",
 		autoClassifyApplied: "已写入 {{count}} 条可撤回标签分类。",
+		autoClassifyAppliedSummary: "已应用 {{count}} 项整理（标签 {{tagCount}} · 双语标题 {{retitleCount}} · 隔离短片 {{junkCount}}）。",
+		autoClassifyActionTag: "补全标签",
+		autoClassifyActionRetitle: "双语标题",
+		autoClassifyActionJunk: "隔离短片",
+		autoClassifyProposedSeries: "系列：{{series}}",
 		autoClassifyTierOrigin: "下载来源",
 		autoClassifyTierOnline: "在线识别",
 		chineseBadge: "中字",
@@ -63619,4 +63629,4 @@ Rt(), SR();
 var wR = document.getElementById("peach-page"), TR = wR ? CR[wR.dataset.page ?? ""] : void 0;
 wR && TR && (0, qt.createRoot)(wR).render(/* @__PURE__ */ (0, G.jsx)(Q8, { children: /* @__PURE__ */ (0, G.jsx)(TR, { data: { ...wR.dataset } }) }));
 
-//# debugId=a42dd79d-363a-4cb0-9962-bf76f8095a8c
+//# debugId=c98d94e1-45f0-4c13-8fa9-dcff7982f385

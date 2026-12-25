@@ -50,6 +50,15 @@ const SOURCE_LABELS: Record<string, string> = {
   indexer: 'Indexer',
 };
 
+export function buildAnimeDownloadTitle(subject: AnimeSubject): string {
+  const title = subject.title.trim();
+  const original = subject.original_title?.trim() ?? '';
+  if (subject.source === 'bangumi' && original && original !== title) {
+    return `${title} / ${original}`;
+  }
+  return subject.title;
+}
+
 const RECEIPTS: Partial<Record<DownloadSubmitResult['outcome'], string>> = {
   submitted: t('manage:cloudDownloadDialog.submitted'),
   adopted: t('manage:cloudDownloadDialog.adopted'),
@@ -244,7 +253,7 @@ function AnimeSubmitForm({
       provider,
       target: target.trim(),
       code: '',
-      title: subject.title,
+      title: buildAnimeDownloadTitle(subject),
       origin: `${subject.source === 'anilist' ? 'hentai' : 'anime'}:${subject.id}`,
     };
     setFailure('');

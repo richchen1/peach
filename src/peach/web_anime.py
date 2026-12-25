@@ -20,15 +20,19 @@ from typing import Any
 
 import httpx
 
-from . import peach_proxy, settings_file
+from . import anime_lookup, peach_proxy, settings_file
+from .anime_lookup import (
+    lookup_bangumi_cn_title as lookup_bangumi_cn_title,
+    resolve_bilingual_anime_title as resolve_bilingual_anime_title,
+)
 from .anime_words import ANIME_CHINESE_SUB_PATTERN, BANGUMI_HENTAI_TAG, HENTAI_RECENT_DAY_LABELS
 from .user_messages import UserValueError
 
-USER_AGENT = "peach-mitao/1.0 (https://github.com/peach-mitao)"
-BGM_BASE = "https://api.bgm.tv"
-ANILIST_URL = "https://graphql.anilist.co"
-CACHE_LOCK = threading.Lock()
-_CACHE: dict[str, tuple[float, Any]] = {}
+USER_AGENT = anime_lookup.USER_AGENT
+BGM_BASE = anime_lookup.BGM_BASE
+ANILIST_URL = anime_lookup.ANILIST_URL
+CACHE_LOCK = anime_lookup.CACHE_LOCK
+_CACHE = anime_lookup._CACHE
 WANTS_LOCK = threading.Lock()
 
 CALENDAR_TTL = 900.0

@@ -27,6 +27,31 @@ export interface AnimeSeriesResponse {
   items: AnimeSeriesItem[];
 }
 
+export type AutoClassifyAction = 'tag' | 'retitle' | 'isolate_junk';
+
+export interface AutoClassifyItem {
+  asset_id: number;
+  name: string;
+  tier: string;
+  mode: string;
+  tag: string;
+  matched_title: string;
+  action?: AutoClassifyAction;
+  proposed_series?: string;
+  proposed_title?: string;
+  reason?: string;
+}
+
+export interface AutoClassifyResponse {
+  ok: boolean;
+  count: number;
+  applied: number;
+  tag_count?: number;
+  retitle_count?: number;
+  junk_count?: number;
+  items: AutoClassifyItem[];
+}
+
 const DEFAULT_KEYWORDS = [
   'anime', 'hentai', 'hanime', '动漫', '動漫', '动画', '動畫', // i18n-exempt: 默认动漫路径匹配关键词
   '里番', '裏番', '3d动画', '3d動畫', '[ani]', '【ani】', // i18n-exempt: 默认动漫路径匹配关键词
@@ -77,9 +102,7 @@ export function AnimePageHeader({
   const [newKeyword, setNewKeyword] = useState('');
   const [savedNotice, setSavedNotice] = useState(false);
   const [classifyOpen, setClassifyOpen] = useState(false);
-  const [classifyItems, setClassifyItems] = useState<Array<{
-    asset_id: number; name: string; tier: string; mode: string; tag: string; matched_title: string;
-  }> | null>(null);
+  const [classifyItems, setClassifyItems] = useState<AutoClassifyItem[] | null>(null);
   const [classifyNotice, setClassifyNotice] = useState('');
 
   const currentTab = animeTab(location.pathname, location.search);
@@ -121,7 +144,7 @@ export function AnimePageHeader({
 
   const runClassify = useMutation({
     mutationFn: (apply: boolean) =>
-      apiSend<{ ok: boolean; count: number; applied: number; items: Array<{ asset_id: number; name: string; tier: string; mode: string; tag: string; matched_title: string }> }>(
+      apiSend<AutoClassifyResponse>(
         '/api/anime/auto-classify',
         { apply, limit: 100 },
         'POST',
@@ -130,7 +153,20 @@ export function AnimePageHeader({
       setClassifyOpen(true);
       setClassifyItems(res.items || []);
       if (apply) {
-        setClassifyNotice(t('catalog:anime.autoClassifyApplied', { count: res.applied }));
+        const hasCounts =
+          typeof res.tag_count === 'number' ||
+          typeof res.retitle_count === 'number' ||
+          typeof res.junk_count === 'number';
+        setClassifyNotice(
+          hasCounts
+            ? t('catalog:anime.autoClassifyAppliedSummary', {
+                count: res.applied,
+                tagCount: res.tag_count ?? 0,
+                retitleCount: res.retitle_count ?? 0,
+                junkCount: res.junk_count ?? 0,
+              })
+            : t('catalog:anime.autoClassifyApplied', { count: res.applied }),
+        );
         void queryClient.invalidateQueries({ queryKey: ['anime-series'] });
         onRulesSaved?.();
       } else {
@@ -265,18 +301,43 @@ export function AnimePageHeader({
           </div>
           {!classifyNotice && (classifyItems?.length ?? 0) > 0 ? (
             <div className="flex max-h-48 flex-col gap-1 overflow-y-auto text-caption-1-regular text-text-secondary">
-              {classifyItems!.slice(0, 30).map(item => (
-                <div key={`${item.asset_id}-${item.tag}`} className="flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-medium text-text-primary">
-                    {item.tag}
-                  </span>
-                  <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-regular text-text-secondary">
-                    {item.tier === 'origin' ? t('catalog:anime.autoClassifyTierOrigin') : t('catalog:anime.autoClassifyTierOnline')}
-                  </span>
-                  <span className="truncate max-w-md text-text-primary">{item.name}</span>
-                  {item.matched_title ? <span className="text-text-tertiary">→ {item.matched_title}</span> : null}
-                </div>
-              ))}
+              {classifyItems!.slice(0, 30).map((item) => {
+                const actionLabel =
+                  item.action === 'retitle'
+                    ? t('catalog:anime.autoClassifyActionRetitle')
+                    : item.action === 'isolate_junk'
+                    ? t('catalog:anime.autoClassifyActionJunk')
+                    : t('catalog:anime.autoClassifyActionTag');
+                return (
+                  <div key={`${item.asset_id}-${item.action ?? 'tag'}-${item.tag}`} className="flex flex-wrap items-center gap-2">
+                    <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-medium text-text-primary">
+                      {actionLabel}
+                    </span>
+                    {item.tag ? (
+                      <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-medium text-text-primary">
+                        {item.tag}
+                      </span>
+                    ) : null}
+                    {item.tier ? (
+                      <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-regular text-text-secondary">
+                        {item.tier === 'origin' ? t('catalog:anime.autoClassifyTierOrigin') : t('catalog:anime.autoClassifyTierOnline')}
+                      </span>
+                    ) : null}
+                    <span className="truncate max-w-md text-text-primary">{item.name}</span>
+                    {item.proposed_series ? (
+                      <span className="text-text-secondary">
+                        {t('catalog:anime.autoClassifyProposedSeries', { series: item.proposed_series })}
+                      </span>
+                    ) : null}
+                    {item.proposed_title ? (
+                      <span className="text-text-tertiary">→ {item.proposed_title}</span>
+                    ) : item.matched_title ? (
+                      <span className="text-text-tertiary">→ {item.matched_title}</span>
+                    ) : null}
+                    {item.reason ? <span className="text-text-tertiary">({item.reason})</span> : null}
+                  </div>
+                );
+              })}
             </div>
           ) : null}
         </div>
