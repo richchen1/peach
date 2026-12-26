@@ -2156,6 +2156,7 @@ class WebDataTests(unittest.TestCase):
             "/api/wants", "/api/face-models",
             "/api/anime/wants", "/api/anime/auto-classify",
             "/api/anime/auto-complete", "/api/playlists/fill-covers",
+            "/api/movie/config", "/api/movie/wants",
         })
         with self.assertRaises(rm_web.ContractRouteNotFound):
             rm_web.dispatch_api_get(self.contract, "/api/typo", {})
