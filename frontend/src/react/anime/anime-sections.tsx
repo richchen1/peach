@@ -424,28 +424,45 @@ export function AnimeReleases({ mode = 'anime' }: { mode?: AnimeMode }) {
 }
 
 export function AnimeDiscover({ mode = 'anime' }: { mode?: AnimeMode }) {
-  const [sort, setSort] = useState<'heat' | 'date' | 'score' | 'rank'>('heat');
+  const [sort, setSort] = useState<'heat' | 'date' | 'score' | 'rank' | 'random'>('heat');
   const [release, setRelease] = useState<'all' | 'released' | 'upcoming'>('all');
   const [input, setInput] = useState('');
   const [keyword, setKeyword] = useState('');
+  const [page, setPage] = useState(1);
+  const [randomSeed, setRandomSeed] = useState<number>(() => Date.now());
   const [selected, setSelected] = useState<AnimeSubject | null>(null);
+  const limit = 25;
+
   const query = useQuery({
-    queryKey: ['anime-discover', mode, sort, release, keyword],
-    queryFn: ({ signal }) =>
-      apiGet<AnimeSearchResponse>(
-        `/api/anime/discover?mode=${encodeURIComponent(mode)}&sort=${encodeURIComponent(sort)}&release=${encodeURIComponent(sort === 'date' ? release : 'all')}&q=${encodeURIComponent(keyword)}&limit=25`,
-        signal,
-      ),
-    staleTime: 2 * 60_000,
+    queryKey: ['anime-discover', mode, sort, release, keyword, page, sort === 'random' ? randomSeed : 0],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({
+        mode,
+        sort,
+        release: sort === 'date' ? release : 'all',
+        q: keyword,
+        page: String(page),
+        limit: String(limit),
+      });
+      if (sort === 'random') {
+        params.set('seed', String(randomSeed));
+      }
+      return apiGet<AnimeSearchResponse>(`/api/anime/discover?${params.toString()}`, signal);
+    },
+    staleTime: sort === 'random' ? 0 : 2 * 60_000,
   });
   const actions = useAnimeWantActions(mode);
   const busy = actions.add.isPending || actions.remove.isPending;
+  const items = query.data?.items ?? [];
+  const total = query.data?.total ?? 0;
+  const hasNext = sort === 'random' ? items.length > 0 : page * limit < total;
   const activeSelected = selected
-    ? (query.data?.items ?? []).find(item => item.id === selected.id) ?? selected
+    ? items.find(item => item.id === selected.id) ?? selected
     : null;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    setPage(1);
     setKeyword(input.trim());
   };
 
@@ -453,22 +470,42 @@ export function AnimeDiscover({ mode = 'anime' }: { mode?: AnimeMode }) {
     <div className="flex flex-col gap-4">
       <SourceBanner mode={mode} />
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {([
             ['heat', t('catalog:anime.sortHeat')],
             ['date', t('catalog:anime.sortDate')],
             ['score', t('catalog:anime.sortScore')],
             ['rank', t('catalog:anime.sortRank')],
+            ['random', t('catalog:anime.sortRandom')],
           ] as const).map(([value, label]) => (
             <Button
               key={value}
               size="small"
               variant={sort === value ? 'primary' : 'secondary'}
-              onClick={() => setSort(value)}
+              onClick={() => {
+                setSort(value);
+                setPage(1);
+                if (value === 'random') {
+                  setRandomSeed(Date.now());
+                }
+              }}
             >
               {label}
             </Button>
           ))}
+          {sort === 'random' ? (
+            <Button
+              size="small"
+              variant="secondary"
+              disabled={query.isFetching}
+              onClick={() => {
+                setPage(1);
+                setRandomSeed(Date.now());
+              }}
+            >
+              {t('catalog:anime.reshuffle')}
+            </Button>
+          ) : null}
         </div>
         <form onSubmit={submit} className="ml-auto flex min-w-64 flex-1 items-center gap-2 md:max-w-md">
           <Input
@@ -494,7 +531,10 @@ export function AnimeDiscover({ mode = 'anime' }: { mode?: AnimeMode }) {
               key={value}
               size="small"
               variant={release === value ? 'primary' : 'secondary'}
-              onClick={() => setRelease(value)}
+              onClick={() => {
+                setRelease(value);
+                setPage(1);
+              }}
             >
               {label}
             </Button>
@@ -506,23 +546,46 @@ export function AnimeDiscover({ mode = 'anime' }: { mode?: AnimeMode }) {
         <SubjectSkeleton count={10} />
       ) : query.data?.error ? (
         <ErrorBox message={query.data.error} onRetry={() => void query.refetch()} />
-      ) : (query.data?.items ?? []).length === 0 ? (
+      ) : items.length === 0 ? (
         <div className={cardClass({ variant: 'raised', className: 'flex flex-col items-start gap-2 p-6' })}>
           <div className="text-title-3-medium text-text-primary">{t('catalog:anime.noResultsTitle')}</div>
           <p className="text-body-2-regular text-text-secondary">{t('catalog:anime.noResultsDescription')}</p>
         </div>
       ) : (
-        <div className="anime-subject-grid">
-          {query.data!.items.map(item => (
-            <SubjectCard
-              key={item.id}
-              item={item}
-              busy={busy}
-              onToggleWant={() => (item.wanted ? actions.remove.mutate(item.id) : actions.add.mutate(item))}
-              onOpenDetail={setSelected}
-            />
-          ))}
-        </div>
+        <>
+          <div className="anime-subject-grid">
+            {items.map(item => (
+              <SubjectCard
+                key={item.id}
+                item={item}
+                busy={busy}
+                onToggleWant={() => (item.wanted ? actions.remove.mutate(item.id) : actions.add.mutate(item))}
+                onOpenDetail={setSelected}
+              />
+            ))}
+          </div>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <Button
+              size="small"
+              variant="secondary"
+              disabled={page <= 1}
+              onClick={() => setPage(current => Math.max(1, current - 1))}
+            >
+              {t('catalog:anime.prevPage')}
+            </Button>
+            <span className="text-body-2-regular text-text-secondary">
+              {t('catalog:anime.pageLabel', { page, total })}
+            </span>
+            <Button
+              size="small"
+              variant="secondary"
+              disabled={!hasNext}
+              onClick={() => setPage(current => current + 1)}
+            >
+              {t('catalog:anime.nextPage')}
+            </Button>
+          </div>
+        </>
       )}
       <AnimeDetailDialog
         subject={activeSelected}

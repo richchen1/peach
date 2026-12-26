@@ -76,12 +76,12 @@ export interface MixCardProps {
 }
 
 /** 静止封面。取不到时把图撤掉，只剩黑底，同遗留层 `data-drop="self"`。 */
-function Poster({ src }: { src: string }) {
+function Poster({ src, fill = false }: { src: string; fill?: boolean }) {
   const [broken, setBroken] = useState(false);
   if (broken) return null;
   return (
     <img data-mix-poster="" src={src} width={640} height={360} alt="" loading="lazy" onError={() => setBroken(true)}
-      className="absolute inset-0 block size-full object-contain" />
+      className={cx('absolute inset-0 block size-full', fill ? 'object-cover' : 'object-contain')} />
   );
 }
 
@@ -137,11 +137,11 @@ export function MixCard({
       <div data-mix-stack="" className="relative isolate rounded-surface">
         <div data-mix-cover="" data-media-pic={cover ? '' : undefined}
           style={ratio !== undefined ? { '--card-ratio': String(ratio) } as CSSProperties : undefined}
-          className="relative z-1 flex aspect-video items-center justify-center overflow-hidden">
+          className={cx('relative z-1 flex items-center justify-center overflow-hidden', ratio === undefined ? 'aspect-video' : 'aspect-(--card-ratio)')}>
           {artwork?.html
             ? <ArtSlot artwork={artwork} identity={artworkIdentity} relayout={relayoutArt} />
             : poster
-              ? <Poster key={poster} src={poster} />
+              ? <Poster key={poster} src={poster} fill={cover || poster.startsWith('/cover')} />
               : <span className="text-caption-1-regular tracking-caps text-text-secondary uppercase">{t('shell:artworkGap.noPreview')}</span>}
           <div data-mix-faces="" hidden={!flip.faces.length}>
             {flip.faces.map((src, index) => (

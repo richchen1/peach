@@ -7,12 +7,13 @@
 from __future__ import annotations
 
 import json
+import random
 import re
 import threading
 import time
-import urllib.error
 import urllib.parse
 import xml.etree.ElementTree as ET
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
@@ -20,91 +21,18 @@ from typing import Any
 
 import httpx
 
-from . import peach_proxy, settings_file
-from .anime_words import ANIME_CHINESE_SUB_PATTERN, BANGUMI_HENTAI_TAG, HENTAI_RECENT_DAY_LABELS
+from . import anime_lookup, anime_metadata, peach_proxy, settings_file
+from .anime_lookup import (
+    lookup_bangumi_cn_title as lookup_bangumi_cn_title,
+    resolve_bilingual_anime_title as resolve_bilingual_anime_title,
+)
+from .anime_words import ANIME_CHINESE_SUB_PATTERN, HENTAI_RECENT_DAY_LABELS
 from .user_messages import UserValueError
 
-USER_AGENT = "peach-mitao/1.0 (https://github.com/peach-mitao)"
-BGM_BASE = "https://api.bgm.tv"
-ANILIST_URL = "https://graphql.anilist.co"
-CACHE_LOCK = threading.Lock()
-_CACHE: dict[str, tuple[float, Any]] = {}
+USER_AGENT = anime_metadata.USER_AGENT
+CACHE_LOCK = anime_lookup.CACHE_LOCK
+_CACHE = anime_lookup._CACHE
 WANTS_LOCK = threading.Lock()
-
-CALENDAR_TTL = 900.0
-SEARCH_TTL = 300.0
-REQUEST_TIMEOUT = 12.0
-
-
-def _cache_get(key: str) -> Any | None:
-    now = time.monotonic()
-    with CACHE_LOCK:
-        entry = _CACHE.get(key)
-        if not entry:
-            return None
-        expires_at, payload = entry
-        if expires_at <= now:
-            _CACHE.pop(key, None)
-            return None
-        return payload
-
-
-def _cache_set(key: str, payload: Any, ttl: float) -> None:
-    with CACHE_LOCK:
-        if len(_CACHE) > 64:
-            oldest = min(_CACHE, key=lambda k: _CACHE[k][0])
-            _CACHE.pop(oldest, None)
-        _CACHE[key] = (time.monotonic() + ttl, payload)
-
-
-def _fetch_json(url: str, *, method: str = "GET", body: dict[str, Any] | None = None) -> Any:
-    headers = {
-        "User-Agent": USER_AGENT,
-        "Accept": "application/json",
-    }
-    with peach_proxy.http_client(timeout=REQUEST_TIMEOUT, follow_redirects=True) as client:
-        resp = client.request(method, url, json=body, headers=headers)
-        resp.raise_for_status()
-        return resp.json()
-
-
-def _image_url(images: dict[str, Any] | None) -> str:
-    if not isinstance(images, dict):
-        return ""
-    for key in ("large", "common", "medium", "small", "grid"):
-        value = images.get(key)
-        if isinstance(value, str) and value.strip():
-            return value.strip()
-    return ""
-
-
-def _normalize_subject(raw: dict[str, Any]) -> dict[str, Any]:
-    subject_id = int(raw.get("id") or 0)
-    rating = raw.get("rating") if isinstance(raw.get("rating"), dict) else {}
-    tags_raw = raw.get("tags") if isinstance(raw.get("tags"), list) else []
-    tags: list[str] = []
-    for item in tags_raw[:8]:
-        if isinstance(item, dict) and item.get("name"):
-            tags.append(str(item["name"]))
-        elif isinstance(item, str) and item.strip():
-            tags.append(item.strip())
-    name_cn = str(raw.get("name_cn") or "").strip()
-    name = str(raw.get("name") or "").strip()
-    return {
-        "id": subject_id,
-        "source": "bangumi",
-        "title": name_cn or name,
-        "original_title": name,
-        "air_date": str(raw.get("date") or raw.get("air_date") or "").strip(),
-        "score": rating.get("score"),
-        "votes": rating.get("total"),
-        "rank": rating.get("rank") or raw.get("rank"),
-        "episodes": raw.get("eps") or raw.get("total_episodes"),
-        "cover_url": _image_url(raw.get("images") or raw.get("image")),
-        "summary": str(raw.get("summary") or "").strip(),
-        "tags": tags,
-        "url": f"https://bgm.tv/subject/{subject_id}" if subject_id else "",
-    }
 
 
 def _normalize_mode(raw: object) -> str:
@@ -164,58 +92,6 @@ def _int_arg(args: dict[str, Any], key: str, default: int, *, low: int = 1, high
     return max(low, min(high, value))
 
 
-def _format_anilist_date(start: Any) -> str:
-    if not isinstance(start, dict):
-        return ""
-    year, month, day = start.get("year"), start.get("month"), start.get("day")
-    if year and month and day:
-        return f"{int(year):04d}-{int(month):02d}-{int(day):02d}"
-    if year and month:
-        return f"{int(year):04d}-{int(month):02d}"
-    return f"{int(year):04d}" if year else ""
-
-
-def _pick_anilist_titles(title_obj: Any) -> tuple[str, str, str]:
-    obj = title_obj if isinstance(title_obj, dict) else {}
-    native = str(obj.get("native") or "").strip()
-    romaji = str(obj.get("romaji") or "").strip()
-    english = str(obj.get("english") or "").strip()
-    display = native or english or romaji
-    original = native or romaji or english
-    secondary = romaji if romaji and romaji != display else original
-    return display, original, secondary
-
-
-def _normalize_anilist(raw: dict[str, Any]) -> dict[str, Any]:
-    media_id = int(raw.get("id") or 0)
-    display_title, original_title, secondary_title = _pick_anilist_titles(raw.get("title"))
-    air_date = _format_anilist_date(raw.get("startDate"))
-    cover_obj = raw.get("coverImage") if isinstance(raw.get("coverImage"), dict) else {}
-    cover_url = str(cover_obj.get("extraLarge") or cover_obj.get("large") or cover_obj.get("medium") or "").strip()
-    avg_score = raw.get("averageScore")
-    score = round(float(avg_score) / 10.0, 1) if isinstance(avg_score, (int, float)) and avg_score > 0 else None
-    genres = [str(g) for g in (raw.get("genres") or []) if g][:6]
-    fmt = str(raw.get("format") or "").strip()
-    tags = [fmt, *genres] if fmt else genres
-    hanime_query = urllib.parse.quote(original_title or display_title)
-    return {
-        "id": media_id,
-        "source": "anilist",
-        "title": display_title,
-        "original_title": secondary_title,
-        "air_date": air_date,
-        "score": score,
-        "votes": raw.get("popularity"),
-        "rank": None,
-        "episodes": raw.get("episodes"),
-        "cover_url": cover_url,
-        "summary": "",
-        "tags": tags[:8],
-        "url": f"https://anilist.co/anime/{media_id}" if media_id else "",
-        "hanime1_url": f"https://hanime1.me/search?query={hanime_query}" if hanime_query else "",
-    }
-
-
 def _search_anilist_hentai(
     keyword: str,
     *,
@@ -224,72 +100,9 @@ def _search_anilist_hentai(
     page: int = 1,
     release: str = "all",
 ) -> dict[str, Any]:
-    sort_map = {
-        "heat": "POPULARITY_DESC",
-        "score": "SCORE_DESC",
-        "rank": "SCORE_DESC",
-        "date": "START_DATE_DESC",
-        "match": "SEARCH_MATCH" if keyword else "POPULARITY_DESC",
-    }
-    anilist_sort = sort_map.get(sort, "POPULARITY_DESC")
-    status_filter = None
-    if release == "released":
-        status_filter = ["FINISHED", "RELEASING"]
-    elif release == "upcoming":
-        status_filter = ["NOT_YET_RELEASED"]
-    cache_key = f"anilist:hentai:{keyword}:{anilist_sort}:{limit}:{page}:{release}"
-    cached = _cache_get(cache_key)
-    if cached is None:
-        query = """
-        query ($page: Int, $perPage: Int, $search: String, $sort: [MediaSort], $statusIn: [MediaStatus]) {
-          Page(page: $page, perPage: $perPage) {
-            pageInfo { total }
-            media(type: ANIME, isAdult: true, genre_in: ["Hentai"], format_in: [OVA, ONA], search: $search, sort: $sort, status_in: $statusIn) {
-              id
-              title { native romaji english }
-              startDate { year month day }
-              episodes
-              averageScore
-              popularity
-              format
-              genres
-              coverImage { large extraLarge medium }
-            }
-          }
-        }
-        """
-        variables: dict[str, Any] = {
-            "page": page,
-            "perPage": limit,
-            "sort": [anilist_sort],
-        }
-        if keyword:
-            variables["search"] = keyword
-        if status_filter:
-            variables["statusIn"] = status_filter
-        try:
-            data = _fetch_json(ANILIST_URL, method="POST", body={"query": query, "variables": variables})
-        except (httpx.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
-            return {
-                "source": "anilist",
-                "mode": "hentai",
-                "sort": sort,
-                "total": 0,
-                "items": [],
-                "error": str(exc),
-            }
-        page_obj = ((data or {}).get("data") or {}).get("Page") or {}
-        raw_items = page_obj.get("media") or []
-        total = int((page_obj.get("pageInfo") or {}).get("total") or len(raw_items))
-        cached = {
-            "source": "anilist",
-            "mode": "hentai",
-            "sort": sort,
-            "total": total,
-            "items": [_normalize_anilist(item) for item in raw_items if isinstance(item, dict)],
-        }
-        _cache_set(cache_key, cached, SEARCH_TTL)
-
+    cached = anime_metadata.search_anilist_hentai(
+        keyword, sort=sort, limit=limit, page=page, release=release,
+    )
     wanted = _want_ids("hentai")
     return {
         **cached,
@@ -307,44 +120,9 @@ def _search_subjects(
     extra_filter: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     resolved_mode = _normalize_mode(mode)
-    allowed_sorts = {"match", "heat", "rank", "score"}
-    resolved_sort = sort if sort in allowed_sorts else ("match" if keyword else "heat")
-    filter_body: dict[str, Any] = {"type": [2]}
-    if resolved_mode == "hentai":
-        filter_body["tag"] = [BANGUMI_HENTAI_TAG]
-        filter_body["nsfw"] = True
-    if extra_filter:
-        filter_body.update(extra_filter)
-    cache_key = f"search:{resolved_mode}:{keyword}:{resolved_sort}:{limit}:{offset}:{json.dumps(filter_body, sort_keys=True, ensure_ascii=False)}"
-    cached = _cache_get(cache_key)
-    if cached is None:
-        url = f"{BGM_BASE}/v0/search/subjects?limit={limit}&offset={offset}"
-        body = {
-            "keyword": keyword,
-            "sort": resolved_sort,
-            "filter": filter_body,
-        }
-        try:
-            data = _fetch_json(url, method="POST", body=body)
-        except (httpx.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
-            return {
-                "source": "bangumi",
-                "mode": resolved_mode,
-                "sort": resolved_sort,
-                "total": 0,
-                "items": [],
-                "error": str(exc),
-            }
-        raw_items = data.get("data") if isinstance(data, dict) else []
-        cached = {
-            "source": "bangumi",
-            "mode": resolved_mode,
-            "sort": resolved_sort,
-            "total": int(data.get("total") or 0) if isinstance(data, dict) else 0,
-            "items": [_normalize_subject(item) for item in raw_items if isinstance(item, dict)],
-        }
-        _cache_set(cache_key, cached, SEARCH_TTL)
-
+    cached = anime_metadata.search_bangumi_subjects(
+        keyword, sort=sort, limit=limit, offset=offset, mode=resolved_mode, extra_filter=extra_filter,
+    )
     wanted = _want_ids(resolved_mode)
     return {
         **cached,
@@ -371,34 +149,9 @@ def q_anime_calendar(contract, args):
             ] if recent["items"] else [],
         }
 
-    cache_key = "calendar"
-    cached = _cache_get(cache_key)
-    if cached is None:
-        try:
-            raw_days = _fetch_json(f"{BGM_BASE}/calendar")
-        except (httpx.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
-            return {"source": "bangumi", "mode": "anime", "days": [], "error": str(exc)}
-        days: list[dict[str, Any]] = []
-        if isinstance(raw_days, list):
-            for entry in raw_days:
-                if not isinstance(entry, dict):
-                    continue
-                weekday = entry.get("weekday") if isinstance(entry.get("weekday"), dict) else {}
-                items = [
-                    _normalize_subject(item)
-                    for item in (entry.get("items") or [])
-                    if isinstance(item, dict)
-                ]
-                days.append({
-                    "id": int(weekday.get("id") or 0),
-                    "en": str(weekday.get("en") or ""),
-                    "cn": str(weekday.get("cn") or ""),
-                    "ja": str(weekday.get("ja") or ""),
-                    "items": items,
-                })
-        cached = {"source": "bangumi", "mode": "anime", "days": days}
-        _cache_set(cache_key, cached, CALENDAR_TTL)
-
+    cached = anime_metadata.fetch_bangumi_calendar()
+    if cached.get("error"):
+        return cached
     wanted = _want_ids("anime")
     return {
         **cached,
@@ -429,7 +182,7 @@ def _filter_by_release(items: list[dict[str, Any]], release: str) -> list[dict[s
 
 
 def q_anime_discover(contract, args):
-    """按热度/评分/排名/最新发现动漫或里番作品（动漫走 Bangumi，里番走 AniList Hentai OVA/ONA）。"""
+    """按热度/评分/排名/最新/随机发现动漫或里番作品（动漫走 Bangumi，里番走 AniList Hentai OVA/ONA）。"""
     mode = _normalize_mode(_first(args, "mode", "anime"))
     keyword = _first(args, "q")
     sort = _first(args, "sort", "heat")
@@ -437,11 +190,34 @@ def q_anime_discover(contract, args):
     if release not in {"all", "released", "upcoming"}:
         release = "all"
     limit = _int_arg(args, "limit", 24, low=1, high=50)
+    page = _int_arg(args, "page", 1, low=1, high=100)
+    seed_raw = _first(args, "seed")
+    if sort == "random":
+        active_seed = seed_raw or str(int(time.time() * 1000))
+        rng = random.Random(f"{active_seed}:{mode}:{page}:{keyword}")
+        pick_page = rng.randint(1, 20)
+        if mode == "hentai":
+            result = _search_anilist_hentai(keyword, sort="heat", limit=limit, page=pick_page)
+            items = list(result.get("items") or [])
+            if not items and pick_page != 1:
+                result = _search_anilist_hentai(keyword, sort="heat", limit=limit, page=1)
+                items = list(result.get("items") or [])
+            rng.shuffle(items)
+            return {**result, "sort": "random", "page": page, "limit": limit, "seed": active_seed, "items": items}
+        offset = (pick_page - 1) * limit
+        result = _search_subjects(keyword, sort="heat", limit=limit, offset=offset, mode=mode)
+        items = list(result.get("items") or [])
+        if not items and offset != 0:
+            result = _search_subjects(keyword, sort="heat", limit=limit, offset=0, mode=mode)
+            items = list(result.get("items") or [])
+        rng.shuffle(items)
+        return {**result, "sort": "random", "page": page, "limit": limit, "seed": active_seed, "items": items}
     if mode == "hentai":
-        result = _search_anilist_hentai(keyword, sort=sort, limit=limit, page=1, release=release if sort == "date" else "all")
+        result = _search_anilist_hentai(keyword, sort=sort, limit=limit, page=page, release=release if sort == "date" else "all")
         if sort == "date" and release != "all":
-            return {**result, "release": release, "items": _filter_by_release(result.get("items") or [], release)}
-        return result
+            return {**result, "release": release, "page": page, "limit": limit, "items": _filter_by_release(result.get("items") or [], release)}
+        return {**result, "page": page, "limit": limit}
+    offset = (page - 1) * limit
     if sort == "date":
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         current_year = datetime.now(timezone.utc).year
@@ -453,12 +229,13 @@ def q_anime_discover(contract, args):
                 extra_filter = {"air_date": [f">={current_year - 1}-01-01", f"<={today}"]}
             else:
                 extra_filter = {"air_date": [f">={current_year - 1}-01-01"]}
-        result = _search_subjects(keyword, sort="heat", limit=limit, offset=0, mode=mode, extra_filter=extra_filter)
+        result = _search_subjects(keyword, sort="heat", limit=limit, offset=offset, mode=mode, extra_filter=extra_filter)
         items = sorted(result.get("items") or [], key=lambda item: item.get("air_date") or "", reverse=True)
         if release != "all":
             items = _filter_by_release(items, release)
-        return {**result, "sort": "date", "release": release, "items": items}
-    return _search_subjects(keyword, sort=sort, limit=limit, offset=0, mode=mode)
+        return {**result, "sort": "date", "release": release, "page": page, "limit": limit, "items": items}
+    result = _search_subjects(keyword, sort=sort, limit=limit, offset=offset, mode=mode)
+    return {**result, "page": page, "limit": limit}
 
 
 def q_anime_online(contract, args):
@@ -690,25 +467,58 @@ def _parse_rss_source(source: str, query: str) -> tuple[list[dict[str, Any]], st
 _ALL_SOURCES = frozenset({"mikan", "dmhy", "nyaa", "sukebei", "indexer"})
 
 
+_ADULT_INDEXER_TOKENS = (
+    "e-hentai", "ehentai", "sukebei", "hentai",
+    "0magnet", "u3c3", "onejav", "jav", "kamept", "nicept", "fappaizuri",
+)
+_SFW_ANIME_ONLY_TOKENS = ("anibt", "mikan", "acgrip", "acg.rip", "bangumi")
+
+
 def _indexer_matches_mode(row: dict[str, Any], mode: str, has_cjk_or_kana: bool) -> bool:
     key = str(row.get("key") or "").lower()
     name_l = str(row.get("name") or "").lower()
-    is_tpb = "pirate" in key or "pirate" in name_l
+    combined = f"{key} {name_l}"
+    is_tpb = "pirate" in combined
     if is_tpb and has_cjk_or_kana:
         return False
-    is_adult_idx = any(tok in key or tok in name_l for tok in ("e-hentai", "ehentai", "sukebei", "hentai"))
+    is_adult_idx = any(tok in combined for tok in _ADULT_INDEXER_TOKENS)
+    is_sfw_anime_only = any(tok in combined for tok in _SFW_ANIME_ONLY_TOKENS) or (
+        "nyaa" in combined and "sukebei" not in combined
+    )
     if mode == "hentai":
-        return is_adult_idx or "dmhy" in key or "dmhy" in name_l or is_tpb
+        return not is_sfw_anime_only
     return not is_adult_idx
 
 
-def _torznab_entry_to_item(row: dict[str, Any], name: str, entry: Any) -> dict[str, Any] | None:
+def _is_secret_or_proxy_url(url: str, api_url: str) -> bool:
+    """避免把含 API key 的 Jackett/Prowlarr 下载代理链接暴露到前端条目。"""
+    try:
+        target = urllib.parse.urlsplit(url)
+        api = urllib.parse.urlsplit(api_url)
+    except ValueError:
+        return True
+    if (target.scheme, target.hostname, target.port) == (api.scheme, api.hostname, api.port):
+        return True
+    query_lower = target.query.lower()
+    return any(tok in query_lower for tok in ("apikey=", "jackett_apikey=", "passkey="))
+
+
+def _torznab_entry_to_item(
+    row: dict[str, Any],
+    name: str,
+    entry: Any,
+    resolve_hash: Callable[[str], str | None] | None = None,
+) -> dict[str, Any] | None:
     title = str(getattr(entry, "title", "") or "").strip()
     if not title:
         return None
     magnet_url = str(getattr(entry, "magnet_url", "") or "").strip()
     link = str(getattr(entry, "link", "") or "").strip()
     info_hash = str(getattr(entry, "infohash", "") or "").strip().lower()
+    if not magnet_url and not info_hash and link.startswith("http") and resolve_hash is not None:
+        resolved = resolve_hash(link)
+        if resolved:
+            info_hash = resolved.strip().lower()
     if not magnet_url and info_hash:
         magnet_url = f"magnet:?xt=urn:btih:{info_hash}&dn={urllib.parse.quote(title)}"
     elif not magnet_url and link.startswith("magnet:"):
@@ -717,13 +527,20 @@ def _torznab_entry_to_item(row: dict[str, Any], name: str, entry: Any) -> dict[s
         m_hash = _MAGNET_HASH_RE.search(magnet_url)
         if m_hash:
             info_hash = m_hash.group(1).lower()
+    safe_torrent_url = (
+        ""
+        if (not link.startswith("http") or _is_secret_or_proxy_url(link, str(row.get("url") or "")))
+        else link
+    )
+    if not magnet_url and not safe_torrent_url:
+        return None
     size_val = getattr(entry, "size", None)
     seeders_val = getattr(entry, "seeders", None)
     return {
         "id": f"indexer:{row.get('key')}:{info_hash or title[:40]}",
         "title": title,
         "magnet": magnet_url,
-        "torrent_url": link if link.startswith("http") else "",
+        "torrent_url": safe_torrent_url,
         "info_hash": info_hash,
         "size_text": _format_bytes(size_val),
         "seeders": int(seeders_val) if isinstance(seeders_val, (int, float)) else None,
@@ -736,6 +553,8 @@ def _torznab_entry_to_item(row: dict[str, Any], name: str, entry: Any) -> dict[s
 
 
 def _query_torznab_indexer(row: dict[str, Any], query: str, mode: str, parse_torznab) -> tuple[list[dict[str, Any]], str]:
+    from .resource_search import MAX_TORRENTS, _torrent_hash
+
     name = str(row.get("name") or row.get("key") or "indexer")
     base_url = str(row.get("url") or "").rstrip("/")
     api_key = str(row.get("api_key") or "")
@@ -754,11 +573,122 @@ def _query_torznab_indexer(row: dict[str, Any], query: str, mode: str, parse_tor
     except Exception as exc:
         # 严禁把可能含 apikey 的完整 URL 写进错误信息
         return [], f"indexer({name}): {type(exc).__name__}"
-    found = [
-        item for entry in (parsed or [])[:30]
-        if (item := _torznab_entry_to_item(row, name, entry)) is not None
-    ]
+    entries = list(parsed or [])[:30]
+    needs_proxy = any(
+        not str(getattr(e, "magnet_url", "") or "").strip()
+        and not str(getattr(e, "infohash", "") or "").strip()
+        and str(getattr(e, "link", "") or "").strip().startswith("http")
+        for e in entries
+    )
+    found: list[dict[str, Any]] = []
+    if needs_proxy:
+        deadline = time.monotonic() + 12.0
+        resolved_count = 0
+        with peach_proxy.http_client(timeout=10.0, follow_redirects=False) as proxy_client:
+            def _resolve(link: str) -> str | None:
+                nonlocal resolved_count
+                if resolved_count >= MAX_TORRENTS:
+                    return None
+                resolved_count += 1
+                return _torrent_hash(proxy_client, row, link, deadline)
+
+            for entry in entries:
+                if (item := _torznab_entry_to_item(row, name, entry, resolve_hash=_resolve)) is not None:
+                    found.append(item)
+    else:
+        for entry in entries:
+            if (item := _torznab_entry_to_item(row, name, entry)) is not None:
+                found.append(item)
     return found, ""
+
+
+_U3C3_BASE = "https://u3c3.com/"
+_U3C3_TOKEN_TTL = 90.0
+_U3C3_TOKEN_RE = re.compile(r'(?m)^\s*var\s+nmefafej\s*=\s*"([^"]+)"')
+_U3C3_LOCK = threading.Lock()
+_U3C3_TOKEN: tuple[float, str] = (0.0, "")
+
+
+def _fetch_u3c3_token(client: httpx.Client, *, force_refresh: bool = False) -> str:
+    global _U3C3_TOKEN
+    now = time.monotonic()
+    with _U3C3_LOCK:
+        expires_at, cached = _U3C3_TOKEN
+        if not force_refresh and cached and now < expires_at:
+            return cached
+    resp = client.get(_U3C3_BASE, headers={"User-Agent": USER_AGENT})
+    resp.raise_for_status()
+    m = _U3C3_TOKEN_RE.search(resp.text)
+    if not m:
+        raise ValueError("U3C3 search token missing")
+    token = m.group(1).strip()
+    with _U3C3_LOCK:
+        _U3C3_TOKEN = (time.monotonic() + _U3C3_TOKEN_TTL, token)
+    return token
+
+
+def _parse_u3c3_rows(html_text: str) -> list[dict[str, Any]]:
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(html_text, "html.parser")
+    items: list[dict[str, Any]] = []
+    for tr in soup.select("table.torrent-list tbody tr"):
+        view_a = tr.select_one('a[href^="/view?id="]')
+        if view_a is None:
+            continue
+        title = str(view_a.get("title") or view_a.get_text(" ", strip=True) or "").strip()
+        magnet_a = tr.select_one('a[href^="magnet:?xt="]')
+        magnet = str(magnet_a.get("href") or "").strip() if magnet_a is not None else ""
+        if not title or not magnet:
+            continue
+        m_hash = _MAGNET_HASH_RE.search(magnet)
+        info_hash = m_hash.group(1).lower() if m_hash else ""
+        tds = tr.find_all("td")
+        size_text = tds[3].get_text(strip=True) if len(tds) > 3 else ""
+        published_at = tds[4].get_text(strip=True) if len(tds) > 4 else ""
+        source_url = urllib.parse.urljoin(_U3C3_BASE, str(view_a.get("href") or ""))
+        items.append({
+            "id": f"indexer:u3c3:{info_hash or title[:40]}",
+            "title": title,
+            "magnet": magnet,
+            "torrent_url": "",
+            "info_hash": info_hash,
+            "size_text": size_text,
+            "seeders": None,
+            "published_at": published_at,
+            "source": "indexer",
+            "source_label": "U3C3",
+            "source_url": source_url,
+            "chinese": bool(_CHINESE_SUB_RE.search(title)),
+        })
+    return items
+
+
+def _search_u3c3(query: str) -> tuple[list[dict[str, Any]], str]:
+    """U3C3 会定期轮换 search2 令牌，直接抓取最新令牌检索，绕过 Jackett 写死的旧令牌。"""
+    global _U3C3_TOKEN
+    try:
+        with peach_proxy.http_client(timeout=10.0, follow_redirects=True) as client:
+            token = _fetch_u3c3_token(client)
+            resp = client.get(_U3C3_BASE, params={"search2": token, "search": query},
+                              headers={"User-Agent": USER_AGENT})
+            resp.raise_for_status()
+            rows = _parse_u3c3_rows(resp.text)
+            if len(rows) >= 45:
+                m = _U3C3_TOKEN_RE.search(resp.text)
+                if m and m.group(1).strip() != token:
+                    token = m.group(1).strip()
+                    with _U3C3_LOCK:
+                        _U3C3_TOKEN = (time.monotonic() + _U3C3_TOKEN_TTL, token)
+                else:
+                    token = _fetch_u3c3_token(client, force_refresh=True)
+                retry_resp = client.get(_U3C3_BASE, params={"search2": token, "search": query},
+                                        headers={"User-Agent": USER_AGENT})
+                retry_resp.raise_for_status()
+                rows = _parse_u3c3_rows(retry_resp.text)
+            return rows[:30], ""
+    except Exception as exc:
+        return [], f"indexer(U3C3): {type(exc).__name__}"
 
 
 def _search_torznab_indexers(contract, query: str, mode: str) -> tuple[list[dict[str, Any]], list[str], int]:
@@ -777,12 +707,20 @@ def _search_torznab_indexers(contract, query: str, mode: str) -> tuple[list[dict
 
     has_cjk_or_kana = bool(re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", query))
     selected_rows = [row for row in rows if _indexer_matches_mode(row, mode, has_cjk_or_kana)]
+    include_u3c3 = mode == "hentai" and any(
+        any(tok in f"{row.get('key', '')} {row.get('name', '')} {row.get('url', '')}".lower()
+            for tok in ("u3c3", "jackett"))
+        for row in rows
+    )
     items: list[dict[str, Any]] = []
     warnings: list[str] = []
-    if not selected_rows:
+    if not selected_rows and not include_u3c3:
         return items, warnings, len(rows)
-    with ThreadPoolExecutor(max_workers=len(selected_rows)) as pool:
+    worker_count = max(1, len(selected_rows) + (1 if include_u3c3 else 0))
+    with ThreadPoolExecutor(max_workers=worker_count) as pool:
         futures = [pool.submit(_query_torznab_indexer, row, query, mode, parse_torznab) for row in selected_rows]
+        if include_u3c3:
+            futures.append(pool.submit(_search_u3c3, query))
         for future in as_completed(futures):
             found, warn = future.result()
             items.extend(found)

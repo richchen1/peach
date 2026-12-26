@@ -11,6 +11,7 @@ import { queryClient } from '../query';
 
 export const PLAYLISTS_URL = '/api/playlists';
 export const PLAYLIST_URL = '/api/playlist';
+export const PLAYLIST_FILL_COVERS_URL = '/api/playlists/fill-covers';
 export const PLAYLISTS_KEY = ['playlists'] as const;
 
 /** 列表卡的署名：列表里出镜最多的那几位（服务端最多给三位）。 */
@@ -36,10 +37,15 @@ export interface PlaylistRow {
   item_count: number;
   /** 静止封面：续播点那一个，没有续播点时是第一个。空列表是 null。 */
   preview_asset_id: number | null;
+  /** 优先使用的官方封面地址（`/cover?code=...&thumb=2`）。 */
+  cover_url?: string;
+  has_cover?: boolean;
   /** 列表里的全部作品 id（按位置排），用于目录折叠成单张合集卡。 */
   member_ids?: number[];
   /** 悬停时翻过的封面，续播点那张在最前，最多五张。 */
   preview_ids: number[];
+  /** 优先官方封面、其次视频帧的悬停翻页地址。 */
+  preview_urls?: string[];
   faces: PlaylistFace[];
 }
 
@@ -69,6 +75,23 @@ export const refreshPlaylists = () => queryClient.invalidateQueries({ queryKey: 
 export const resumeAssetId = (row: PlaylistRow) => row.current_asset_id || row.preview_asset_id || null;
 
 export const posterUrl = (id: number) => `/poster?id=${id}&c=4`;
+
+export const playlistPoster = (row: PlaylistRow): string | null =>
+  row.cover_url || (row.preview_asset_id ? posterUrl(row.preview_asset_id) : null);
+
+export const playlistFlipImages = (row: PlaylistRow): string[] =>
+  row.preview_urls?.length ? row.preview_urls : (row.preview_ids || []).map(posterUrl);
+
+export interface FillPlaylistCoversResult {
+  ok: boolean;
+  filled: number;
+  playlists_updated: number[];
+  renamed?: Array<{ id: number; old_name: string; new_name: string }>;
+  missing: string[];
+}
+
+export const fillPlaylistCovers = (body?: { id?: number; mode?: string; asset_ids?: number[]; name?: string }) =>
+  apiSend<FillPlaylistCoversResult>(PLAYLIST_FILL_COVERS_URL, body ?? {}, 'POST');
 
 type Written = { ok: true; playlist: PlaylistDetail };
 

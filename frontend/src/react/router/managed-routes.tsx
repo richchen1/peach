@@ -97,6 +97,7 @@ async function withPage(chunk: RouteChunk<unknown>, data: Promise<void>): Promis
 
 const javPage = routeChunk(() => import('../jav/jav-page'));
 const animePage = routeChunk(() => import('../anime/anime-page'));
+const moviePage = routeChunk(() => import('../movie/movie-page'));
 const aiSearchPage = routeChunk(() => import('../search/library-assistant'));
 const statsPage = routeChunk(() => import('../stats/stats-page'));
 const tastePage = routeChunk(() => import('../taste/taste-page'));
@@ -178,6 +179,14 @@ export const MANAGED_ROUTES: ManagedRouteTable = {
     page: (_open, actions) => {
       const { AnimePage } = animePage.get();
       return <AnimePage navigate={actions.navigate} />;
+    },
+  },
+  '/movie': {
+    element: <ManagedMatch path="/movie" />,
+    prefetch: async () => { await moviePage.preload(); },
+    page: (_open, actions) => {
+      const { MoviePage } = moviePage.get();
+      return <MoviePage navigate={actions.navigate} />;
     },
   },
   '/stats': {
