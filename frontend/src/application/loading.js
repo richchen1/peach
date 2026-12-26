@@ -102,6 +102,8 @@ export function renderInitialSurfaceLoading(){
   if(path==='/jav'||(path==='/'&&params.get('jav')==='1'))$('#javLibraryHeader').hidden=false;
   const animeHeader=$('#animeLibraryHeader');
   if(animeHeader&&(path==='/anime'||(path==='/'&&(params.get('anime')==='1'||params.get('anime')==='hentai'))))animeHeader.hidden=false;
+  const movieHeader=$('#movieLibraryHeader');
+  if(movieHeader&&(path==='/movie'||(path==='/'&&params.get('movie')==='1')))movieHeader.hidden=false;
   if(path==='/jav'&&javTab(params.get('tab'))==='library'){
     renderCatalogLoading(t('shell:skeleton.loadingCollection'));return;
   }

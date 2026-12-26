@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { peachHistory } from '@peach/history';
 
@@ -9,6 +9,7 @@ import { apiGet, apiSend } from '../../api';
 import { t } from '../../i18n';
 import { cardClass } from '../components/card';
 import { Icon } from '../settings-panel/icon';
+import { PLAYLISTS_KEY } from '../playlists/playlists';
 import { AnimeDiscover, AnimeOnlineCatalog, AnimeReleases, AnimeWants, type AnimeMode } from './anime-sections';
 
 export interface AnimeSeriesItem {
@@ -17,7 +18,42 @@ export interface AnimeSeriesItem {
   count: number;
   cover_asset_id: number | null;
   has_thumb: boolean;
+  cover_url?: string;
+  has_cover?: boolean;
   latest_added_at?: string | null;
+}
+
+interface AnimeCompleteItem {
+  asset_id: number;
+  name: string;
+  mode: string;
+  provider: string;
+  subject_id: number;
+  matched_title: string;
+  original_title?: string;
+  air_date?: string;
+  cover_url?: string;
+  url?: string;
+  tier?: string;
+  will_fill_cover: boolean;
+  will_fill_fields: string[];
+}
+
+interface AnimeCompleteStatus {
+  status: 'idle' | 'running' | 'complete' | 'failed';
+  phase: 'idle' | 'matching' | 'downloading_covers' | 'writing_metadata' | 'complete' | 'failed';
+  apply: boolean;
+  covers_only?: boolean;
+  mode?: string;
+  checked: number;
+  total: number;
+  matched: number;
+  applied_covers: number;
+  applied_metadata: number;
+  current_name?: string;
+  current_title?: string;
+  items: AnimeCompleteItem[];
+  error?: string;
 }
 
 export interface AnimeSeriesResponse {
@@ -25,6 +61,31 @@ export interface AnimeSeriesResponse {
   has_library?: boolean;
   keywords?: string[];
   items: AnimeSeriesItem[];
+}
+
+export type AutoClassifyAction = 'tag' | 'retitle' | 'isolate_junk';
+
+export interface AutoClassifyItem {
+  asset_id: number;
+  name: string;
+  tier: string;
+  mode: string;
+  tag: string;
+  matched_title: string;
+  action?: AutoClassifyAction;
+  proposed_series?: string;
+  proposed_title?: string;
+  reason?: string;
+}
+
+export interface AutoClassifyResponse {
+  ok: boolean;
+  count: number;
+  applied: number;
+  tag_count?: number;
+  retitle_count?: number;
+  junk_count?: number;
+  items: AutoClassifyItem[];
 }
 
 const DEFAULT_KEYWORDS = [
@@ -77,10 +138,45 @@ export function AnimePageHeader({
   const [newKeyword, setNewKeyword] = useState('');
   const [savedNotice, setSavedNotice] = useState(false);
   const [classifyOpen, setClassifyOpen] = useState(false);
-  const [classifyItems, setClassifyItems] = useState<Array<{
-    asset_id: number; name: string; tier: string; mode: string; tag: string; matched_title: string;
-  }> | null>(null);
+  const [classifyItems, setClassifyItems] = useState<AutoClassifyItem[] | null>(null);
   const [classifyNotice, setClassifyNotice] = useState('');
+  const [completeOpen, setCompleteOpen] = useState(false);
+  const [completeNotice, setCompleteNotice] = useState('');
+  const lastStatusRef = useRef<string>('idle');
+
+  const completeStatus = useQuery({
+    queryKey: ['anime-auto-complete-status'],
+    queryFn: ({ signal }) => apiGet<AnimeCompleteStatus>('/api/anime/auto-complete', signal),
+    refetchInterval: (query) => (query.state.data?.status === 'running' ? 600 : false),
+  });
+
+  const job = completeStatus.data;
+  const completeRunning = job?.status === 'running';
+  const completeItems = job?.items ?? [];
+
+  useEffect(() => {
+    const status = job?.status ?? 'idle';
+    if (status === 'running') {
+      setCompleteOpen(true);
+      setCompleteNotice('');
+    } else if (lastStatusRef.current === 'running' && status === 'complete' && job) {
+      if (job.apply) {
+        setCompleteNotice(t('catalog:anime.autoCompleteApplied', {
+          metadata: job.applied_metadata || 0,
+          covers: job.applied_covers || 0,
+        }));
+        void queryClient.invalidateQueries({ queryKey: ['anime-series'] });
+        void queryClient.invalidateQueries({ queryKey: PLAYLISTS_KEY });
+        void queryClient.invalidateQueries({ queryKey: ['catalog-grid'] });
+        onRulesSaved?.();
+      } else {
+        setCompleteNotice('');
+      }
+    } else if (lastStatusRef.current === 'running' && status === 'failed' && job) {
+      setCompleteNotice(t('catalog:anime.autoCompleteFailed', { error: job.error || '' }));
+    }
+    lastStatusRef.current = status;
+  }, [job, onRulesSaved, queryClient]);
 
   const currentTab = animeTab(location.pathname, location.search);
   useEffect(() => {
@@ -121,7 +217,7 @@ export function AnimePageHeader({
 
   const runClassify = useMutation({
     mutationFn: (apply: boolean) =>
-      apiSend<{ ok: boolean; count: number; applied: number; items: Array<{ asset_id: number; name: string; tier: string; mode: string; tag: string; matched_title: string }> }>(
+      apiSend<AutoClassifyResponse>(
         '/api/anime/auto-classify',
         { apply, limit: 100 },
         'POST',
@@ -130,12 +226,40 @@ export function AnimePageHeader({
       setClassifyOpen(true);
       setClassifyItems(res.items || []);
       if (apply) {
-        setClassifyNotice(t('catalog:anime.autoClassifyApplied', { count: res.applied }));
+        const hasCounts =
+          typeof res.tag_count === 'number' ||
+          typeof res.retitle_count === 'number' ||
+          typeof res.junk_count === 'number';
+        setClassifyNotice(
+          hasCounts
+            ? t('catalog:anime.autoClassifyAppliedSummary', {
+                count: res.applied,
+                tagCount: res.tag_count ?? 0,
+                retitleCount: res.retitle_count ?? 0,
+                junkCount: res.junk_count ?? 0,
+              })
+            : t('catalog:anime.autoClassifyApplied', { count: res.applied }),
+        );
         void queryClient.invalidateQueries({ queryKey: ['anime-series'] });
         onRulesSaved?.();
       } else {
         setClassifyNotice('');
       }
+    },
+  });
+
+  const runAutoComplete = useMutation({
+    mutationFn: (vars: { apply: boolean; covers_only?: boolean }) =>
+      apiSend<AnimeCompleteStatus>(
+        '/api/anime/auto-complete',
+        { async: true, apply: vars.apply, covers_only: Boolean(vars.covers_only), mode: animeMode(location.search), limit: 80 },
+        'POST',
+      ),
+    onSuccess: (res) => {
+      setCompleteOpen(true);
+      setCompleteNotice('');
+      queryClient.setQueryData(['anime-auto-complete-status'], res);
+      void queryClient.invalidateQueries({ queryKey: ['anime-auto-complete-status'] });
     },
   });
 
@@ -219,6 +343,16 @@ export function AnimePageHeader({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
+            variant="primary"
+            size="small"
+            disabled={runAutoComplete.isPending || completeRunning}
+            onClick={() => runAutoComplete.mutate({ apply: false })}
+          >
+            {runAutoComplete.isPending || completeRunning
+              ? t('catalog:anime.autoCompleteScanning')
+              : t('catalog:anime.autoComplete')}
+          </Button>
+          <Button
             variant="secondary"
             size="small"
             disabled={runClassify.isPending}
@@ -236,6 +370,109 @@ export function AnimePageHeader({
           </Button>
         </div>
       </div>
+
+      {completeOpen ? (
+        <div className={cardClass({ variant: 'raised', className: 'flex flex-col gap-3 p-4' })}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-body-2-medium text-text-primary">
+              {completeRunning
+                ? (job?.phase === 'downloading_covers'
+                    ? t('catalog:anime.autoCompletePhaseCovers')
+                    : job?.phase === 'writing_metadata'
+                    ? t('catalog:anime.autoCompletePhaseMetadata')
+                    : t('catalog:anime.autoCompletePhaseMatching'))
+                : completeNotice
+                ? completeNotice
+                : completeItems.length === 0
+                ? t('catalog:anime.autoCompleteEmpty')
+                : t('catalog:anime.autoCompletePreviewTitle', { count: completeItems.length })}
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {!completeRunning && !completeNotice && completeItems.length > 0 ? (
+                <>
+                  <Button
+                    size="small"
+                    variant="secondary"
+                    disabled={runAutoComplete.isPending}
+                    onClick={() => runAutoComplete.mutate({ apply: true, covers_only: true })}
+                  >
+                    {t('catalog:anime.autoCompleteApplyCoversOnly')}
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="primary"
+                    disabled={runAutoComplete.isPending}
+                    onClick={() => runAutoComplete.mutate({ apply: true })}
+                  >
+                    {t('catalog:anime.autoCompleteApply', { count: completeItems.length })}
+                  </Button>
+                </>
+              ) : null}
+              <Button size="small" variant="secondary" onClick={() => setCompleteOpen(false)}>
+                {t('catalog:anime.closeModal')}
+              </Button>
+            </div>
+          </div>
+          {completeRunning && job ? (
+            <div className="flex flex-col gap-1.5">
+              <progress
+                className="h-2 w-full overflow-hidden rounded-full accent-accent-500"
+                max={job.total > 0 ? job.total : 100}
+                value={job.total > 0 ? job.checked : 15}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-caption-1-regular text-text-secondary">
+                <span>
+                  {t('catalog:anime.autoCompleteProgressCounts', {
+                    checked: job.checked,
+                    total: job.total,
+                    matched: job.matched,
+                    covers: job.applied_covers,
+                    metadata: job.applied_metadata,
+                  })}
+                </span>
+                {job.current_name ? (
+                  <span className="max-w-md truncate text-text-tertiary">{job.current_name}</span>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+          {!completeNotice && completeItems.length > 0 ? (
+            <div className="flex max-h-60 flex-col gap-2 overflow-y-auto text-caption-1-regular text-text-secondary">
+              {completeItems.slice(0, 30).map(item => (
+                <div key={item.asset_id} className="flex items-center gap-2.5">
+                  {item.cover_url ? (
+                    <img
+                      src={item.cover_url}
+                      alt=""
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="h-10 w-7 shrink-0 rounded object-cover"
+                    />
+                  ) : null}
+                  <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-medium text-text-primary">
+                    {item.provider === 'anilist' ? 'AniList' : 'Bangumi'}
+                  </span>
+                  <span className="max-w-xs truncate text-text-primary">{item.name}</span>
+                  <span className="text-text-tertiary">→ {item.matched_title}</span>
+                  {item.air_date ? <span className="text-text-tertiary">({item.air_date})</span> : null}
+                  <span className="ml-auto flex items-center gap-1">
+                    {item.will_fill_cover ? (
+                      <span className="rounded bg-accent-500/15 px-1.5 py-0.5 text-caption-2-medium text-text-primary">
+                        {t('catalog:anime.autoCompleteCoverBadge')}
+                      </span>
+                    ) : null}
+                    {item.will_fill_fields.length > 0 ? (
+                      <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-regular text-text-secondary">
+                        {t('catalog:anime.autoCompleteMetaBadge')}
+                      </span>
+                    ) : null}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {classifyOpen ? (
         <div className={cardClass({ variant: 'raised', className: 'flex flex-col gap-3 p-4' })}>
@@ -265,18 +502,43 @@ export function AnimePageHeader({
           </div>
           {!classifyNotice && (classifyItems?.length ?? 0) > 0 ? (
             <div className="flex max-h-48 flex-col gap-1 overflow-y-auto text-caption-1-regular text-text-secondary">
-              {classifyItems!.slice(0, 30).map(item => (
-                <div key={`${item.asset_id}-${item.tag}`} className="flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-medium text-text-primary">
-                    {item.tag}
-                  </span>
-                  <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-regular text-text-secondary">
-                    {item.tier === 'origin' ? t('catalog:anime.autoClassifyTierOrigin') : t('catalog:anime.autoClassifyTierOnline')}
-                  </span>
-                  <span className="truncate max-w-md text-text-primary">{item.name}</span>
-                  {item.matched_title ? <span className="text-text-tertiary">→ {item.matched_title}</span> : null}
-                </div>
-              ))}
+              {classifyItems!.slice(0, 30).map((item) => {
+                const actionLabel =
+                  item.action === 'retitle'
+                    ? t('catalog:anime.autoClassifyActionRetitle')
+                    : item.action === 'isolate_junk'
+                    ? t('catalog:anime.autoClassifyActionJunk')
+                    : t('catalog:anime.autoClassifyActionTag');
+                return (
+                  <div key={`${item.asset_id}-${item.action ?? 'tag'}-${item.tag}`} className="flex flex-wrap items-center gap-2">
+                    <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-medium text-text-primary">
+                      {actionLabel}
+                    </span>
+                    {item.tag ? (
+                      <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-medium text-text-primary">
+                        {item.tag}
+                      </span>
+                    ) : null}
+                    {item.tier ? (
+                      <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-regular text-text-secondary">
+                        {item.tier === 'origin' ? t('catalog:anime.autoClassifyTierOrigin') : t('catalog:anime.autoClassifyTierOnline')}
+                      </span>
+                    ) : null}
+                    <span className="truncate max-w-md text-text-primary">{item.name}</span>
+                    {item.proposed_series ? (
+                      <span className="text-text-secondary">
+                        {t('catalog:anime.autoClassifyProposedSeries', { series: item.proposed_series })}
+                      </span>
+                    ) : null}
+                    {item.proposed_title ? (
+                      <span className="text-text-tertiary">→ {item.proposed_title}</span>
+                    ) : item.matched_title ? (
+                      <span className="text-text-tertiary">→ {item.matched_title}</span>
+                    ) : null}
+                    {item.reason ? <span className="text-text-tertiary">({item.reason})</span> : null}
+                  </div>
+                );
+              })}
             </div>
           ) : null}
         </div>
@@ -353,8 +615,9 @@ export function AnimePage({ navigate }: { navigate(path: string): void }) {
   }, [navigate, tab]);
 
   const seriesQuery = useQuery({
-    queryKey: ['anime-series'],
-    queryFn: ({ signal }) => apiGet<AnimeSeriesResponse>('/api/anime/series', signal),
+    queryKey: ['anime-series', mode],
+    queryFn: ({ signal }) =>
+      apiGet<AnimeSeriesResponse>(`/api/anime/series?mode=${encodeURIComponent(mode)}`, signal),
     enabled: tab === 'series',
   });
 
@@ -438,7 +701,14 @@ export function AnimePage({ navigate }: { navigate(path: string): void }) {
               })}
             >
               <div className="relative aspect-card-cover w-full overflow-hidden bg-background-secondary-default">
-                {series.cover_asset_id && series.has_thumb ? (
+                {series.cover_url ? (
+                  <img
+                    src={series.cover_url}
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-cover transition group-hover:scale-105"
+                  />
+                ) : series.cover_asset_id && series.has_thumb ? (
                   <img
                     src={`/thumb?id=${series.cover_asset_id}`}
                     alt=""

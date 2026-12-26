@@ -13,7 +13,7 @@ import { fetchBars, fetchTopsPage } from './../catalog-bars';
 import { confirmModal, dissolveValue, fitSkeleton, wireHorizontalScroller } from '../ui-kit';
 import { navigationState, paintSidebar, syncNavigation } from './navigation.js';
 import { disposeStage, mediaState, openEditions, openItem, openMix, openParts, openPlaylist, openTok } from './media.js';
-import { animeActive, cardLayout, homeLayoutActive, javActive, layoutState, setHomeLayout, setJavLayout, showHomeSurfaces } from './layout.js';
+import { animeActive, cardLayout, homeLayoutActive, javActive, layoutState, movieActive, setHomeLayout, setJavLayout, showHomeSurfaces } from './layout.js';
 import { selectCardRectangle, selectionState, setSelectMode, toggleSelection } from './selection.js';
 import { javDisplayName, javTitleHtml } from '../core/jav-title';
 import { tagLabel } from '../core/tags';
@@ -141,6 +141,7 @@ export async function getBarsData(context){
   const facetParams=new URLSearchParams();
   if(javActive())facetParams.set('jav','1');
   if(animeActive())facetParams.set('anime','1');
+  if(movieActive())facetParams.set('movie','1');
   if(context.type==='entity'){
     facetParams.set('scope_kind',context.kind);facetParams.set('scope_name',context.name)
   }else if(context.type==='item')facetParams.set('id',String(context.id));
@@ -233,7 +234,8 @@ export function paintCatalogFilter(patch){
   const offscreen=host.style.display==='none'||document.body.matches('.entity-open,.index-open');
   /* 两排头像可在设置里关掉（「首页显示女优与厂牌头像」）；动漫/里番馆藏默认隐藏女优/厂牌头像并切换为动漫版浮层。 */
   const qAnime=new URLSearchParams(location.search).get('anime');
-  const animeMode=state.anime==='1'||state.anime==='hentai'||qAnime==='1'||qAnime==='hentai';
+  const qMovie=new URLSearchParams(location.search).get('movie');
+  const animeMode=state.anime==='1'||state.anime==='hentai'||qAnime==='1'||qAnime==='hentai'||state.movie==='1'||qMovie==='1';
   const hideTiers=preferencesState.appSettings.homeTiers===false||animeMode;
   patch={...patch,offscreen,hideTiers,animeMode,
     tableContext:location.pathname!=='/wall'?{filters:{...state},revision:catalogState.controller.revision}:undefined};
@@ -560,7 +562,7 @@ export function catalogGridProps(){
       homeDefault:home&&path!=='/wall'&&!state.q&&!state.q_any&&!state.orient&&state.browse!=='folders'&&state.exclude_vertical!=='0',
       javOnly:state.jav==='1',
       /* JAV 模式不插竖屏带：主列表的 exclude_vertical 管不到它，它是独立请求、独立插入的。 */
-      stripAllowed:home&&path!=='/wall'&&!javActive()&&!animeActive()&&state.orient!==PORTRAIT&&!trash&&state.browse!=='folders'&&state.exclude_vertical!=='0',
+      stripAllowed:home&&path!=='/wall'&&!javActive()&&!animeActive()&&!movieActive()&&state.orient!==PORTRAIT&&!trash&&state.browse!=='folders'&&state.exclude_vertical!=='0',
       shortsLimit:preferencesState.appSettings.homeShortsLimit,
     }),
     mix:home&&path!=='/wall'&&!trash&&state.browse!=='folders',
@@ -648,7 +650,7 @@ export function installCatalog7() {
 
 /** 当前页交给播放墙与沉浸的筛选：目录页是目录筛选，资料页是这一实体（标签另按交集处理）。 */
 export function pagePlaybackFilters(){
-  const context=currentBarsContext(),filters={...entityState.activeFilterState(),jav:javActive()?'1':'',anime:animeActive()?'1':''};
+  const context=currentBarsContext(),filters={...entityState.activeFilterState(),jav:javActive()?'1':'',anime:animeActive()?'1':'',movie:movieActive()?'1':''};
   if(context.type==='entity'&&context.kind!=='tag')filters[context.kind]=context.name;
   return filters;
 }
@@ -702,6 +704,7 @@ catalogState.topsQueryParams = (context,page=0)=>{
   if(page)params.set('page',String(page));
   if(javActive())params.set('jav','1');
   if(animeActive())params.set('anime','1');
+  if(movieActive())params.set('movie','1');
   if(context.type==='home'&&state.state)params.set('state',state.state);
   if(context.type==='home'&&state.folder){params.set('folder',state.folder);if(state.folder_recursive)params.set('folder_recursive',state.folder_recursive)}
   return params;

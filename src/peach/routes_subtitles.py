@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import subtitle_memory, subtitle_search, subtitles
+from . import subtitle_memory, subtitle_search, web_subtitle_translate, subtitles
 from .routes_auth import require_auth
 from .user_messages import error_fields, message_fields
 
@@ -170,3 +170,35 @@ def online_subtitle(subtitle_id: str, index: int, language: str = "zh"):
         return _track(subtitle_search.load(subtitle_id, index, language))
     except (subtitle_search.SubtitleSearchError, subtitles.SubtitleUndecodable) as error:
         return _error(error)
+
+
+@router.get("/api/subtitles/translate")
+def subtitle_translate_status(request: Request, asset_id: int):
+    return web_subtitle_translate.get_status(request.app.state, int(asset_id))
+
+
+@router.post("/api/subtitles/translate")
+async def start_subtitle_translate(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    if not isinstance(body, dict) or not body.get("asset_id"):
+        return JSONResponse({"error": "asset_id required"}, status_code=400)
+    try:
+        asset_id = int(body["asset_id"])
+    except (TypeError, ValueError):
+        return JSONResponse({"error": "invalid asset_id"}, status_code=400)
+    target_language = str(body.get("target_language") or "zh-Hans").strip()
+    provider = str(body.get("provider") or "").strip() or None
+    force = bool(body.get("force"))
+    query_hint = str(body.get("query") or "").strip()
+    return await run_in_threadpool(
+        web_subtitle_translate.start_translation,
+        request.app.state,
+        asset_id,
+        target_language=target_language,
+        provider=provider,
+        force=force,
+        query_hint=query_hint,
+    )
