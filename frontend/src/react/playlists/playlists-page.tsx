@@ -246,7 +246,7 @@ export function PlaylistsPage({ openPlaylist, openEntity, canFlip, toast, revisi
                   aria-label={t('catalog:playlistsPage.selectTargetPlaylist')}
                   value={targetPlaylistId ?? ''}
                   onChange={(event) => setSelectedPlaylistId(event.target.value)}
-                  className="h-8 max-w-56 rounded-2lg border border-border-default bg-background-primary-default px-2 text-caption-1-regular text-text-primary outline-none focus:border-border-focus-ring"
+                  className="h-8 max-w-56 rounded-2lg border border-border-button-default bg-background-primary-default px-2 text-caption-1-regular text-text-primary outline-none focus:border-border-focus-ring"
                 >
                   {items.map((row) => (
                     <option key={row.id} value={row.id}>

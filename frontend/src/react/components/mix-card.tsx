@@ -136,8 +136,8 @@ export function MixCard({
       {contextMenu.menu}
       <div data-mix-stack="" className="relative isolate rounded-surface">
         <div data-mix-cover="" data-media-pic={cover ? '' : undefined}
-          style={ratio !== undefined ? { '--card-ratio': String(ratio), aspectRatio: String(ratio) } as CSSProperties : undefined}
-          className={cx('relative z-1 flex items-center justify-center overflow-hidden', ratio === undefined && 'aspect-video')}>
+          style={ratio !== undefined ? { '--card-ratio': String(ratio) } as CSSProperties : undefined}
+          className={cx('relative z-1 flex items-center justify-center overflow-hidden', ratio === undefined ? 'aspect-video' : 'aspect-(--card-ratio)')}>
           {artwork?.html
             ? <ArtSlot artwork={artwork} identity={artworkIdentity} relayout={relayoutArt} />
             : poster

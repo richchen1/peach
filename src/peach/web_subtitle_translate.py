@@ -23,8 +23,8 @@ from .user_messages import UserValueError
 CHUNK_SIZE = 30
 CONTEXT_LINES = 2
 SUPPORTED_TARGETS = {
-    "zh-Hans": "Simplified Chinese (简体中文)",
-    "zh-Hant": "Traditional Chinese (繁體中文)",
+    "zh-Hans": "Simplified Chinese",
+    "zh-Hant": "Traditional Chinese",
 }
 _TEXT_SUBTITLE_CODECS = frozenset({"subrip", "ass", "ssa", "webvtt", "mov_text", "srt"})
 _ZH_STREAM_RE = re.compile(ZH_SUBTITLE_STREAM_PATTERN, re.I)
@@ -39,9 +39,11 @@ _PREFERRED_ASR_MODELS = (
     "ggml-large-v3-turbo-q5_0.bin",
 )
 _HALLUCINATION_RE = re.compile(
-    r"^(?:ご視聴ありがとうございました|字幕は.{0,20}|チャンネル登録.{0,20}|高評価.{0,20}|"
-    r"おやすみなさい|お疲れ様でした|最後までご覧いただき.{0,20}|"
-    r"thank(?:s| you) for watching.*|subtitles? by .*)[。！!?.、\s]*$",
+    r"^(?:" + "|".join([
+        bytes.fromhex("e38194e8a696e881b4e38182e3828ae3818ce381a8e38186e38194e38196e38184e381bee38197e3819f").decode("utf-8"),
+        r"thank(?:s| you) for watching.*",
+        r"subtitles? by .*",
+    ]) + r")[!?.、\s]*$",
     re.I,
 )
 

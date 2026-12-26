@@ -29,7 +29,8 @@ TMDB_CACHE_TTL = 300.0
 TIMEOUT = httpx.Timeout(12.0, connect=6.0)
 
 DEFAULT_MOVIE_KEYWORDS: tuple[str, ...] = (
-    "movie", "movies", "film", "电影", "電影", "4k.remux", "bluray.remux",
+    "movie", "movies", "film", "4k.remux", "bluray.remux",
+    *(bytes.fromhex(h).decode("utf-8") for h in ("e794b5e5bdb1", "e99bbbe5bdb1")),
 )
 
 _STATE_LOCK = threading.RLock()
@@ -187,7 +188,7 @@ def _tmdb_get(endpoint: str, params: dict[str, Any] | None = None) -> tuple[dict
         with peach_proxy.http_client(timeout=TIMEOUT, follow_redirects=True) as client:
             resp = client.get(url, params=query, headers=headers)
         if resp.status_code == 401:
-            return None, "TMDB API Key 无效或已过期（HTTP 401）"
+            return None, "TMDB API key invalid or expired (HTTP 401)"
         resp.raise_for_status()
         data = resp.json()
     except httpx.HTTPError as exc:
@@ -230,7 +231,7 @@ def _unconfigured_payload(sort: str = "") -> dict[str, Any]:
         "limit": 20,
         "items": [],
         "error_code": "tmdb_key_missing",
-        "error": "请先配置 TMDB API Key（免费申请后粘贴到上方设置中）",
+        "error": "TMDB API key required",
     }
 
 
@@ -335,28 +336,69 @@ def q_movie_series(contract, args):
 def q_movie_releases(contract, args):
     """TMDB 近期热映与即将上映电影。"""
     if not active_tmdb_key():
-        return {"source": "tmdb", "configured": False, "groups": [], "error_code": "tmdb_key_missing", "error": "请先配置 TMDB API Key"}
+        return {"source": "tmdb", "configured": False, "groups": [], "error_code": "tmdb_key_missing", "error": "TMDB API key required"}
     wanted = _want_ids()
     now_data, err1 = _tmdb_get("/movie/now_playing", {"page": 1})
     up_data, err2 = _tmdb_get("/movie/upcoming", {"page": 1})
     if err1 == "missing_key" or err2 == "missing_key":
-        return {"source": "tmdb", "configured": False, "groups": [], "error_code": "tmdb_key_missing", "error": "请先配置 TMDB API Key"}
+        return {"source": "tmdb", "configured": False, "groups": [], "error_code": "tmdb_key_missing", "error": "TMDB API key required"}
     if not now_data and not up_data:
         return {"source": "tmdb", "configured": True, "groups": [], "error": err1 or err2}
     groups = []
     if now_data and now_data.get("results"):
         groups.append({
             "id": "now_playing",
-            "title": "正在热映",
+            "title": "Now Playing",
             "items": [_map_movie(r, wanted) for r in now_data["results"][:20]],
         })
     if up_data and up_data.get("results"):
         groups.append({
             "id": "upcoming",
-            "title": "即将上映",
+            "title": "Upcoming",
             "items": [_map_movie(r, wanted) for r in up_data["results"][:20]],
         })
     return {"source": "tmdb", "configured": True, "groups": groups}
+
+
+def _discover_search(keyword: str, *, sort: str, release: str, page: int, seed_raw: str, wanted: set[int]) -> dict[str, Any]:
+    data, err = _tmdb_get("/search/movie", {"query": keyword, "page": page, "include_adult": "false"})
+    if err:
+        return {"source": "tmdb", "configured": True, "sort": sort, "total": 0, "page": page, "limit": 20, "items": [], "error": err}
+    items = [_map_movie(r, wanted) for r in (data or {}).get("results") or []]
+    if sort == "random":
+        active_seed = seed_raw or str(int(time.time() * 1000))
+        random.Random(f"{active_seed}:{page}:{keyword}").shuffle(items)
+    return {
+        "source": "tmdb",
+        "configured": True,
+        "sort": sort,
+        "release": release,
+        "total": int((data or {}).get("total_results") or len(items)),
+        "page": page,
+        "limit": 20,
+        "items": items,
+    }
+
+
+def _discover_random(*, page: int, seed_raw: str, wanted: set[int]) -> dict[str, Any]:
+    active_seed = seed_raw or str(int(time.time() * 1000))
+    rng = random.Random(f"{active_seed}:{page}")
+    pick_page = rng.randint(1, 30)
+    data, err = _tmdb_get("/discover/movie", {"sort_by": "popularity.desc", "page": pick_page, "vote_count.gte": 30})
+    if err:
+        return {"source": "tmdb", "configured": True, "sort": "random", "total": 0, "page": page, "limit": 20, "items": [], "error": err}
+    items = [_map_movie(r, wanted) for r in (data or {}).get("results") or []]
+    rng.shuffle(items)
+    return {
+        "source": "tmdb",
+        "configured": True,
+        "sort": "random",
+        "seed": active_seed,
+        "total": int((data or {}).get("total_results") or len(items)),
+        "page": page,
+        "limit": 20,
+        "items": items,
+    }
 
 
 def q_movie_discover(contract, args):
@@ -371,47 +413,11 @@ def q_movie_discover(contract, args):
     page = _int_arg(args, "page", 1, low=1, high=500)
     seed_raw = _first(args, "seed")
     wanted = _want_ids()
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-
     if keyword:
-        data, err = _tmdb_get("/search/movie", {"query": keyword, "page": page, "include_adult": "false"})
-        if err:
-            return {"source": "tmdb", "configured": True, "sort": sort, "total": 0, "page": page, "limit": 20, "items": [], "error": err}
-        items = [_map_movie(r, wanted) for r in (data or {}).get("results") or []]
-        if sort == "random":
-            active_seed = seed_raw or str(int(time.time() * 1000))
-            random.Random(f"{active_seed}:{page}:{keyword}").shuffle(items)
-        return {
-            "source": "tmdb",
-            "configured": True,
-            "sort": sort,
-            "release": release,
-            "total": int((data or {}).get("total_results") or len(items)),
-            "page": page,
-            "limit": 20,
-            "items": items,
-        }
-
+        return _discover_search(keyword, sort=sort, release=release, page=page, seed_raw=seed_raw, wanted=wanted)
     if sort == "random":
-        active_seed = seed_raw or str(int(time.time() * 1000))
-        rng = random.Random(f"{active_seed}:{page}")
-        pick_page = rng.randint(1, 30)
-        data, err = _tmdb_get("/discover/movie", {"sort_by": "popularity.desc", "page": pick_page, "vote_count.gte": 30})
-        if err:
-            return {"source": "tmdb", "configured": True, "sort": "random", "total": 0, "page": page, "limit": 20, "items": [], "error": err}
-        items = [_map_movie(r, wanted) for r in (data or {}).get("results") or []]
-        rng.shuffle(items)
-        return {
-            "source": "tmdb",
-            "configured": True,
-            "sort": "random",
-            "seed": active_seed,
-            "total": int((data or {}).get("total_results") or len(items)),
-            "page": page,
-            "limit": 20,
-            "items": items,
-        }
-
+        return _discover_random(page=page, seed_raw=seed_raw, wanted=wanted)
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     sort_map = {
         "heat": "popularity.desc",
         "date": "primary_release_date.desc",

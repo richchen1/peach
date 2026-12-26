@@ -6,13 +6,12 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
 from unittest import mock
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from peach import routes_subtitles, subtitle_translate as mod
+from peach import routes_subtitles, web_subtitle_translate as mod
 from peach.ai_inference import InferenceError, InferenceResult
 
 

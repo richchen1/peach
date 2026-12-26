@@ -415,16 +415,11 @@ export function AnimePageHeader({
           </div>
           {completeRunning && job ? (
             <div className="flex flex-col gap-1.5">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-background-secondary-default">
-                <div
-                  className="h-full rounded-full bg-accent-500 transition-all duration-300"
-                  style={{
-                    width: job.total > 0
-                      ? `${Math.min(100, Math.round((job.checked / job.total) * 100))}%`
-                      : '15%',
-                  }}
-                />
-              </div>
+              <progress
+                className="h-2 w-full overflow-hidden rounded-full accent-accent-500"
+                max={job.total > 0 ? job.total : 100}
+                value={job.total > 0 ? job.checked : 15}
+              />
               <div className="flex flex-wrap items-center justify-between gap-2 text-caption-1-regular text-text-secondary">
                 <span>
                   {t('catalog:anime.autoCompleteProgressCounts', {

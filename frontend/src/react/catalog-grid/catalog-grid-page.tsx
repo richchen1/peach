@@ -17,6 +17,7 @@ import { isOverlayPath, peachHistory } from '@peach/history';
 import { requestErrorMessage } from '@peach/legacy/core';
 import { activityStatusHtml, LOAD_MORE_STATUS } from '@peach/legacy/ui';
 
+import { Button } from '@/components/base/buttons/button';
 import { apiGet, apiSend } from '../../api';
 import { PLAYBACK_PROGRESS_EVENT, type PlaybackProgress } from '../../player/telemetry';
 import { ActionMenu, ActionMenuItem } from '../components/action-menu';
@@ -504,10 +505,9 @@ function AnimeCardMenu({ name, items }: {
 }) {
   return (
     <ActionMenu label={t('catalog:playlistsPage.menuLabel', { name })} className="w-37.5 gap-0.5" trigger={
-      <button type="button" title={t('catalog:playlistsPage.moreActions')} aria-label={t('catalog:playlistsPage.menuLabel', { name })}
-        className="flex size-7.5 flex-none cursor-pointer items-center justify-center rounded-2lg text-foreground-icon-secondary outline-none transition-colors hover:bg-background-primary-hover hover:text-foreground-icon-primary aria-expanded:bg-background-primary-hover aria-expanded:text-foreground-icon-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+      <Button type="button" variant="ghost" size="xs" title={t('catalog:playlistsPage.moreActions')} aria-label={t('catalog:playlistsPage.menuLabel', { name })}>
         <ANIME_ELLIPSIS aria-hidden className="size-4.5" />
-      </button>}>
+      </Button>}>
       {items.map(entry => (
         <ActionMenuItem key={entry.id} id={entry.id} icon={entry.icon} isDisabled={entry.disabled} onAction={entry.onAction}>
           {entry.label}

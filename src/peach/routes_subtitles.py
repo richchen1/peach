@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import subtitle_memory, subtitle_search, subtitle_translate, subtitles
+from . import subtitle_memory, subtitle_search, web_subtitle_translate, subtitles
 from .routes_auth import require_auth
 from .user_messages import error_fields, message_fields
 
@@ -174,7 +174,7 @@ def online_subtitle(subtitle_id: str, index: int, language: str = "zh"):
 
 @router.get("/api/subtitles/translate")
 def subtitle_translate_status(request: Request, asset_id: int):
-    return subtitle_translate.get_status(request.app.state, int(asset_id))
+    return web_subtitle_translate.get_status(request.app.state, int(asset_id))
 
 
 @router.post("/api/subtitles/translate")
@@ -194,7 +194,7 @@ async def start_subtitle_translate(request: Request):
     force = bool(body.get("force"))
     query_hint = str(body.get("query") or "").strip()
     return await run_in_threadpool(
-        subtitle_translate.start_translation,
+        web_subtitle_translate.start_translation,
         request.app.state,
         asset_id,
         target_language=target_language,

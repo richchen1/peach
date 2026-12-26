@@ -233,7 +233,7 @@ export function MoviePageHeader({
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 border-t border-border-default pt-3">
+          <div className="flex flex-col gap-2 border-t border-border-button-default pt-3">
             <span className="text-body-2-medium text-text-primary">{t('catalog:movie.rulesToggle')}</span>
             <div className="flex flex-wrap items-center gap-2">
               {activeKeywords.length === 0 ? (

@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "7e4dee9a-293b-4f25-a455-01f96fa13193", e._sentryDebugIdIdentifier = "sentry-dbid-7e4dee9a-293b-4f25-a455-01f96fa13193");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "a02810aa-6516-40ea-918d-e0d1c591eb53", e._sentryDebugIdIdentifier = "sentry-dbid-a02810aa-6516-40ea-918d-e0d1c591eb53");
 	} catch {}
 })();
 import { ActionMenu as e, ActionMenuItem as t, Button as n, EmptyFocusButton as r, EmptyState as i, IndexSearch as a, Input as o, MixCard as s, ModalFrame as c, ModalHeader as l, ObjectOrderDialog as u, PLAYLISTS_KEY as d, RetryNote as f, __toESM as p, busyProps as m, confirmModal as h, createPlaylist as g, deletePlaylist as _, errorMessage as v, fetchPlaylist as y, fetchPlaylists as b, fillPlaylistCovers as ee, keepPlaylist as x, playlistFlipImages as S, playlistPoster as C, queryClient as w, recreatePlaylist as T, refreshPlaylists as E, renamePlaylist as D, reorderPlaylist as O, require_jsx_runtime as k, require_react as A, resumeAssetId as j, spriteGlyph as M, t as N, useMutation as P, useQuery as F } from "./peach-app.js";
@@ -240,7 +240,7 @@ function J({ openPlaylist: e, openEntity: t, canFlip: o, toast: c, revision: l }
 									"aria-label": N("catalog:playlistsPage.selectTargetPlaylist"),
 									value: Q ?? "",
 									onChange: (e) => J(e.target.value),
-									className: "h-8 max-w-56 rounded-2lg border border-border-default bg-background-primary-default px-2 text-caption-1-regular text-text-primary outline-none focus:border-border-focus-ring",
+									className: "h-8 max-w-56 rounded-2lg border border-border-button-default bg-background-primary-default px-2 text-caption-1-regular text-text-primary outline-none focus:border-border-focus-ring",
 									children: k.map((e) => /* @__PURE__ */ (0, L.jsx)("option", {
 										value: e.id,
 										children: e.name.trim() || N("catalog:playlistsPage.untitled")
@@ -387,4 +387,4 @@ function Y({ row: e, close: t, toast: n }) {
 }
 export { J as PlaylistsPage };
 
-//# debugId=7e4dee9a-293b-4f25-a455-01f96fa13193
+//# debugId=a02810aa-6516-40ea-918d-e0d1c591eb53
