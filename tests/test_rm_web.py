@@ -2118,6 +2118,8 @@ class WebDataTests(unittest.TestCase):
             "/api/anime/series", "/api/anime/calendar", "/api/anime/discover",
             "/api/anime/online", "/api/anime/wants", "/api/anime/resources",
             "/api/anime/auto-complete",
+            "/api/movie/discover", "/api/movie/online", "/api/movie/wants",
+            "/api/movie/series", "/api/movie/releases", "/api/movie/config",
             "/api/result-updates",
             "/api/taste/signals",
         })
