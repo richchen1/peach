@@ -10,7 +10,8 @@ import unicodedata
 from functools import cache, lru_cache
 from pathlib import PureWindowsPath
 
-from . import interface_text
+from . import interface_text, media_libraries, settings_file
+from .anime_rules import classify_anime_folder_videos
 from .catalog_rules import (
     FC2_BONUS_PREFIX, _jav_code_pattern, fc2_collection_label, is_jav_code, promo_free_key,
     release_code_from_filename, without_store_prefix,
@@ -640,7 +641,8 @@ def _attachment_evidence(row, suffix: str, name: str, download_attachments: dict
 
 
 def _video_evidence(row, stem: str, longer: dict, promo_dir: bool,
-                    directory_points: int, attachment_reason: str = "") -> tuple[int, int, list[str]]:
+                    directory_points: int, attachment_reason: str = "",
+                    anime_extra_reason: str = "") -> tuple[int, int, list[str]]:
     """视频自己的证据：同番号完整版、时长、体积与推广目录。
 
     返回（分数，其中只够复核的分数，理由）。时长没探测到的视频可能就是正片：
@@ -672,17 +674,65 @@ def _video_evidence(row, stem: str, longer: dict, promo_dir: bool,
         why.append(_Reason("numberedSourceVideo"))
     if attachment_reason:
         score += JUNK_REVIEW_SCORE; review_only += JUNK_REVIEW_SCORE; why.append(attachment_reason)
+    if anime_extra_reason:
+        if probed:
+            score += AUTO_TRASH_SCORE
+        else:
+            score += JUNK_REVIEW_SCORE
+            review_only += JUNK_REVIEW_SCORE
+        why.append(anime_extra_reason)
     return score, review_only, why
 
 
-def _judgement_inputs(database, *, asset_ids, roots):
+def _anime_extra_reasons(connection, rows, *, roots=None, anime_context: bool = False) -> dict[int, str]:
+    """识别动漫目录中的花絮、PV、OP/ED 与推广短视频，同时保护短集泡面番与单正片。"""
+    candidates = [
+        row for row in rows
+        if row["medium"] == "video" and not REAL_CODE.match((row["code"] or "").strip())
+    ]
+    if not candidates:
+        return {}
+    config = settings_file.active()
+    anime_folders: set[str] = set()
+    for row in candidates:
+        path = str(row["path"] or "")
+        name = str(row["name"] or "")
+        if anime_context or media_libraries.is_anime_asset(config, path, name):
+            folder = path.rpartition("\\")[0].casefold()
+            if folder:
+                anime_folders.add(folder)
+    if not anime_folders:
+        return {}
+    loc_marks = ",".join("?" for _ in SCANNABLE_LOCATIONS)
+    scope, parameters = _scope_clause(roots=roots)
+    grouped: dict[str, list[dict]] = {}
+    for row in connection.execute(
+        f"SELECT id, name, path, duration, size FROM asset WHERE medium='video' "
+        f"AND disposal IS NULL AND location IN ({loc_marks})" + scope,
+        (*SCANNABLE_LOCATIONS, *parameters),
+    ).fetchall():
+        folder = str(row["path"] or "").rpartition("\\")[0].casefold()
+        if folder in anime_folders:
+            grouped.setdefault(folder, []).append(dict(row))
+    reasons: dict[int, str] = {}
+    for folder in anime_folders:
+        videos = grouped.get(folder) or []
+        if not videos:
+            continue
+        _main_ids, extra_ids = classify_anime_folder_videos(videos)
+        for eid in extra_ids:
+            reasons[eid] = "anime_extra_video"
+    return reasons
+
+
+def _judgement_inputs(database, *, asset_ids, roots, anime_context: bool = False):
     """读取同一账本快照中的候选、用户决定、作品版本与目录上下文。"""
     from . import junk_visual
     visual = junk_visual.read(database)
     with database.read_connection() as c:
         rows = _junk_rows(c, asset_ids=asset_ids, roots=roots, visual_ids=visual)
         if not rows:
-            return [], {}, frozenset(), {}, {}, {}, {}, {}, visual
+            return [], {}, frozenset(), {}, {}, {}, {}, {}, {}, visual
         # 同番号是否存在明显更长的版本；只在 code 是真番号时才有意义。
         longer = {r[0]: r[1] for r in c.execute(
             "SELECT code, max(duration) FROM asset WHERE medium='video' AND code IS NOT NULL "
@@ -699,17 +749,18 @@ def _judgement_inputs(database, *, asset_ids, roots):
         short_attachments = _short_attachment_reasons(c, context_rows, roots=context)
         download_attachments = _download_attachment_reasons(c, rows)
         copies = _repeated_copies(c, roots=context)
+        anime_extras = _anime_extra_reasons(c, rows, roots=context, anime_context=anime_context)
     return (rows, longer, frozenset(dismissed_ids), folder_assets, folder_videos, short_attachments,
-            download_attachments, copies, visual)
+            download_attachments, copies, anime_extras, visual)
 
 
-def scored_candidates(database, *, asset_ids=None, roots=None) -> tuple[list[dict], frozenset[int]]:
+def scored_candidates(database, *, asset_ids=None, roots=None, anime_context: bool = False) -> tuple[list[dict], frozenset[int]]:
     """候选按嫌疑分从高到低排序，连同用户已确认不是垃圾的 id。
 
     路径与目录分量的缓存只在一次评分里有用，评完就清掉，不让十几万条路径常驻服务进程。
     """
     try:
-        return _scored_candidates(database, asset_ids=asset_ids, roots=roots)
+        return _scored_candidates(database, asset_ids=asset_ids, roots=roots, anime_context=anime_context)
     finally:
         _windows_path.cache_clear()
         _windows_parent.cache_clear()
@@ -746,9 +797,10 @@ def _review_score(row, visual, score, review_only, why):
     return score
 
 
-def _scored_candidates(database, *, asset_ids, roots) -> tuple[list[dict], frozenset[int]]:
+def _scored_candidates(database, *, asset_ids, roots, anime_context: bool = False) -> tuple[list[dict], frozenset[int]]:
     (rows, longer, dismissed_ids, folder_assets, folder_videos, short_attachments,
-     download_attachments, copies, visual) = _judgement_inputs(database, asset_ids=asset_ids, roots=roots)
+     download_attachments, copies, anime_extras, visual) = _judgement_inputs(
+        database, asset_ids=asset_ids, roots=roots, anime_context=anime_context)
     # 每个目录里挂着推广名的候选有多少个；插页判据要看它有没有同伙。
     promo_neighbours = _promo_neighbour_counts(rows)
     out = []
@@ -824,7 +876,8 @@ def _scored_candidates(database, *, asset_ids, roots) -> tuple[list[dict], froze
         s += points; why.extend(reasons)
         if d.get("medium") == "video":
             points, weak, reasons = _video_evidence(
-                d, nm, longer, promo_dir, directory_points, short_attachments.get(d["id"], ""))
+                d, nm, longer, promo_dir, directory_points,
+                short_attachments.get(d["id"], ""), anime_extras.get(d["id"], ""))
             s += points; review_only += weak; why.extend(reasons)
         # 有真实创作者归属、且名字剥完仍有实质描述的，是被打了水印的正片，不是广告。
         if real_owner and residue >= 14 and not (attachment_reason or attachment_reasons):
@@ -839,7 +892,7 @@ def _scored_candidates(database, *, asset_ids, roots) -> tuple[list[dict], froze
     return out, frozenset(dismissed_ids)
 
 
-def isolate(database, *, asset_ids=None, roots=None, protected_ids=(), content_path=None) -> dict:
+def isolate(database, *, asset_ids=None, roots=None, protected_ids=(), content_path=None, anime_context: bool = False) -> dict:
     """将明确范围内的高分垃圾或已核对内容指纹的广告副本移入可还原回收站。
 
     人工保留、个人记录、文件自身作品身份和调用方点名的正片受保护。写入前重查评分依据，
@@ -850,7 +903,7 @@ def isolate(database, *, asset_ids=None, roots=None, protected_ids=(), content_p
         raise ValueError("automatic junk check needs asset ids or source roots")
     if not isinstance(database, LedgerDatabase):
         database = LedgerDatabase(database)
-    scored, dismissed = scored_candidates(database, asset_ids=asset_ids, roots=roots)
+    scored, dismissed = scored_candidates(database, asset_ids=asset_ids, roots=roots, anime_context=anime_context)
     protected = set(protected_ids) | set(dismissed)
     chosen = []
     for row in scored:

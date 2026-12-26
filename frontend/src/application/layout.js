@@ -55,6 +55,8 @@ export function enterManagementSurface(){
   $('#javLibraryHeader').hidden=location.pathname!=='/jav';
   const animeHeader=$('#animeLibraryHeader');
   if(animeHeader)animeHeader.hidden=location.pathname!=='/anime';
+  const movieHeader=$('#movieLibraryHeader');
+  if(movieHeader)movieHeader.hidden=location.pathname!=='/movie';
   catalogState.hideCatalogCombo();
   hideDiscoveryBars();
   document.body.classList.remove('entity-open','index-open');
@@ -64,6 +66,8 @@ export function showHomeSurfaces(){
   $('#javLibraryHeader').hidden=!isCatalogPath(location.pathname)||!javActive();
   const animeHeader=$('#animeLibraryHeader');
   if(animeHeader)animeHeader.hidden=!isCatalogPath(location.pathname)||!animeActive();
+  const movieHeader=$('#movieLibraryHeader');
+  if(movieHeader)movieHeader.hidden=!isCatalogPath(location.pathname)||!movieActive();
   // 两个类都要清：只清 entity-open 会让从索引页回首页时顶栏一直空着，
   // 而且下面那一行 style.display='' 恢复不了被 class 隐藏的元素。
   document.body.classList.remove('entity-open','index-open');
@@ -305,6 +309,10 @@ export function animeActive(){
   return decodeURIComponent(location.pathname)==='/'&&(state.anime==='1'||state.anime==='hentai');
 }
 
+export function movieActive(){
+  return decodeURIComponent(location.pathname)==='/'&&state.movie==='1';
+}
+
 export function javActive(){
   const path=decodeURIComponent(location.pathname);
   if(path==='/')return state.jav==='1';
@@ -387,10 +395,11 @@ export function navOn(k){
   // JAV 分区及馆藏 JAV 筛选共用导航状态；竖屏由内存里的筛选开关判定。
   if(k==='jav')return path==='/jav'||javActive();
   if(k==='anime')return path==='/anime'||animeActive();
+  if(k==='movie')return path==='/movie'||movieActive();
   if(k==='shorts')return state.orient===PORTRAIT;
   // 首页只在真的停在首页列表上时亮：管理区、索引页、实体页都不算，
   // 否则它会和当前所在的入口同时高亮。
-  if(k==='')return path==='/'&&!manageSection()&&!state.state&&!javActive()&&!animeActive()&&state.orient!==PORTRAIT;
+  if(k==='')return path==='/'&&!manageSection()&&!state.state&&!javActive()&&!animeActive()&&!movieActive()&&state.orient!==PORTRAIT;
   // 目录页的四个筛选态共用一屏，竖屏是压在它们之上的另一层筛选。
   if(STATE_ROUTES[k])return nav===k&&state.orient!==PORTRAIT;
   if((nav==='series'||nav==='agencies')&&!preferencesState.appSettings.sidebarOrder.includes(nav))return k==='studios';
@@ -406,6 +415,7 @@ function navHref(k){
   if(k==='manage')return manageHref();
   if(k==='jav')return '/jav';
   if(k==='anime')return '/?anime=1';
+  if(k==='movie')return '/movie?tab=discover';
   if(k==='')return '/';
   return STATE_ROUTES[k]||navigationState.routePathOf('nav',k)||'';
 }
@@ -423,6 +433,7 @@ export function navTo(k){
   if(k==='manage'){openManage();return}
   if(k==='jav'){navigationState.navigatePath('/jav');return}
   if(k==='anime'){navigationState.navigatePath('/?anime=1');return}
+  if(k==='movie'){navigationState.navigatePath('/movie?tab=discover');return}
   if(k===''){goHome();return}
   // 有自己路径的入口（追更、播放列表、沉浸模式、索引页）按路由元数据的 `nav` 找路径进。
   const path=STATE_ROUTES[k]?null:navigationState.routePathOf('nav',k);

@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import { Button as AriaButton } from 'react-aria-components';
 import { entityFaceImg, facePos } from '@peach/card-art';
 import { entityPath, esc, firstGrapheme, icon } from '@peach/legacy/core';
+import { bootEntry, peachHistory } from '@peach/history';
 import { pageOpens, writeShell } from '@peach/shell';
 import { textLang } from '../../core/text-lang';
 import { entityDisplayName, nameScript } from '../../core/entity-names';
@@ -80,6 +81,21 @@ export function EntityHeroPage({ kind, name, entity, feedNew, feedHost, feedErro
 
   return (
     <>
+      {kind === 'series' ? (
+        <div className="mb-2 flex items-center">
+          <Button
+            type="button"
+            variant="ghost"
+            size="small"
+            onClick={() => {
+              if (!bootEntry()) peachHistory.go(-1);
+              else peachHistory.push('/anime?tab=series');
+            }}
+          >
+            {t('shell:shared.back')}
+          </Button>
+        </div>
+      ) : null}
       <section data-entity-card="" aria-label={t('catalog:entityHero.profile')}>
         <div data-entity-profile={facts.length ? 'facts' : ''}>
           <div data-entity-portrait-wrap="" ref={portraitHost}>

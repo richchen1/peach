@@ -103,16 +103,17 @@ export interface DiscoveryMetadataJob {
   failed: number; requests: number; bytes: number; stop_reason?: string; message?: string;
 }
 export interface DiscoveryResult {
-  items: Discovery[]; candidate_total: number; limited: boolean; ranking_method?: 'mmr' | 'field-sort';
+  items: Discovery[]; candidate_total: number; limited: boolean; ranking_method?: 'mmr' | 'field-sort' | 'random';
   metadata_job?: DiscoveryMetadataJob | null; poll_after_ms?: number;
 }
-export const discoveryKey = (scope: DiscoveryScope, sort: DiscoverySort = 'taste', direction: DiscoveryDirection = 'desc') =>
-  ['jav-discoveries', scope, sort, direction] as const;
+export const discoveryKey = (scope: DiscoveryScope, sort: DiscoverySort = 'taste', direction: DiscoveryDirection = 'desc', seed = '') =>
+  ['jav-discoveries', scope, sort, direction, seed] as const;
 /** 推荐列表只读：资料读取由 `controlDiscoveryMetadata` 起停，进度由 `fetchDiscoveryMetadata` 单独轮询。 */
 export function fetchDiscoveries(scope: DiscoveryScope, signal: AbortSignal, options: {
-  sort?: DiscoverySort; direction?: DiscoveryDirection;
+  sort?: DiscoverySort; direction?: DiscoveryDirection; seed?: string;
 } = {}) {
   const params = new URLSearchParams({ scope, limit: '100', sort: options.sort || 'taste', direction: options.direction || 'desc' });
+  if (options.seed) params.set('seed', options.seed);
   return apiGet<DiscoveryResult>(`/api/jav/discoveries?${params}`, signal);
 }
 
@@ -128,10 +129,11 @@ export const fetchDiscoveryMetadata = (signal: AbortSignal) =>
   apiGet<DiscoveryMetadataStatus>('/api/jav/discoveries/metadata', signal);
 /** `start` 只读过期或从没读过的，`refresh` 整批重读，`cancel` 停下当前这一轮。读的是当前排序下那一页。 */
 export function controlDiscoveryMetadata(action: 'start' | 'refresh' | 'cancel', options: {
-  sort?: DiscoverySort; direction?: DiscoveryDirection; jobId?: string;
+  sort?: DiscoverySort; direction?: DiscoveryDirection; seed?: string; jobId?: string;
 }, signal?: AbortSignal) {
   return apiSend<DiscoveryMetadataStatus>('/api/jav/discoveries/metadata', {
-    action, limit: 100, sort: options.sort || 'taste', direction: options.direction || 'desc', job_id: options.jobId || '',
+    action, limit: 100, sort: options.sort || 'taste', direction: options.direction || 'desc',
+    ...(options.seed ? { seed: options.seed } : {}), job_id: options.jobId || '',
   }, 'POST', signal);
 }
 

@@ -315,7 +315,7 @@ class TastePreferenceTests(unittest.TestCase):
         candidates = [{"id": aid, "code": f"DEMO-{aid}", "entities": {"performer": {1}, "tag": tags,
                        "studio": {3}, "series": {4}}} for aid, tags in ((10, {2}), (11, {2}), (12, set()))]
         contract = SimpleNamespace(read_connection=lambda: nullcontext(self.db), taste_history_store=self.store,
-                                   has_cover=lambda _: False, cover_frame=lambda _: None,
+                                   has_cover=lambda _: False, has_snapshot=lambda _: False, cover_frame=lambda _: None,
                                    cover_version=lambda _: None, poster_box=lambda _: None,
                                    cached_until_changed=lambda key, compute, *inputs, **options: compute(),
                                    ledger_tables_except=lambda excluded: ())
@@ -332,6 +332,57 @@ class TastePreferenceTests(unittest.TestCase):
         self.assertEqual([row["taste_score"] for row in ascending], sorted(scores))
         self.assertEqual({row["id"]: row["taste_score"] for row in descending},
                          {row["id"]: row["taste_score"] for row in ascending})
+
+    def test_discovery_random_includes_unmatched_candidates_and_respects_seed(self):
+        from peach import web_catalog, web_jav_catalog, web_jav_discovery
+        self.asset(1, played=12)
+        matched = [{"id": aid, "code": f"MATCH-{aid}", "entities": {"performer": {1}, "tag": {2},
+                    "studio": {3}, "series": {4}}} for aid in (10, 11)]
+        unmatched = [{"id": aid, "code": f"FRESH-{aid}", "entities": {"performer": {900 + aid}, "tag": set(),
+                      "studio": {800 + aid}, "series": set()}} for aid in range(100, 118)]
+        candidates = matched + unmatched
+        contract = SimpleNamespace(read_connection=lambda: nullcontext(self.db), taste_history_store=self.store,
+                                   has_cover=lambda _: False, has_snapshot=lambda _: False, cover_frame=lambda _: None,
+                                   cover_version=lambda _: None, poster_box=lambda _: None,
+                                   cached_until_changed=lambda key, compute, *inputs, **options: compute(),
+                                   ledger_tables_except=lambda excluded: ())
+
+        def fake_catalog(_contract, args):
+            page = int(args["page"])
+            return {
+                "total": 300000,
+                "items": [{"id": f"cid-{page}-{i}", "code": f"PUB-{page}-{i}", "title": f"Work {page}-{i}",
+                           "date": "2026-01-01", "url": f"https://example.invalid/{page}/{i}",
+                           "cover_url": f"/cover-image?catalog={page}-{i}",
+                           "people": [{"name": f"Actor-{page}"}], "studio": {"name": f"Studio-{page}"},
+                           "tags": [{"name": "Tag"}], "duration": 7200}
+                          for i in range(4)],
+            }
+
+        with patch.object(web_jav_discovery, "_external", return_value=candidates), \
+             patch.object(web_jav_discovery, "_library", return_value=candidates), \
+             patch.object(web_jav_discovery, "_ranking_inputs", return_value=()), \
+             patch.object(web_jav_discovery, "_metadata_response", return_value={}), \
+             patch.object(web_jav_discovery.wants, "wanted_keys", return_value=set()), \
+             patch.object(web_jav_discovery.feed_followup, "cover_states", return_value={}), \
+             patch.object(web_jav_discovery.web_feeds, "_discovery_performers", return_value={row["id"]: [] for row in candidates}), \
+             patch.object(web_catalog, "attach_card_performers", side_effect=lambda _c, rows: [r.setdefault("performer_entities", []) or r.setdefault("performers", []) for r in rows]), \
+             patch.object(web_catalog, "attach_artwork_fields", return_value=None), \
+             patch.object(web_catalog, "attach_studio_refs", return_value=None), \
+             patch.object(web_jav_catalog, "q_jav_catalog", side_effect=fake_catalog):
+            taste_items = web_jav_discovery.q_jav_discoveries(contract, {"limit": 10})["items"]
+            first = web_jav_discovery.q_jav_discoveries(contract, {"sort": "random", "seed": "alpha", "limit": 20})
+            again = web_jav_discovery.q_jav_discoveries(contract, {"sort": "random", "seed": "alpha", "limit": 20})
+            other = web_jav_discovery.q_jav_discoveries(contract, {"sort": "random", "seed": "beta", "limit": 20})
+            library_random = web_jav_discovery.q_jav_discoveries(contract, {"scope": "library", "sort": "random", "seed": "alpha", "limit": 20})
+        self.assertEqual({row["code"] for row in taste_items}, {"MATCH-10", "MATCH-11"})
+        self.assertEqual(first["ranking_method"], "random")
+        self.assertEqual(first["source"], "online-catalog")
+        self.assertFalse(first["limited"])
+        self.assertEqual([row["code"] for row in first["items"]], [row["code"] for row in again["items"]])
+        self.assertNotEqual([row["code"] for row in first["items"]], [row["code"] for row in other["items"]])
+        self.assertTrue(all(row["code"].startswith("PUB-") for row in first["items"]))
+        self.assertTrue(any(row["code"].startswith("FRESH-") for row in library_random["items"]))
 
     def test_mixed_platforms_require_a_relevant_partition_or_account(self):
         self.assertFalse(mixed_adult("https://www.dmm.com/"))

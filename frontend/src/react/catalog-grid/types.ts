@@ -14,6 +14,7 @@ export interface MediaItem {
   library_id?: string;
   name?: string;
   code?: string;
+  content_type?: string;
   is_jav?: boolean;
   medium?: string;
   location?: string;
