@@ -180,6 +180,51 @@ def _moov_of(path: Path | str, probe_bytes: int) -> bytes | None:
         return None
 
 
+def _moov_before_mdat(handle) -> bool | None:
+    """只读顶层 box 头，判断 `moov` 是否出现在 `mdat` 之前。
+
+    先遇到 `moov` 是 faststart（True）；先遇到 `mdat` 是非 faststart（False），立即返回，
+    不读媒体正文也不拉 `moov` 体积；头不合法或读不到返回 None。
+    """
+    offset = 0
+    while True:
+        handle.seek(offset)
+        header = handle.read(16)
+        if len(header) < 8:
+            return None
+        size = int.from_bytes(header[0:4], "big")
+        kind = header[4:8]
+        if kind == b"moov":
+            return True
+        if kind == b"mdat":
+            return False
+        if size == 1:
+            if len(header) < 16:
+                return None
+            size = int.from_bytes(header[8:16], "big")
+        elif size == 0:
+            size = max(0, handle.seek(0, 2) - offset)
+        if size < 8:
+            return None
+        offset += size
+
+
+def is_faststart(path: Path | str) -> bool | None:
+    """判断 MP4 的 `moov` 是否位于 `mdat` 之前。读不出或超时返回 None。"""
+    from . import media_io
+    from .smb_media import resolve
+    remote = resolve(path)
+
+    def read():
+        with (remote.open() if remote is not None else open(path, "rb")) as handle:
+            return _moov_before_mdat(handle)
+    try:
+        return media_io.bounded(("mp4-header", media_io.mount_key(remote or path)), read,
+                                timeout=MOOV_READ_TIMEOUT)
+    except OSError:
+        return None
+
+
 def movie_seconds(head: bytes) -> float | None:
     """文件开头这一段里 `mvhd` 声明的整片时长（秒），读不出就是 None。
 
