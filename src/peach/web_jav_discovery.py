@@ -288,53 +288,56 @@ def _ranked(contract, scope, sort, descending, limit, *, seed=""):
         tables=contract.ledger_tables_except(RANKING_UNREAD_TABLES), allow_stale=False)
 
 
+def _random_online_item(contract, row: dict, page: int, rank: int, wanted: set[str]) -> dict:
+    """把一条 DMM 公共在线目录条目映射为发现卡片结构。"""
+    code = row.get("code") or ""
+    people = row.get("people") or []
+    studio = row.get("studio")
+    has_local_cover = bool(code and contract.has_cover(code))
+    cover_url = row.get("cover_url") or ""
+    item = {
+        "id": page * 100 + rank,
+        "code": code,
+        "title": row.get("title") or code,
+        "performer_refs": people,
+        "performers": "、".join(person["name"] for person in people if person.get("name")),
+        "studio": studio["name"] if isinstance(studio, dict) and studio.get("name") else "",
+        "tags": [tag["name"] for tag in (row.get("tags") or []) if isinstance(tag, dict) and tag.get("name")],
+        "duration": row.get("duration"),
+        "release_date": row.get("date") or "",
+        "link": row.get("url") or "",
+        "cover_url": cover_url,
+        "online_cover_url": cover_url,
+        "has_cover": has_local_cover,
+        "cover_frame": contract.cover_frame(code) if has_local_cover else None,
+        "cover_version": contract.cover_version(code) if has_local_cover else None,
+        "poster_box": contract.poster_box(code) if has_local_cover else None,
+        "wanted": web_catalog.normalise_code_key(code) in wanted,
+        "source_score": None,
+        "taste_score": None,
+        "score": None,
+        "metadata_state": "ready",
+        "rank": rank,
+    }
+    if isinstance(studio, dict) and studio.get("name"):
+        item["studio_ref"] = studio
+    return item
+
+
 def _random_online_discoveries(contract, limit: int, seed: str) -> dict:
     """完全随机（库外）：从 DMM 公共在线目录随机挑一页，完全不依赖用户的关注列表或口味。"""
     from . import web_jav_catalog
 
-    page_count = web_jav_catalog.MAX_PAGES
     digest = hashlib.sha1(f"{seed}:page".encode("utf-8")).digest()
-    page = (int.from_bytes(digest[:8], "big") % page_count) + 1
+    page = (int.from_bytes(digest[:8], "big") % web_jav_catalog.MAX_PAGES) + 1
     catalog = web_jav_catalog.q_jav_catalog(contract, {"page": page})
-    rows = list(catalog.get("items") or [])
-    rows.sort(key=lambda row: hashlib.sha1(f"{seed}\0{row.get('code') or row.get('id')}".encode("utf-8")).hexdigest())
-    rows = rows[:limit]
+    rows = sorted(
+        list(catalog.get("items") or []),
+        key=lambda row: hashlib.sha1(f"{seed}\0{row.get('code') or row.get('id')}".encode("utf-8")).hexdigest(),
+    )[:limit]
     with contract.read_connection() as connection:
         wanted = wants.wanted_keys(connection, (web_catalog.normalise_code_key(row.get("code") or "") for row in rows))
-    picked = []
-    for rank, row in enumerate(rows, 1):
-        code = row.get("code") or ""
-        people = row.get("people") or []
-        studio = row.get("studio") or None
-        tags = [tag["name"] for tag in (row.get("tags") or []) if isinstance(tag, dict) and tag.get("name")]
-        has_local_cover = bool(code and contract.has_cover(code))
-        item = {
-            "id": page * 100 + rank,
-            "code": code,
-            "title": row.get("title") or code,
-            "performer_refs": people,
-            "performers": "、".join(person["name"] for person in people if person.get("name")),
-            "studio": studio["name"] if isinstance(studio, dict) and studio.get("name") else "",
-            "tags": tags,
-            "duration": row.get("duration"),
-            "release_date": row.get("date") or "",
-            "link": row.get("url") or "",
-            "cover_url": row.get("cover_url") or "",
-            "online_cover_url": row.get("cover_url") or "",
-            "has_cover": has_local_cover,
-            "cover_frame": contract.cover_frame(code) if has_local_cover else None,
-            "cover_version": contract.cover_version(code) if has_local_cover else None,
-            "poster_box": contract.poster_box(code) if has_local_cover else None,
-            "wanted": web_catalog.normalise_code_key(code) in wanted,
-            "source_score": None,
-            "taste_score": None,
-            "score": None,
-            "metadata_state": "ready",
-            "rank": rank,
-        }
-        if isinstance(studio, dict) and studio.get("name"):
-            item["studio_ref"] = studio
-        picked.append(item)
+    picked = [_random_online_item(contract, row, page, rank, wanted) for rank, row in enumerate(rows, 1)]
     return {
         "scope": "external",
         "items": picked,
