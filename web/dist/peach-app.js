@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "7f35a8a0-c80b-4c44-8b4c-bd220e760322", e._sentryDebugIdIdentifier = "sentry-dbid-7f35a8a0-c80b-4c44-8b4c-bd220e760322");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "29b7964e-7b70-41fe-99c7-0c29d4857c46", e._sentryDebugIdIdentifier = "sentry-dbid-29b7964e-7b70-41fe-99c7-0c29d4857c46");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), s = (e, n) => {
@@ -87248,9 +87248,11 @@ var tA = [
 	]
 ];
 function rA(e) {
+	let t = e.get("sort"), n = t === "random" ? "random" : tA.find(([e]) => e === t)?.[0] ?? "taste";
 	return {
-		sort: tA.find(([t]) => t === e.get("sort"))?.[0] ?? "taste",
-		direction: e.get("dir") === "asc" ? "asc" : "desc"
+		sort: n,
+		direction: e.get("dir") === "asc" ? "asc" : "desc",
+		seed: n === "random" && e.get("seed") || ""
 	};
 }
 function PUe(e) {
@@ -89098,19 +89100,21 @@ function DGe(e, t) {
 	};
 	for (let e of ["jav-releases", "jav-discoveries"]) G.setQueriesData({ queryKey: [e] }, n);
 }
-var OGe = (e, t = "taste", n = "desc") => [
+var OGe = (e, t = "taste", n = "desc", r = "") => [
 	"jav-discoveries",
 	e,
 	t,
-	n
+	n,
+	r
 ];
 function kGe(e, t, n = {}) {
-	return K(`/api/jav/discoveries?${new URLSearchParams({
+	let r = new URLSearchParams({
 		scope: e,
 		limit: "100",
 		sort: n.sort || "taste",
 		direction: n.direction || "desc"
-	})}`, t);
+	});
+	return n.seed && r.set("seed", n.seed), K(`/api/jav/discoveries?${r}`, t);
 }
 var AGe = ["jav-discovery-metadata"], jGe = (e) => mb((t) => t?.metadata_job?.status === "running" || e() ? Math.max(1e3, t?.poll_after_ms || 3e3) : !1), MGe = (e) => K("/api/jav/discoveries/metadata", e);
 function NGe(e, t, n) {
@@ -89119,6 +89123,7 @@ function NGe(e, t, n) {
 		limit: 100,
 		sort: t.sort || "taste",
 		direction: t.direction || "desc",
+		...t.seed ? { seed: t.seed } : {},
 		job_id: t.jobId || ""
 	}, "POST", n);
 }
@@ -111132,6 +111137,18 @@ function hat({ kind: e, name: t, entity: n, feedNew: r, feedHost: i, feedError: 
 	}, [c, _.length]), (0, f.useEffect)(() => {
 		c.wireScroller(S.current);
 	}, [c, b.length]), /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [
+		e === "series" ? /* @__PURE__ */ (0, V.jsx)("div", {
+			className: "mb-2 flex items-center",
+			children: /* @__PURE__ */ (0, V.jsx)(H, {
+				type: "button",
+				variant: "ghost",
+				size: "small",
+				onClick: () => {
+					p5() ? d5.push("/anime?tab=series") : d5.go(-1);
+				},
+				children: U("shell:shared.back")
+			})
+		}) : null,
 		/* @__PURE__ */ (0, V.jsxs)("section", {
 			"data-entity-card": "",
 			"aria-label": U("catalog:entityHero.profile"),
@@ -152665,7 +152682,7 @@ async function $X(e, t) {
 	if (r.status === "rejected") throw r.reason;
 	if (n.status === "rejected") throw n.reason;
 }
-var qWt = QX(() => import("./peach-app.jav-page-C-q-pWg_.js")), JWt = QX(() => Promise.resolve().then(() => LXt)), YWt = QX(() => Promise.resolve().then(() => QXt)), XWt = QX(() => import("./peach-app.library-assistant-VMcrgi1C.js")), ZWt = QX(() => import("./peach-app.stats-page-DmmhL0HM.js")), QWt = QX(() => import("./peach-app.taste-page-DJtdcIQ9.js")), $Wt = QX(() => import("./peach-app.review-page-CrYIfpCt.js")), eZ = QX(() => import("./peach-app.data-cleanup-page-Ckr7MOed.js")), eGt = QX(() => import("./peach-app.duplicates-page-BEwnV9G4.js")), tGt = QX(() => import("./peach-app.quality-goals-page-CNgxRkPB.js")), nGt = QX(() => import("./peach-app.scraping-page-ByaKZU_c.js")), rGt = QX(async () => {
+var qWt = QX(() => import("./peach-app.jav-page-BXiGQJrV.js")), JWt = QX(() => Promise.resolve().then(() => RXt)), YWt = QX(() => Promise.resolve().then(() => $Xt)), XWt = QX(() => import("./peach-app.library-assistant-VMcrgi1C.js")), ZWt = QX(() => import("./peach-app.stats-page-DmmhL0HM.js")), QWt = QX(() => import("./peach-app.taste-page-DJtdcIQ9.js")), $Wt = QX(() => import("./peach-app.review-page-CrYIfpCt.js")), eZ = QX(() => import("./peach-app.data-cleanup-page-Ckr7MOed.js")), eGt = QX(() => import("./peach-app.duplicates-page-BEwnV9G4.js")), tGt = QX(() => import("./peach-app.quality-goals-page-CNgxRkPB.js")), nGt = QX(() => import("./peach-app.scraping-page-ByaKZU_c.js")), rGt = QX(async () => {
 	let [{ ConfigurationPage: e }, { DiagnosticsPage: t }] = await Promise.all([import("./peach-app.configuration-page-DIG0uCCb.js"), import("./peach-app.diagnostics-page-DuGcNp0b.js")]);
 	return {
 		ConfigurationPage: e,
@@ -153837,14 +153854,14 @@ var QZ = {
 	coverRecheck: void 0
 };
 function $Z() {
-	KJt({
+	qJt({
 		selected: new Set(B8),
 		selectMode: H8
 	}), sQ({
 		selected: new Set(B8),
 		followSelected: new Set(V8),
 		selectMode: H8
-	}), x$({
+	}), b$({
 		selected: new Set(V8),
 		selectMode: H8
 	}), QZ.batchDockProps = KKt(), MGt() && (MGt().render(QZ.batchDockProps), $.syncGlassOptics());
@@ -153926,7 +153943,7 @@ async function zKt(e, t, n, r = hwe("catalog", e), i = () => {}) {
 					path: e.path,
 					reason: e.reason
 				})).join("\n"));
-				i(), await UQ();
+				i(), await HQ();
 				let o = e === "dispose" ? "restore" : e === "restore" ? "dispose" : [
 					"like",
 					"seen",
@@ -153958,7 +153975,7 @@ async function zKt(e, t, n, r = hwe("catalog", e), i = () => {}) {
 							...n.previous ? { previous: n.previous } : {}
 						})
 					});
-					await UQ();
+					await HQ();
 				} : null });
 			} catch (e) {
 				throw eb(n, !1), e;
@@ -153993,7 +154010,7 @@ async function VKt() {
 			label: n
 		})
 	});
-	n && (eQ(!1, !0), await UQ(), NZ.actionReceipt(r.region === "none" ? U("shell:batchRegion.cleared", { count: e.length }) : U("shell:batchRegion.set", {
+	n && (eQ(!1, !0), await HQ(), NZ.actionReceipt(r.region === "none" ? U("shell:batchRegion.cleared", { count: e.length }) : U("shell:batchRegion.set", {
 		region: r.label,
 		count: e.length
 	})));
@@ -154057,7 +154074,7 @@ async function UKt(e, t) {
 						operation: e,
 						...e === "dispose" ? { disposal_reason: "junk" } : {}
 					})
-				}), eQ(!1, !0), await $Q();
+				}), eQ(!1, !0), await QQ();
 				let t = e === "dispose" ? "restore" : e === "dismiss-junk" ? "reconsider-junk" : e === "reconsider-junk" ? "dismiss-junk" : null;
 				NZ.actionReceipt(U(r[e], { count: n.length }), { undo: t ? async () => {
 					await i6("/api/batch", {
@@ -154066,7 +154083,7 @@ async function UKt(e, t) {
 							ids: n,
 							operation: t
 						})
-					}), await $Q();
+					}), await QQ();
 				} : null });
 			} catch (e) {
 				throw eb(t, !1), e;
@@ -154113,7 +154130,7 @@ function GKt() {
 		dQ() ? YKt(J7() === "big" ? "small" : "big") : $Te();
 	}), e9(), c9e({
 		selecting: () => H8,
-		censored: () => a$(),
+		censored: () => i$(),
 		enabled: () => $.appSettings.hoverPreview,
 		delaySeconds: () => $.appSettings.hoverDelaySeconds
 	}), BZ.listen(window, "pagehide", () => N8()), BZ.listen(document, "visibilitychange", () => {
@@ -154227,7 +154244,7 @@ function dQ() {
 		entityCurrent: aQ.entityPageCurrent(),
 		indexVisible: !J("#index").hidden,
 		pathname: location.pathname,
-		followMedia: v$.followMediaView,
+		followMedia: _$.followMediaView,
 		statsVisible: !J("#stats").hidden
 	}, () => [...document.querySelectorAll(".followphotowall")].some((e) => e.getClientRects().length > 0));
 }
@@ -154359,7 +154376,7 @@ function iqt(e) {
 	});
 }
 function mQ(e, t) {
-	_$(aQ.application.fresh(e, t));
+	g$(aQ.application.fresh(e, t));
 }
 function aqt() {
 	aQ.ENTITY_FILTER_KEYS = [
@@ -154391,9 +154408,9 @@ function oqt() {
 	}, aQ.EMPTY_ENTITY_MEDIA = {
 		media: "videos",
 		set: 0
-	}, aQ.parseMediaView = nKt, aQ.entityViewSearch = rKt, aQ.entityBodyCanLoadMore = () => !J("#index").hidden && J("#stats").hidden, aQ.entityBodySkeleton = () => JJt(), aQ.entityPageHelpers = {
+	}, aQ.parseMediaView = nKt, aQ.entityViewSearch = rKt, aQ.entityBodyCanLoadMore = () => !J("#index").hidden && J("#stats").hidden, aQ.entityBodySkeleton = () => YJt(), aQ.entityPageHelpers = {
 		wireDrag: (e) => {
-			e && o$(e);
+			e && a$(e);
 		},
 		wireScroller: (e) => {
 			e && U6(e);
@@ -154404,10 +154421,10 @@ function oqt() {
 		failure: (e, t) => NZ.actionFailure(e, t),
 		sourceToolsHtml: (e) => eqt(e),
 		wireSourceTools: (e, t) => tqt(e, t),
-		comboItems: (e) => VJt(e),
+		comboItems: (e) => HJt(e),
 		sortKeys: (e, t, n) => lQ(e, t, n)
 	}, aQ.entityFollowActions = {
-		...v$.followFeedActions,
+		..._$.followFeedActions,
 		route: () => {},
 		shuffle: () => {},
 		loaded: () => {},
@@ -154438,7 +154455,7 @@ function sqt() {
 			},
 			live: (e, t) => aQ.entityPageLive(e, t),
 			current: () => aQ.entityPageCurrent(),
-			route: (e, t = !1) => f$.route(e, t),
+			route: (e, t = !1) => d$.route(e, t),
 			suffix: () => location.search + location.hash,
 			restoreHomeContext: () => rx({ barsContext: {
 				type: "home",
@@ -154461,25 +154478,25 @@ function sqt() {
 				javLayouts: W7,
 				states: Q.VIEW_PILLS,
 				peopleLayout: _Q.peopleIndexLayout(),
-				layout: n$(),
+				layout: t$(),
 				selectMode: H8,
 				selected: new Set(B8),
 				seekSeconds: $.appSettings.seekSeconds,
 				groupCollapse: $.appSettings.groupCollapse,
-				wireDrag: o$,
+				wireDrag: a$,
 				skeletonHtml: aQ.entityBodySkeleton,
 				canLoadMore: aQ.entityBodyCanLoadMore,
 				follow: {
-					helpers: v$.followFeedHelpers,
+					helpers: _$.followFeedHelpers,
 					actions: aQ.entityFollowActions
 				}
 			}),
-			changeFilter: JQ,
+			changeFilter: qQ,
 			rollSeed: () => NZ.rollSeed(),
 			writeSeed: (e) => {
 				X.seed = e, ix();
 			},
-			setJavLayout: nJt,
+			setJavLayout: rJt,
 			javLayout: q7,
 			setPhotoLayout: qTe,
 			syncPhotoWalls: fQ,
@@ -154487,10 +154504,10 @@ function sqt() {
 			photoViewActive: dQ,
 			recordPainted: (e, t) => {
 				let n = e !== aQ.entityPageView;
-				aQ.entityPageView = e, aQ.entityPageWall = t, n && WQ();
+				aQ.entityPageView = e, aQ.entityPageWall = t, n && UQ();
 			},
 			syncDensity: JKt,
-			scheduleSticky: GQ,
+			scheduleSticky: WQ,
 			releasePage: () => r5(J("#index")),
 			showMissing: iqt,
 			dropBars: IZ
@@ -154513,13 +154530,13 @@ function sqt() {
 			}),
 			walls: () => document.querySelectorAll(".followphotowall"),
 			pushEntity: sQ,
-			pushFollow: x$,
+			pushFollow: b$,
 			syncDensity: JKt,
 			storeSize: KTe
 		},
 		helpers: aQ.entityPageHelpers,
 		actions: {
-			toggleTag: BJt,
+			toggleTag: VJt,
 			openFollowAuthor: jqt,
 			javContext: (e) => rx({ entityJavLayout: !!e })
 		},
@@ -154625,7 +154642,7 @@ function mqt(e, t) {
 		q: "",
 		state: "",
 		orient: ""
-	} }), Q.clearSearchField(), f$.route(KQ()), EQ(), ZQ()) : mQ(e, t);
+	} }), Q.clearSearchField(), d$.route(GQ()), EQ(), XQ()) : mQ(e, t);
 }
 async function hqt({ title: e, count: t, save: n }) {
 	let { confirmed: r, result: i } = await dqt({
@@ -154633,11 +154650,11 @@ async function hqt({ title: e, count: t, save: n }) {
 		count: t,
 		save: n
 	});
-	r && (await EYt(i.id, i.current_asset_id, !0), NZ.actionReceipt(U("shell:playlistDialog.saved"), { undo: async () => {
+	r && (await DYt(i.id, i.current_asset_id, !0), NZ.actionReceipt(U("shell:playlistDialog.saved"), { undo: async () => {
 		await hQ.playlistWrite({
 			action: "delete",
 			id: i.id
-		}), _$("/playlists");
+		}), g$("/playlists");
 	} }));
 }
 var gqt = new Intl.Collator(void 0, {
@@ -154699,17 +154716,17 @@ async function yqt(e) {
 	return vqt([e.id]);
 }
 function gQ() {
-	N8(), c$(!1), TQ();
+	N8(), s$(!1), TQ();
 	let e = Zx(J("#stats"));
 	e?.path !== "/playlists" || !e.host.isConnected ? rx({ pageOpens: Z8 + 1 }) : (wQ({ manage: !1 }), rx({ playlistsRevision: tx + 1 }));
 }
 function bqt(e) {
 	let t = new URLSearchParams(location.search);
 	for (let n of ["category", "queue"]) e[n] ? t.set(n, e[n]) : t.delete(n);
-	f$.route("/review" + (t.size ? "?" + t : ""));
+	d$.route("/review" + (t.size ? "?" + t : ""));
 }
 function xqt(e) {
-	rx({ configurationRequestedSection: e }), f$.navigatePath(kx(e));
+	rx({ configurationRequestedSection: e }), d$.navigatePath(kx(e));
 }
 function Sqt() {
 	hQ.playlistWrite = (e) => i6("/api/playlist", {
@@ -154732,7 +154749,7 @@ function Tqt(e) {
 	return Nit(e);
 }
 function Eqt(e) {
-	f$.route(Tqt(e));
+	d$.route(Tqt(e));
 }
 function Dqt(e = "") {
 	return Pit(location.search, e);
@@ -154744,7 +154761,7 @@ function kqt(e) {
 	return XP(e);
 }
 function vQ() {
-	J("#stats").hidden = !0, J("#index").hidden = !1, e$(), Q.hideCatalogCombo(), J("#count").textContent = "", J("#loadSentinel").hidden = !0;
+	J("#stats").hidden = !0, J("#index").hidden = !1, $Q(), Q.hideCatalogCombo(), J("#count").textContent = "", J("#loadSentinel").hidden = !0;
 }
 function Aqt(e, t) {
 	rx({ state: {
@@ -154752,7 +154769,7 @@ function Aqt(e, t) {
 		state: "",
 		tag: e.join(","),
 		tag_match: t
-	} }), eQ(!1, !1), f$.route(KQ()), EQ(), m$(), ZQ();
+	} }), eQ(!1, !1), d$.route(GQ()), EQ(), p$(), XQ();
 }
 function jqt(e) {
 	_Q.controller.openFollowAuthor(e);
@@ -154761,19 +154778,19 @@ function Mqt(e) {
 	_Q.controller.openFollowTag(e);
 }
 function Nqt() {
-	v$.FOLLOW_MANAGE_TABS = Mit, BZ.listen(document, "click", (e) => {
+	_$.FOLLOW_MANAGE_TABS = Mit, BZ.listen(document, "click", (e) => {
 		e.target.closest?.("[data-empty-settings]") && xqt("library");
 	}), _Q.peopleIndexLayout = () => Iot($.appSettings.peopleLayout), _Q.personAvatar = Wot;
 }
 function Pqt() {
 	_Q.controller = Got({
-		route: f$.route,
-		followView: y$,
-		adoptFollowView: HYt,
+		route: d$.route,
+		followView: v$,
+		adoptFollowView: UYt,
 		hideIndex: () => {
 			J("#index").hidden = !0;
 		},
-		openPage: _$
+		openPage: g$
 	});
 }
 // src/application/loading.js
@@ -154791,15 +154808,15 @@ function bQ(e = U("shell:skeleton.loadingVideos")) {
 		return;
 	}
 	let t = J("#count"), n = decodeURIComponent(location.pathname) === "/junk-files";
-	if (t.classList.toggle("manage-static", n), t.classList.toggle("junkcount", n), n ? (t.setAttribute("aria-busy", "true"), t.setAttribute("aria-label", e), t.innerHTML = OWe(SA(location.search)), R6(t)) : (t.removeAttribute("aria-busy"), t.removeAttribute("aria-label"), t.textContent = "", X && XQ({
-		count: RJt(),
-		...jJt()
-	})), J("#loadSentinel").hidden = !0, GJt()) return;
-	let r = J("#grid"), i = JJt(e), a = r.querySelector(".catalog-skeleton");
-	(a?.dataset.skeleton !== _pt(i) || Number(a.querySelector("[style]")?.style.getPropertyValue("--skeleton-card-ratio")) !== YJt()) && (a ? r.innerHTML = `<div class="grid">${i}</div>` : yQ.setGridCards(i), R6(J("#grid")));
+	if (t.classList.toggle("manage-static", n), t.classList.toggle("junkcount", n), n ? (t.setAttribute("aria-busy", "true"), t.setAttribute("aria-label", e), t.innerHTML = OWe(SA(location.search)), R6(t)) : (t.removeAttribute("aria-busy"), t.removeAttribute("aria-label"), t.textContent = "", X && YQ({
+		count: zJt(),
+		...MJt()
+	})), J("#loadSentinel").hidden = !0, KJt()) return;
+	let r = J("#grid"), i = YJt(e), a = r.querySelector(".catalog-skeleton");
+	(a?.dataset.skeleton !== _pt(i) || Number(a.querySelector("[style]")?.style.getPropertyValue("--skeleton-card-ratio")) !== XJt()) && (a ? r.innerHTML = `<div class="grid">${i}</div>` : yQ.setGridCards(i), R6(J("#grid")));
 }
 function xQ() {
-	J("#catalogFilter").style.display = "none", YQ();
+	J("#catalogFilter").style.display = "none", JQ();
 }
 function Fqt() {
 	let e = new Promise((e) => {
@@ -154831,44 +154848,44 @@ function Iqt() {
 	n && (e === "/anime" || e === "/" && (t.get("anime") === "1" || t.get("anime") === "hentai")) && (n.hidden = !1);
 	let r = J("#movieLibraryHeader");
 	if (r && (e === "/movie" || e === "/" && t.get("movie") === "1") && (r.hidden = !1), e === "/jav" && yk(t.get("tab")) === "library") bQ(U("shell:skeleton.loadingCollection"));
-	else if (f$.managedPagePath(e)) {
+	else if (d$.managedPagePath(e)) {
 		xQ();
 		let t = J("#stats");
-		t.hidden = !1, e$(), t.innerHTML = e.startsWith("/follow") && e !== "/subscriptions" ? v$.followSkeletonHtml(U("shell:skeleton.loadingFollowing")) : yQ.managementPlaceholder(e), R6(t);
+		t.hidden = !1, $Q(), t.innerHTML = e.startsWith("/follow") && e !== "/subscriptions" ? _$.followSkeletonHtml(U("shell:skeleton.loadingFollowing")) : yQ.managementPlaceholder(e), R6(t);
 	} else if (/^\/(performers|creators|studios|agencies|series|tags)$/.test(e)) xQ(), vQ(), Vot(J("#index"), Lot(e.slice(1), location.search), _Q.peopleIndexLayout());
 	else if (/^\/(?:performers|creators|studios|agencies|series|tags)\//.test(e)) {
-		xQ(), J("#index").hidden = !1, e$();
+		xQ(), J("#index").hidden = !1, $Q();
 		let t = l6[e.split("/")[1]], n = e.split("/").slice(2).join("/");
 		(HZ.hasEntityShape(t, n) ? Promise.resolve() : Fqt()).then(() => {
 			J("#index").firstElementChild || decodeURIComponent(location.pathname) !== e || (nqt(t, n), R6(J("#index")));
 		});
-	} else f$.routeMeta(e) ? bQ() : (e$(), J("#count").textContent = "", J("#loadSentinel").hidden = !0);
+	} else d$.routeMeta(e) ? bQ() : ($Q(), J("#count").textContent = "", J("#loadSentinel").hidden = !0);
 }
 function Lqt() {
-	v$.followContentSkeletonHtml = (e = new URLSearchParams(location.search).get("media") === "images" ? "images" : "videos", t = U("shell:skeleton.loadingFollowing")) => GI(t, {
+	_$.followContentSkeletonHtml = (e = new URLSearchParams(location.search).get("media") === "images" ? "images" : "videos", t = U("shell:skeleton.loadingFollowing")) => GI(t, {
 		cards: !0,
 		className: "follow-content-skeleton postercard-skeleton",
 		gridClass: e === "images" ? "followlist followphotowall" : "",
 		gridSize: J7()
-	}), v$.followSkeletonHtml = (e = U("shell:skeleton.loadingFollowing")) => `<div class="peach-react"><div class="follow" data-follow-feed>
+	}), _$.followSkeletonHtml = (e = U("shell:skeleton.loadingFollowing")) => `<div class="peach-react"><div class="follow" data-follow-feed>
   <div data-follow-head><h2 data-follow-title>${U("shell:routeTitle.following")}</h2></div>
   <div class="tier followauthors" data-skeleton-tier="av"></div>
   <div class="tier followworks" data-skeleton-tier="brandpill"></div>
   <div data-filter-glass data-glass-pane data-filter-frame data-follow-filter-glass class="sticky top-topbar z-10 mb-5.5 flex flex-col">
     <div data-filter-row="top" class="flex h-12 min-w-0 items-center gap-1.5 overflow-visible overscroll-x-contain px-3 py-2">
       <div data-entity-scroll><div data-entity-states>
-        ${Pb.map(([e, t]) => `<button type="button" data-entity-state="${e}" aria-pressed="${(v$.followFilter || "") === e}" ${AS}>${t}</button>`).join("")}
+        ${Pb.map(([e, t]) => `<button type="button" data-entity-state="${e}" aria-pressed="${(_$.followFilter || "") === e}" ${AS}>${t}</button>`).join("")}
         <span data-entity-sep aria-hidden="true"></span></div><div data-entity-tags>${jS()}</div></div>
     </div>
     <div data-filter-row="bottom" aria-busy="true" class="flex min-h-11.5 min-w-0 items-center gap-3 px-3 py-2">
       <h3 data-entity-readout><span class="skeleton-sheen inline-block h-3.5 w-24 rounded-md"></span></h3>
-      ${E6()}${MS(!1, v$.followQuery || "")}
+      ${E6()}${MS(!1, _$.followQuery || "")}
       <span data-entity-sorts><button type="button" data-filter-action data-entity-batch ${AS} aria-label="${U("catalog:entityFilter.shuffle")}">${T6("shuffle", "size-4")}</button>
         <span data-entity-sep aria-hidden="true"></span>${FS(Fb.map(([e, t]) => ({
 		key: e,
 		label: t,
-		pressed: (v$.followSort || "new") === e,
-		dir: v$.followDir || "desc"
+		pressed: (_$.followSort || "new") === e,
+		dir: _$.followDir || "desc"
 	})), "follow", [{
 		key: "tags",
 		id: "follow-tags",
@@ -154876,7 +154893,7 @@ function Lqt() {
 	}])}</span>
     </div>
   </div>
-  ${v$.followContentSkeletonHtml(void 0, e)}</div></div>`, J("#loadSentinel").innerHTML = P6("linear-dots", j6), yQ.setGridCards = (e) => t8e(J("#grid"), () => {
+  ${_$.followContentSkeletonHtml(void 0, e)}</div></div>`, J("#loadSentinel").innerHTML = P6("linear-dots", j6), yQ.setGridCards = (e) => t8e(J("#grid"), () => {
 		J("#grid").innerHTML = `<div class="grid">${e}</div>`;
 	}), yQ.gridCards = () => document.querySelectorAll(":is(#grid,#index [data-entity-grid]) :is([data-media-grid] > [data-media-card][data-id],[data-catalog-row][data-id])"), yQ.managementPlaceholder = (e) => KI(e, {
 		followLayout: Cqt(),
@@ -154887,7 +154904,7 @@ function Lqt() {
 		}))(wqt())
 	}), yQ.entityShapesReady = null, yQ.ENTITY_SHAPES_WAIT = 400, yQ.syncPageTitle = (e) => {
 		let t = Rqt(e);
-		document.body.dataset.surface = t.pathname, MYt();
+		document.body.dataset.surface = t.pathname, NYt();
 	}, f4e(() => Rqt(location.href));
 }
 function Rqt(e) {
@@ -154955,7 +154972,7 @@ var CQ = {
 	mobileFilterPath: void 0
 };
 function wQ({ manage: e = !0, placeholder: t = "" } = {}) {
-	J("#stats").hidden = !1, J("#index").hidden = !0, e$(), J("#count").textContent = "", J("#loadSentinel").hidden = !0, e ? MQ() : (NQ(""), m$()), t && qI(J("#stats"), t);
+	J("#stats").hidden = !1, J("#index").hidden = !0, $Q(), J("#count").textContent = "", J("#loadSentinel").hidden = !0, e ? MQ() : (NQ(""), p$()), t && qI(J("#stats"), t);
 }
 function TQ() {
 	J("#javLibraryHeader").hidden = location.pathname !== "/jav";
@@ -154969,13 +154986,13 @@ function EQ() {
 	let e = J("#animeLibraryHeader");
 	e && (e.hidden = !s6(location.pathname) || !RQ());
 	let t = J("#movieLibraryHeader");
-	t && (t.hidden = !s6(location.pathname) || !zQ()), document.body.classList.remove("entity-open", "index-open"), r5(J("#index")), J("#stats").hidden = !0, J("#index").hidden = !0, GZ(location.pathname) || qZ(), J("#catalogFilter").style.display = "", YQ(), MQ(), PQ();
+	t && (t.hidden = !s6(location.pathname) || !zQ()), document.body.classList.remove("entity-open", "index-open"), r5(J("#index")), J("#stats").hidden = !0, J("#index").hidden = !0, GZ(location.pathname) || qZ(), J("#catalogFilter").style.display = "", JQ(), MQ(), PQ();
 }
 function Hqt() {
-	f$.route("/"), EQ();
+	d$.route("/"), EQ();
 }
 function Uqt({ tags: e = [], providers: t = [], duration: n = !1 }) {
-	p$({
+	f$({
 		content: e.length || t.length || n ? {
 			kind: "follow",
 			tags: e.map(([e, t]) => ({
@@ -154983,7 +155000,7 @@ function Uqt({ tags: e = [], providers: t = [], duration: n = !1 }) {
 				label: F8(e),
 				n: t
 			})),
-			selected: [...v$.followTags],
+			selected: [..._$.followTags],
 			providers: t.map(([e, t, n]) => ({
 				value: e,
 				label: t,
@@ -154995,14 +155012,14 @@ function Uqt({ tags: e = [], providers: t = [], duration: n = !1 }) {
 			})),
 			duration: n
 		} : null,
-		filters: v$.followSidebarFilters()
+		filters: _$.followSidebarFilters()
 	});
 }
 function Wqt(e) {
-	WYt({
-		...y$(),
+	GYt({
+		...v$(),
 		...e
-	}), p$({ filters: v$.followSidebarFilters() });
+	}), f$({ filters: _$.followSidebarFilters() });
 }
 function DQ() {
 	return matchMedia("(max-width:760px)").matches;
@@ -155046,37 +155063,37 @@ function AQ(e = "", t = !1, n = "", r = "") {
 	});
 }
 function Kqt() {
-	Ox(location.pathname) && (Ax(d5.navigation.location.state) ? d5.go(-1) : f$.navigatePath("/", !0));
+	Ox(location.pathname) && (Ax(d5.navigation.location.state) ? d5.go(-1) : d$.navigatePath("/", !0));
 }
 function qqt() {
 	return {
 		scroll: J("#drawerScroll"),
 		store: $.settingsStore,
 		navCatalog: CQ.NAV_CATALOG,
-		navOn: oJt,
-		navHref: sJt,
-		navTo: cJt,
+		navOn: sJt,
+		navHref: cJt,
+		navTo: lJt,
 		navToTop: () => {
 			kQ(), rwe();
 		},
 		openDrawer: OQ,
 		chrome: () => $.sidebarChrome,
-		toggleChip: (e, t, n) => JQ((r) => {
+		toggleChip: (e, t, n) => qQ((r) => {
 			if (n) {
 				let n = String(r[e] || "").split(",").filter(Boolean), i = n.indexOf(t);
 				i >= 0 ? n.splice(i, 1) : n.push(t), r[e] = n.join(",");
 			} else r[e] = r[e] === t ? "" : t;
 		}),
-		setDuration: (e, t) => JQ((n) => {
+		setDuration: (e, t) => qQ((n) => {
 			n.len = "", n.dur_min = e ? String(Math.round(e * 60)) : "", n.dur_max = t === null ? "" : String(Math.round(t * 60));
 		}),
 		openFollowTag: (e) => {
-			v$.followAuthors = /* @__PURE__ */ new Set(), v$.followProviders = /* @__PURE__ */ new Set(), v$.followMediaView = "videos", v$.followFilter = "saved", v$.followDurMin = v$.followDurMax = 0, v$.followQuery = "", v$.followTags = /* @__PURE__ */ new Set([e]), OQ(!1), _$(BYt());
+			_$.followAuthors = /* @__PURE__ */ new Set(), _$.followProviders = /* @__PURE__ */ new Set(), _$.followMediaView = "videos", _$.followFilter = "saved", _$.followDurMin = _$.followDurMax = 0, _$.followQuery = "", _$.followTags = /* @__PURE__ */ new Set([e]), OQ(!1), g$(VYt());
 		},
 		selectFollowTag: (e) => {
-			v$.followTags = /* @__PURE__ */ new Set([e]), OQ(!1), _$(BYt());
+			_$.followTags = /* @__PURE__ */ new Set([e]), OQ(!1), g$(VYt());
 		},
-		selectFollowProvider: (e) => Wqt({ provider: v$.followProviders.has(e) ? "" : e }),
+		selectFollowProvider: (e) => Wqt({ provider: _$.followProviders.has(e) ? "" : e }),
 		setFollowDuration: (e, t) => Wqt({
 			durMin: Math.round(e * 60),
 			durMax: t === null ? 0 : Math.round(t * 60)
@@ -155088,10 +155105,10 @@ function qqt() {
 }
 function Jqt() {
 	let e = J("#drawerScroll"), t = [...e.querySelector("[data-sidebar-head]")?.children || []];
-	e.innerHTML = zqt($.appSettings.sidebarOrder, CQ.NAV_CATALOG, oJt, sJt), e.querySelector("[data-sidebar-head]").append(...t), BZ.listen(e, "click", (e) => {
+	e.innerHTML = zqt($.appSettings.sidebarOrder, CQ.NAV_CATALOG, sJt, cJt), e.querySelector("[data-sidebar-head]").append(...t), BZ.listen(e, "click", (e) => {
 		if (DZ()) return;
 		let t = e.target.closest?.("[data-nav]");
-		!t || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button || (e.preventDefault(), cJt(t.dataset.nav));
+		!t || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button || (e.preventDefault(), lJt(t.dataset.nav));
 	}), OGt(qqt()).then((e) => e.render(CQ.sidebarProps)).catch(() => {});
 }
 async function Yqt() {
@@ -155107,13 +155124,13 @@ async function Yqt() {
 	e.isActive && OTe(t, (e, t) => $.settingsEffects[e]?.(t));
 }
 function jQ() {
-	return f$.routeMeta(decodeURIComponent(location.pathname))?.route.section || (X.state === "ads" ? "cleanup" : "");
+	return d$.routeMeta(decodeURIComponent(location.pathname))?.route.section || (X.state === "ads" ? "cleanup" : "");
 }
 function MQ() {
 	let e = jQ();
 	Gqt(), e && xQ();
 	let t = J("#trashFilter");
-	t.hidden = e !== "trash", e === "trash" && !t.firstChild && (t.innerHTML = HUe(jJt())), J("#count").classList.toggle("no-tagbar", !!e), m$(), e !== "trash" && (QZ.trashCount = null), NQ(e);
+	t.hidden = e !== "trash", e === "trash" && !t.firstChild && (t.innerHTML = HUe(MJt())), J("#count").classList.toggle("no-tagbar", !!e), p$(), e !== "trash" && (QZ.trashCount = null), NQ(e);
 }
 function Xqt(e) {
 	return {
@@ -155144,14 +155161,14 @@ function Zqt() {
 			e.preventDefault(), LQ(t.dataset.manage);
 		} else if (e.target.closest?.("[data-manage-crumb] a[href]")) {
 			if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
-			e.preventDefault(), f$.navigatePath("/data-cleanup");
+			e.preventDefault(), d$.navigatePath("/data-cleanup");
 		}
 	}), kGt({
 		root: e,
 		store: $.settingsStore,
 		openManage: LQ,
 		manageHref: IQ,
-		openPath: (e) => f$.navigatePath(e)
+		openPath: (e) => d$.navigatePath(e)
 	}).then(() => NQ()).catch(() => {});
 }
 function PQ() {
@@ -155190,10 +155207,10 @@ function FQ(e) {
 	}
 	t.textContent = r.slice(0, o).join("") + "…";
 }
-var IQ = (e = "stats") => f$.routePathOf("section", e) || CA();
+var IQ = (e = "stats") => d$.routePathOf("section", e) || CA();
 function LQ(e = "stats") {
-	let t = f$.routePathOf("section", e);
-	t ? f$.openRoutePath(t) : (X.orient = "", X.state = "ads", ix(), f$.route(CA()), EQ(), m$(), ZQ());
+	let t = d$.routePathOf("section", e);
+	t ? d$.openRoutePath(t) : (X.orient = "", X.state = "ads", ix(), d$.route(CA()), EQ(), p$(), XQ());
 }
 function RQ() {
 	return decodeURIComponent(location.pathname) === "/" && (X.anime === "1" || X.anime === "hentai");
@@ -155212,28 +155229,28 @@ function eJt(e = BQ()) {
 function VQ() {
 	return decodeURIComponent(location.pathname) === "/" && X.jav !== "1";
 }
-function HQ() {
+function tJt() {
 	return BTe(VQ());
 }
-function tJt(e) {
-	UTe(e), rJt(), J("#grid").hidden || r$();
-}
 function nJt(e) {
-	WTe(e), rJt(), r$();
+	UTe(e), iJt(), J("#grid").hidden || n$();
 }
-function rJt() {
+function rJt(e) {
+	WTe(e), iJt(), n$();
+}
+function iJt() {
 	document.querySelectorAll("[data-video-layout]").forEach((e) => {
-		e.checked = e.value === HQ();
-	}), Q.catalogFilterProps && XQ({ layout: AJt() });
+		e.checked = e.value === tJt();
+	}), Q.catalogFilterProps && YQ({ layout: jJt() });
 }
-function iJt(e) {
+function aJt(e) {
 	let t = GTe(e);
-	return rJt(), r$(), t;
+	return iJt(), n$(), t;
 }
-async function UQ() {
-	IZ(), Q.mixRelatedCache.clear(), await Promise.all([aJt(), ZQ()]);
+async function HQ() {
+	IZ(), Q.mixRelatedCache.clear(), await Promise.all([oJt(), XQ()]);
 }
-async function aJt() {
+async function oJt() {
 	if (aQ.entityPageCurrent() && !J("#index").hidden) {
 		sQ({ revision: ++aQ.entityPageRevision });
 		return;
@@ -155243,11 +155260,11 @@ async function aJt() {
 		rx({ pageOpens: Z8 + 1 });
 		return;
 	}
-	let t = f$.routeMeta(e);
-	t?.route.reload ? await t.route.reload() : await $Q();
+	let t = d$.routeMeta(e);
+	t?.route.reload ? await t.route.reload() : await QQ();
 }
-function oJt(e) {
-	let t = decodeURIComponent(location.pathname), n = f$.routeMeta(t)?.route.nav || "", r = CQ.DIRECT_MANAGE_NAV[e];
+function sJt(e) {
+	let t = decodeURIComponent(location.pathname), n = d$.routeMeta(t)?.route.nav || "", r = CQ.DIRECT_MANAGE_NAV[e];
 	if (r) return jQ() === r;
 	if (e === "manage") {
 		let e = jQ();
@@ -155255,14 +155272,14 @@ function oJt(e) {
 	}
 	return e === "jav" ? t === "/jav" || BQ() : e === "anime" ? t === "/anime" || RQ() : e === "movie" ? t === "/movie" || zQ() : e === "shorts" ? X.orient === e6 : e === "" ? t === "/" && !jQ() && !X.state && !BQ() && !RQ() && !zQ() && X.orient !== "portrait" : a6[e] ? n === e && X.orient !== "portrait" : (n === "series" || n === "agencies") && !$.appSettings.sidebarOrder.includes(n) ? e === "studios" : n ? n === e : t === "/" && X.state === e && X.orient !== "portrait";
 }
-function sJt(e) {
-	return e === "shorts" ? "" : twe(e) || (CQ.DIRECT_MANAGE_NAV[e] ? IQ(CQ.DIRECT_MANAGE_NAV[e]) : e === "manage" ? IQ() : e === "jav" ? "/jav" : e === "anime" ? "/?anime=1" : e === "movie" ? "/movie?tab=discover" : e === "" ? "/" : a6[e] || f$.routePathOf("nav", e) || "");
-}
 function cJt(e) {
+	return e === "shorts" ? "" : twe(e) || (CQ.DIRECT_MANAGE_NAV[e] ? IQ(CQ.DIRECT_MANAGE_NAV[e]) : e === "manage" ? IQ() : e === "jav" ? "/jav" : e === "anime" ? "/?anime=1" : e === "movie" ? "/movie?tab=discover" : e === "" ? "/" : a6[e] || d$.routePathOf("nav", e) || "");
+}
+function lJt(e) {
 	let t = twe(e);
 	if (t === location.pathname + location.search + location.hash) return;
 	if (kQ(), t) {
-		f$.navigatePath(t);
+		d$.navigatePath(t);
 		return;
 	}
 	if (CQ.DIRECT_MANAGE_NAV[e]) {
@@ -155274,37 +155291,37 @@ function cJt(e) {
 		return;
 	}
 	if (e === "jav") {
-		f$.navigatePath("/jav");
+		d$.navigatePath("/jav");
 		return;
 	}
 	if (e === "anime") {
-		f$.navigatePath("/?anime=1");
+		d$.navigatePath("/?anime=1");
 		return;
 	}
 	if (e === "movie") {
-		f$.navigatePath("/movie?tab=discover");
+		d$.navigatePath("/movie?tab=discover");
 		return;
 	}
 	if (e === "") {
-		qQ();
+		KQ();
 		return;
 	}
-	let n = a6[e] ? null : f$.routePathOf("nav", e);
-	n ? f$.openRoutePath(n) : (e === "shorts" ? (X.orient = e6, X.state = "") : (X.orient = "", X.state = e), ix(), f$.route(KQ()), m$(), ZQ());
+	let n = a6[e] ? null : d$.routePathOf("nav", e);
+	n ? d$.openRoutePath(n) : (e === "shorts" ? (X.orient = e6, X.state = "") : (X.orient = "", X.state = e), ix(), d$.route(GQ()), p$(), XQ());
 }
-var lJt = /* @__PURE__ */ new Set([
+var uJt = /* @__PURE__ */ new Set([
 	"/performers",
 	"/creators",
 	"/studios",
 	"/agencies",
 	"/series"
 ]);
-function WQ() {
+function UQ() {
 	let e = decodeURIComponent(location.pathname), t = e.split("/").filter(Boolean);
 	H8 && U8 !== QZ.currentSelectSurface() && eQ(!1, !0);
 	let n = t.length > 1 && Object.prototype.hasOwnProperty.call(l6, t[0]), r = new URLSearchParams(location.search), i = r.get("media") || "", a = n ? aQ.entityPageView || (i === "photos" || i === "online" ? i : "videos") : "", o = s6(e) || e === "/trash", s = qGt(e, location.search);
 	KGt(e, location.search), (e === "/jav" || UD(e)) && H8 && eQ(!1, !0);
-	let c = e === "/tags", l = lJt.has(e) && (e !== "/performers" || r.get("scope") !== "online"), u = o || [
+	let c = e === "/tags", l = uJt.has(e) && (e !== "/performers" || r.get("scope") !== "online"), u = o || [
 		"people",
 		"videos",
 		"photos",
@@ -155312,7 +155329,7 @@ function WQ() {
 	].includes(a) || c || l || e === "/follow" || zZ(e, location.search) || UD(e), d = o || n || e === "/follow" || s;
 	J("#selectMode").hidden = !u, J("#density").hidden = !d, fQ(), !u && H8 && eQ(!1, !0);
 }
-function uJt() {
+function dJt() {
 	let e = [...document.querySelectorAll("[data-filter-frame]")], t = e.find((e) => e.offsetParent !== null);
 	(t !== CQ.mobileFilterHost || location.pathname !== CQ.mobileFilterPath) && (CQ.mobileFilterScroll = null), CQ.mobileFilterHost = t, CQ.mobileFilterPath = location.pathname;
 	let n = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight)), r = !!t?.querySelector(":focus-visible,input:focus,select:focus,textarea:focus,[aria-expanded=\"true\"]");
@@ -155330,22 +155347,22 @@ function uJt() {
 		});
 	}
 }
-function dJt() {
-	uJt(), [".board-filter-frame", "#count"].forEach((e) => {
+function fJt() {
+	dJt(), [".board-filter-frame", "#count"].forEach((e) => {
 		let t = J(e), n = t && getComputedStyle(t), r = n ? parseFloat(n.top) : NaN, i = !!t && n.position === "sticky" && t.offsetParent !== null && window.scrollY > 0 && Number.isFinite(r) && t.getBoundingClientRect().top - (parseFloat(n.translate.split(" ")[1]) || 0) <= r + 1;
 		t && t.classList.toggle("is-stuck", i), t?.matches(".board-filter-frame") && t.classList.toggle("board-is-stuck", i);
 	});
 }
-function GQ() {
+function WQ() {
 	CQ.stickyFrame ||= BZ.frame(() => {
-		CQ.stickyFrame = 0, dJt();
+		CQ.stickyFrame = 0, fJt();
 	});
 }
-function fJt() {
-	v$.followSidebarFilters = () => ({
-		provider: [...v$.followProviders][0] || "",
-		dur_min: v$.followDurMin || "",
-		dur_max: v$.followDurMax || ""
+function pJt() {
+	_$.followSidebarFilters = () => ({
+		provider: [..._$.followProviders][0] || "",
+		dur_min: _$.followDurMin || "",
+		dur_max: _$.followDurMax || ""
 	}), BZ.handler(J("#filterBtn"), "onclick", () => OQ(!J("#drawer").classList.contains("open"))), CQ.SIDEBAR_ITEMS = wwe, CQ.MANAGE_SECTIONS = Z5, CQ.MANAGE_MENU_SECTIONS = Q5, CQ.manageMenuSections = () => Twe(X8 === !0, $.appSettings.manageOrder), CQ.OPTIONAL_SIDEBAR_ITEMS = Ewe, CQ.NAV_CATALOG = Dwe, CQ.DIRECT_MANAGE_NAV = Owe, CQ.settingsHost = () => ({
 		selectSection: (e) => f5(kx(e), {
 			replace: !0,
@@ -155359,25 +155376,25 @@ function fJt() {
 		themeOptions: ATe,
 		videoLayouts: W7,
 		followInitialRanges: JGt,
-		videoLayout: () => HQ(),
-		setVideoLayout: iJt,
-		censored: a$,
-		setCensored: fYt,
-		sfwShortcut: pYt,
-		setSfwShortcut: mYt,
+		videoLayout: () => tJt(),
+		setVideoLayout: aJt,
+		censored: i$,
+		setCensored: pYt,
+		sfwShortcut: mYt,
+		setSfwShortcut: hYt,
 		highContrast: () => document.documentElement.classList.contains("board-high-contrast"),
-		setHighContrast: hYt,
+		setHighContrast: gYt,
 		receipt: (e) => NZ.actionReceipt(e),
 		failure: NZ.actionFailure,
 		syncRemote: (e) => OTe(e, (e, t) => $.settingsEffects[e]?.(t)),
-		openConfiguration: () => f$.navigatePath("/settings/library"),
+		openConfiguration: () => d$.navigatePath("/settings/library"),
 		attached: () => $.syncGlassOptics(),
 		configurable: () => i6("/healthz").then((e) => (rx({ runtimeConfigurable: !!e.configurable }), X8)).catch(() => null)
-	}), BZ.handler(J("#settingsBtn"), "onclick", () => void AQ()), CQ.lastManagePageLabel = "", CQ.manageHeaderSkeleton = "", CQ.manageHeaderRoot = () => J("[data-manage-header]"), window.__scrolling = !1, CQ.scrollT = null, CQ.stickyFrame = 0, CQ.mobileFilterScroll = null, CQ.mobileFilterHost = null, CQ.mobileFilterPath = "", BZ.listen(document, "focusin", GQ), BZ.listen(document, "focusout", GQ), BZ.listen(window, "scroll", () => {
-		GQ(), location.pathname === "/follow" && b$() && rx({ followScrollY: scrollY }), window.__scrolling = !0, N8(), clearTimeout(CQ.scrollT), CQ.scrollT = BZ.delay(() => {
+	}), BZ.handler(J("#settingsBtn"), "onclick", () => void AQ()), CQ.lastManagePageLabel = "", CQ.manageHeaderSkeleton = "", CQ.manageHeaderRoot = () => J("[data-manage-header]"), window.__scrolling = !1, CQ.scrollT = null, CQ.stickyFrame = 0, CQ.mobileFilterScroll = null, CQ.mobileFilterHost = null, CQ.mobileFilterPath = "", BZ.listen(document, "focusin", WQ), BZ.listen(document, "focusout", WQ), BZ.listen(window, "scroll", () => {
+		WQ(), location.pathname === "/follow" && y$() && rx({ followScrollY: scrollY }), window.__scrolling = !0, N8(), clearTimeout(CQ.scrollT), CQ.scrollT = BZ.delay(() => {
 			window.__scrolling = !1;
 		}, 180);
-	}, { passive: !0 }), BZ.listen(window, "resize", GQ, { passive: !0 }), BZ.handler(J("#scrim"), "onclick", () => OQ(!1));
+	}, { passive: !0 }), BZ.listen(window, "resize", WQ, { passive: !0 }), BZ.handler(J("#scrim"), "onclick", () => OQ(!1));
 }
 // src/application/catalog.js
 var Q = {
@@ -155417,43 +155434,43 @@ var Q = {
 	junkQueueHelpers: void 0,
 	junkQueueActions: void 0
 };
-function pJt() {
-	Q.initialParams.has("loc") || (X.loc = mJt(X.loc), ix());
+function mJt() {
+	Q.initialParams.has("loc") || (X.loc = hJt(X.loc), ix());
 }
-function mJt(e) {
+function hJt(e) {
 	return NWe(e, $.sourceOnline);
 }
-function KQ(e = X) {
+function GQ(e = X) {
 	return PWe(e);
 }
-function hJt() {
+function gJt() {
 	rx(IWe(FWe(X, $.appSettings, NZ.rollSeed)));
 }
-function qQ(e = null) {
-	hJt(), e && (Object.assign(X, e), ix()), f$.route(e ? KQ() : "/"), Q.clearSearchField(), c$(!1), m$(), ZQ();
+function KQ(e = null) {
+	gJt(), e && (Object.assign(X, e), ix()), d$.route(e ? GQ() : "/"), Q.clearSearchField(), s$(!1), p$(), XQ();
 }
-function gJt(e, t = null) {
+function _Jt(e, t = null) {
 	let n = e.id;
-	!e.medium || e.medium === "video" ? u$(n, !0, null, t) : e.medium === "image" && e.location !== "online" ? window.open("/photo?id=" + n, "_blank", "noopener") : _Jt(e).catch((e) => NZ.actionFailure(U("shell:receipt.genericAction"), Error(aQ.sourceHint(e.message))));
+	!e.medium || e.medium === "video" ? l$(n, !0, null, t) : e.medium === "image" && e.location !== "online" ? window.open("/photo?id=" + n, "_blank", "noopener") : vJt(e).catch((e) => NZ.actionFailure(U("shell:receipt.genericAction"), Error(aQ.sourceHint(e.message))));
 }
-async function _Jt(e) {
+async function vJt(e) {
 	await a$e(await i6("/api/reveal", {
 		method: "POST",
 		body: JSON.stringify({ id: e.id })
 	}), () => NZ.toast({ text: U("shell:sourceTools.revealed") }));
 }
-function vJt(e) {
+function yJt(e) {
 	return Q.mixRelatedCache.has(e) || Q.mixRelatedCache.set(e, i6("/api/related?id=" + e + "&limit=28").then((t) => (t.items || []).filter((t) => t.id !== e)).catch((t) => {
 		throw Q.mixRelatedCache.delete(e), t;
 	})), Q.mixRelatedCache.get(e);
 }
-function yJt(e, t) {
-	vZ()?.miniplayerTakesCard(e) ? vZ().miniplayerPlay(e.id) : bJt(e, t);
-}
 function bJt(e, t) {
-	e.edition_group ? wYt(e.edition_group.seed_id, e.id, !0, t) : e.part_group ? TYt(e.part_group.seed_id, e.id, !0, t) : u$(e.id, !0, null, t);
+	vZ()?.miniplayerTakesCard(e) ? vZ().miniplayerPlay(e.id) : xJt(e, t);
 }
-async function xJt(e, t) {
+function xJt(e, t) {
+	e.edition_group ? TYt(e.edition_group.seed_id, e.id, !0, t) : e.part_group ? EYt(e.part_group.seed_id, e.id, !0, t) : l$(e.id, !0, null, t);
+}
+async function SJt(e, t) {
 	try {
 		let n = await i6("/api/watch-later", {
 			method: "POST",
@@ -155470,7 +155487,7 @@ async function xJt(e, t) {
 		NZ.actionFailure(U("shell:watchLater.updateAction"), e);
 	}
 }
-async function SJt(e, t) {
+async function CJt(e, t) {
 	try {
 		await i6("/api/batch", {
 			method: "POST",
@@ -155478,7 +155495,7 @@ async function SJt(e, t) {
 				ids: [e.id],
 				operation: t
 			})
-		}), await $Q();
+		}), await QQ();
 		let n = t === "restore" ? "dispose" : "restore";
 		NZ.actionReceipt(U(t === "restore" ? "shell:trash.restored" : "shell:trash.movedToTrash"), { undo: async () => {
 			await i6("/api/batch", {
@@ -155488,13 +155505,13 @@ async function SJt(e, t) {
 					operation: n,
 					...n === "dispose" ? { disposal_reason: e.disposal_reason ?? null } : {}
 				})
-			}), await $Q();
+			}), await QQ();
 		} });
 	} catch (e) {
 		throw NZ.actionFailure(U("shell:receipt.genericAction"), e), e;
 	}
 }
-async function CJt(e, t, n, r) {
+async function wJt(e, t, n, r) {
 	let i = Number(e.rating) || 0, a = _Ee(i, t), o = async (t, r) => {
 		let i = (await i6("/api/feedback", {
 			method: "POST",
@@ -155514,7 +155531,7 @@ async function CJt(e, t, n, r) {
 		throw r?.aborted || NZ.actionFailure(U("shell:ratingAction.label"), e), e;
 	}
 }
-async function wJt(e) {
+async function TJt(e) {
 	let t = new URLSearchParams();
 	if (BQ() && t.set("jav", "1"), RQ() && t.set("anime", "1"), zQ() && t.set("movie", "1"), e.type === "entity" ? (t.set("scope_kind", e.kind), t.set("scope_name", e.name)) : e.type === "item" && t.set("id", String(e.id)), e.type === "home" && X.state && t.set("state", X.state), e.type !== "item") {
 		let e = aQ.activeFilterState();
@@ -155544,7 +155561,7 @@ async function wJt(e) {
 	}
 	return VGt(t.toString(), Q.topsQueryParams(e).toString());
 }
-function TJt(e, t) {
+function EJt(e, t) {
 	if (t.browse !== "folders") {
 		if (e.type === "home" && location.pathname !== "/wall" && t.state !== "ads" && (s6(location.pathname) || location.pathname === "/trash")) return {
 			listScope: xw({
@@ -155575,35 +155592,35 @@ function TJt(e, t) {
 		}
 	}
 }
-function EJt(e) {
+function DJt(e) {
 	let t = cQ();
-	t.type !== "entity" && XQ({ tags: MJt(e) }), p$({
+	t.type !== "entity" && YQ({ tags: NJt(e) }), f$({
 		filters: { ...e },
-		columns: TJt(t, e)
-	}), QQ();
+		columns: EJt(t, e)
+	}), ZQ();
 }
-async function DJt(e) {
-	let t = ++Q.facetCountsSeq, [n] = await wJt(e);
-	t === Q.facetCountsSeq && (e.type === "home" && (s$.facets = n), p$({ latest: lYt(n, e) }));
+async function OJt(e) {
+	let t = ++Q.facetCountsSeq, [n] = await TJt(e);
+	t === Q.facetCountsSeq && (e.type === "home" && (o$.facets = n), f$({ latest: uYt(n, e) }));
 }
-function JQ(e) {
+function qQ(e) {
 	let t = cQ();
 	if (t.type === "entity") {
 		let n = { ...t.filters };
-		e(n), uQ(t.kind, t.name, n), EJt(n), DJt(cQ());
+		e(n), uQ(t.kind, t.name, n), DJt(n), OJt(cQ());
 	} else if (t.type === "item") {
 		let t = aQ.cloneBarsContext(z8);
-		if (c$(!1), rx({ detailReturnBarsContext: null }), t && t.type === "entity") {
-			e(t.filters), uQ(t.kind, t.name, t.filters) ? ZQ() : rx({ pageOpens: Z8 + 1 });
+		if (s$(!1), rx({ detailReturnBarsContext: null }), t && t.type === "entity") {
+			e(t.filters), uQ(t.kind, t.name, t.filters) ? XQ() : rx({ pageOpens: Z8 + 1 });
 			return;
 		}
 		e(X), rx({ barsContext: {
 			type: "home",
 			filters: X
-		} }), f$.route(KQ()), EQ(), ZQ();
-	} else e(X), ix(), f$.route(KQ()), EJt(X), DJt(R8);
+		} }), d$.route(GQ()), EQ(), XQ();
+	} else e(X), ix(), d$.route(GQ()), DJt(X), OJt(R8);
 }
-function OJt() {
+function kJt() {
 	return {
 		tiers: null,
 		tiersPending: !1,
@@ -155621,19 +155638,19 @@ function OJt() {
 		combo: [],
 		comboHidden: !0,
 		comboHost: J("#combo"),
-		actions: kJt(),
+		actions: AJt(),
 		helpers: {
-			wireDrag: o$,
+			wireDrag: a$,
 			wireScroller: (e) => {
 				e && U6(e);
 			}
 		}
 	};
 }
-function YQ() {
-	Q.catalogFilterProps && XQ({});
+function JQ() {
+	Q.catalogFilterProps && YQ({});
 }
-function XQ(e) {
+function YQ(e) {
 	let t = J("#catalogFilter"), n = t.style.display === "none" || document.body.matches(".entity-open,.index-open"), r = new URLSearchParams(location.search).get("anime"), i = new URLSearchParams(location.search).get("movie"), a = X.anime === "1" || X.anime === "hentai" || r === "1" || r === "hentai" || X.movie === "1" || i === "1", o = $.appSettings.homeTiers === !1 || a;
 	e = {
 		...e,
@@ -155645,36 +155662,36 @@ function XQ(e) {
 			revision: Q.controller.revision
 		}
 	}, Q.catalogFilterProps = {
-		...Q.catalogFilterProps || OJt(),
+		...Q.catalogFilterProps || kJt(),
 		...e
-	}, Q.catalogFilterMounting || (Qx(t) ? n5(t, e) : (!t.firstChild && !n && (t.innerHTML = VUe(Q.catalogViews(), Q.catalogFilterProps.state, jJt(), !o), R6(t)), Q.catalogFilterMounting = t5("catalog-filter", Q.catalogFilterProps, {
+	}, Q.catalogFilterMounting || (Qx(t) ? n5(t, e) : (!t.firstChild && !n && (t.innerHTML = VUe(Q.catalogViews(), Q.catalogFilterProps.state, MJt(), !o), R6(t)), Q.catalogFilterMounting = t5("catalog-filter", Q.catalogFilterProps, {
 		container: t,
 		isCurrent: () => !0
 	}).then(() => n5(t, Q.catalogFilterProps)).finally(() => {
 		Q.catalogFilterMounting = null;
 	})));
 }
-function kJt() {
+function AJt() {
 	return {
 		currentHref: () => {
-			let e = new URL(KQ(), location.origin);
+			let e = new URL(GQ(), location.origin);
 			return e.searchParams.set("loc", X.loc || ""), e.searchParams.set("thumb", X.thumb || "0"), e.searchParams.set("sort", X.sort || ""), e.searchParams.set("dir", X.dir || ""), e.pathname + e.search;
 		},
 		openEntity: (e, t) => mQ(e, t),
 		setView: (e) => {
-			X.state = e, X.state_any = "", ix(), XQ({ state: e }), f$.route(KQ()), ZQ();
+			X.state = e, X.state_any = "", ix(), YQ({ state: e }), d$.route(GQ()), XQ();
 		},
-		toggleTag: (e) => BJt(e),
+		toggleTag: (e) => VJt(e),
 		search: (e) => {
-			Q.rememberSearchValue(), c$(!1), X.q = e, X.q_any = "", ix(), XQ({ query: e }), f$.route(X.jav === "1" ? KQ() : X.q ? "/?q=" + encodeURIComponent(X.q) : "/", !0);
+			Q.rememberSearchValue(), s$(!1), X.q = e, X.q_any = "", ix(), YQ({ query: e }), d$.route(X.jav === "1" ? GQ() : X.q ? "/?q=" + encodeURIComponent(X.q) : "/", !0);
 		},
-		chooseFacet: (e, t) => JQ((n) => {
+		chooseFacet: (e, t) => qQ((n) => {
 			n[e] = n[e] === t ? "" : t, wA.includes(e) && (n[e + "_any"] = "");
 		}),
-		clearFilter: (e) => JQ((t) => {
+		clearFilter: (e) => qQ((t) => {
 			t[e] = "";
 		}),
-		clearAll: () => JQ((e) => {
+		clearAll: () => qQ((e) => {
 			for (let t of [
 				"tag",
 				"creator",
@@ -155686,27 +155703,27 @@ function kJt() {
 			]) e[t] = "";
 		}),
 		setSort: (e, t) => {
-			X.sort = e, X.dir = t, ix(), i$();
+			X.sort = e, X.dir = t, ix(), r$();
 		},
-		reshuffle: () => uYt(),
+		reshuffle: () => dYt(),
 		showAll: () => {
-			X.thumb = "0", ix(), XQ({ previewOnly: !1 }), i$();
+			X.thumb = "0", ix(), YQ({ previewOnly: !1 }), r$();
 		},
 		setLayout: (e) => {
-			BQ() ? nJt(e) : tJt(e);
+			BQ() ? rJt(e) : nJt(e);
 		},
 		moreTops: async (e) => {
 			let t = Q.catalogTopsPages;
 			if (!t) return [];
 			let n = t[e] + 1, r = (await HGt(Q.topsQueryParams(t.context, n).toString()))[e] || [];
-			return t[e] = n, e === "performers" ? r.map(NJt) : r.map(PJt);
+			return t[e] = n, e === "performers" ? r.map(PJt) : r.map(FJt);
 		},
 		emptyTrash: () => {
-			zJt();
+			BJt();
 		}
 	};
 }
-function AJt() {
+function jJt() {
 	return BQ() ? {
 		name: "jav-layout",
 		label: U("shell:cardLayout.jav"),
@@ -155715,34 +155732,34 @@ function AJt() {
 	} : VQ() ? {
 		name: "home-layout",
 		label: U("shell:cardLayout.home"),
-		value: HQ(),
+		value: tJt(),
 		options: W7
 	} : null;
 }
-function jJt() {
+function MJt() {
 	return {
 		sorts: lQ(X.sort, X.dir),
-		layout: AJt(),
+		layout: jJt(),
 		state: X.state || "",
 		query: X.q || "",
 		trash: X.state === "trash",
 		previewOnly: X.thumb === "1" && X.state !== "trash"
 	};
 }
-function MJt(e) {
+function NJt(e) {
 	return Q.catalogTagRows.map((t) => ({
 		...t,
 		selected: Q.tagPressed(e.tag, t.k)
 	}));
 }
-function NJt(e) {
+function PJt(e) {
 	return {
 		...e,
 		name: e.k,
 		ringHtml: c8(e.k, e, null)
 	};
 }
-function PJt(e) {
+function FJt(e) {
 	return {
 		name: e.k,
 		has_logo: e.has_logo,
@@ -155751,27 +155768,27 @@ function PJt(e) {
 		logo: e.has_logo ? o8(e.k, "icon", e.logo_version) : ""
 	};
 }
-function FJt(e, t) {
-	Q.barsPendingSeq = t, Q.catalogFilterProps?.tiers ? XQ({
+function IJt(e, t) {
+	Q.barsPendingSeq = t, Q.catalogFilterProps?.tiers ? YQ({
 		tiersPending: !0,
 		tiersError: "",
 		state: e.state || ""
-	}) : (Q.barsRendered = "", XQ({
+	}) : (Q.barsRendered = "", YQ({
 		tiers: null,
 		tiersPending: !0,
 		tiersError: "",
 		state: e.state || ""
 	}));
 }
-function IJt(e, t) {
-	Q.barsPendingSeq === e && (Q.barsPendingSeq = 0, XQ({
+function LJt(e, t) {
+	Q.barsPendingSeq === e && (Q.barsPendingSeq = 0, YQ({
 		tiersPending: !1,
 		tiersError: t ? O4(t) : ""
 	}));
 }
-async function ZQ() {
+async function XQ() {
 	let e = ++Q.barsRequestSeq;
-	if (p$(), !y9e(location.pathname) || R8.type === "item") return;
+	if (f$(), !y9e(location.pathname) || R8.type === "item") return;
 	let t = cQ(), n = aQ.activeFilterState(), r = JSON.stringify([
 		t,
 		n,
@@ -155779,28 +155796,28 @@ async function ZQ() {
 		X.seed || "",
 		BQ()
 	]);
-	FJt(n, e);
+	IJt(n, e);
 	let i;
 	try {
-		i = await wJt(t);
+		i = await TJt(t);
 	} catch (t) {
-		throw IJt(e, t), t;
+		throw LJt(e, t), t;
 	}
 	let [a, o] = i;
 	if (e !== Q.barsRequestSeq) {
-		IJt(e);
+		LJt(e);
 		return;
 	}
 	let s = r + "\n" + JSON.stringify([a, o]);
 	if (s === Q.barsRendered) {
-		Q.barsPendingSeq = 0, XQ({ tiersPending: !1 }), CQ.sidebarCatalog && p$({
+		Q.barsPendingSeq = 0, YQ({ tiersPending: !1 }), CQ.sidebarCatalog && f$({
 			content: CQ.sidebarCatalog,
 			filters: { ...n },
-			columns: TJt(t, n)
+			columns: EJt(t, n)
 		});
 		return;
 	}
-	Q.barsRendered = s, t.type === "home" && (s$.facets = a);
+	Q.barsRendered = s, t.type === "home" && (o$.facets = a);
 	let c = a.tags || [];
 	A7e(o.performers), A7e(o.studios);
 	let l = t.type === "home" && !BQ() && !X.state && !X.q && !a.locations.some((e) => e.n > 0);
@@ -155814,49 +155831,49 @@ async function ZQ() {
 		k: e.k,
 		label: F8(e.k),
 		n: e.n ?? null
-	})), Q.barsPendingSeq = 0, XQ({
+	})), Q.barsPendingSeq = 0, YQ({
 		tiers: {
 			key: String(Q.barsRequestSeq),
-			performers: o.performers.map(NJt),
-			studios: o.studios.map(PJt)
+			performers: o.performers.map(PJt),
+			studios: o.studios.map(FJt)
 		},
 		tiersPending: !1,
 		empty: l,
-		tags: MJt(n),
+		tags: NJt(n),
 		views: Q.catalogViews(),
 		state: n.state || ""
-	}), QQ(), CQ.sidebarCatalog = {
+	}), ZQ(), CQ.sidebarCatalog = {
 		kind: "catalog",
 		key: String(++CQ.sidebarContentSeq),
-		facets: lYt(a, t)
-	}, p$({
+		facets: uYt(a, t)
+	}, f$({
 		content: CQ.sidebarCatalog,
 		filters: { ...n },
 		latest: null,
-		columns: TJt(t, n)
+		columns: EJt(t, n)
 	});
 }
-function LJt(e, t) {
-	s$.total = e, X.state === "trash" && (QZ.trashCount = {
-		total: s$.total,
+function RJt(e, t) {
+	o$.total = e, X.state === "trash" && (QZ.trashCount = {
+		total: o$.total,
 		shown: t
 	}), Q.lastCount = {
 		at: location.pathname + location.search,
-		total: s$.total,
+		total: o$.total,
 		shown: t
-	}, XQ({ count: {
-		total: s$.total,
+	}, YQ({ count: {
+		total: o$.total,
 		shown: t
 	} });
 }
-function RJt() {
+function zJt() {
 	let e = Q.lastCount;
 	return e && e.at === location.pathname + location.search ? {
 		total: e.total,
 		shown: e.shown
 	} : null;
 }
-function zJt() {
+function BJt() {
 	let e = QZ.trashCount?.total ?? 0;
 	return lr({
 		title: U("shell:trash.empty"),
@@ -155876,17 +155893,17 @@ function zJt() {
 				})).join("\n"));
 				NZ.actionReceipt(U("shell:trash.purged", { count: e.purged }));
 			} finally {
-				await $Q();
+				await QQ();
 			}
 		}
 	});
 }
-function BJt(e) {
-	JQ((t) => {
+function VJt(e) {
+	qQ((t) => {
 		t.tag = e ? Q.withTagToggled(t.tag, e) : "";
 	});
 }
-function VJt(e) {
+function HJt(e) {
 	let t = [];
 	e.creator && t.push({
 		kind: "clear",
@@ -155932,63 +155949,63 @@ function VJt(e) {
 		label: F8(e)
 	})), t;
 }
-function QQ() {
-	XQ({
-		combo: VJt(X),
+function ZQ() {
+	YQ({
+		combo: HJt(X),
 		comboHidden: !Q.catalogOnScreen()
 	});
 }
-async function $Q() {
-	let e = f$.claimSurface(f$.surfacePath());
+async function QQ() {
+	let e = d$.claimSurface(d$.surfacePath());
 	if (rx({
 		barsContext: {
 			type: "home",
 			filters: X
 		},
 		detailReturnBarsContext: null
-	}), c$(!1), X.state === "ads") return ZJt(e);
-	Q.controller.page === "/junk-files" && e$(), bQ(), EQ();
-	let t = UJt(e);
-	return GZ(location.pathname) && X.browse !== "folders" && X.anime !== "1" && X.anime !== "hentai" ? bKt() : qZ(), QQ(), J("#count").classList.remove("manage-static", "junkcount"), t;
+	}), s$(!1), X.state === "ads") return QJt(e);
+	Q.controller.page === "/junk-files" && $Q(), bQ(), EQ();
+	let t = WJt(e);
+	return GZ(location.pathname) && X.browse !== "folders" && X.anime !== "1" && X.anime !== "hentai" ? bKt() : qZ(), ZQ(), J("#count").classList.remove("manage-static", "junkcount"), t;
 }
-function HJt(e) {
+function UJt(e) {
 	Q.controller.settle(e);
 }
-function e$() {
+function $Q() {
 	let e = J("#grid");
 	N8(e), r5(e), Q.controller.clear(), e.innerHTML = "";
 }
-function UJt(e) {
-	return qJt("/", XJt, e, { place: qYt });
-}
 function WJt(e) {
-	return qJt("/junk-files", nYt, e);
+	return JJt("/", ZJt, e, { place: JYt });
 }
-function t$() {
+function GJt(e) {
+	return JJt("/junk-files", rYt, e);
+}
+function e$() {
 	return !!Zx(J("#grid"));
 }
-function GJt() {
-	return Q.controller.taken(t$());
+function KJt() {
+	return Q.controller.taken(e$());
 }
-function KJt(e) {
+function qJt(e) {
 	n5(J("#grid"), e);
 }
-function qJt(e, t, n, r = {}) {
+function JJt(e, t, n, r = {}) {
 	let i = J("#grid");
-	Q.controller.page && Q.controller.page !== e && e$();
-	let a = Q.controller.begin(e, t$()), o = t();
-	if (!a.mount) return KJt(o), a.settled;
+	Q.controller.page && Q.controller.page !== e && $Q();
+	let a = Q.controller.begin(e, e$()), o = t();
+	if (!a.mount) return qJt(o), a.settled;
 	N8(i);
 	let s = () => r5(i);
 	return a.signal.addEventListener("abort", s, { once: !0 }), t5(e, o, {
 		...r,
 		container: i,
-		isCurrent: () => f$.surfaceCurrent(n) && a.isCurrent()
+		isCurrent: () => d$.surfaceCurrent(n) && a.isCurrent()
 	}).catch((e) => console.error(e)).finally(() => {
-		a.signal.removeEventListener("abort", s), a.finish(t$());
+		a.signal.removeEventListener("abort", s), a.finish(e$());
 	}), a.settled;
 }
-function n$() {
+function t$() {
 	let e = VQ();
 	return Z7({
 		active: BQ() || e,
@@ -155996,38 +156013,38 @@ function n$() {
 		portrait: X.orient === e6
 	});
 }
-function JJt(e = U("shell:skeleton.loadingVideos")) {
+function YJt(e = U("shell:skeleton.loadingVideos")) {
 	let t = decodeURIComponent(location.pathname);
-	return t === "/junk-files" ? SWe(U("shell:skeleton.loadingJunkFiles")) : t === "/trash" && DS() !== "list" ? bWe("trash", e, YJt(), { actions: ["w-16"] }) : NUe(e, YJt());
+	return t === "/junk-files" ? SWe(U("shell:skeleton.loadingJunkFiles")) : t === "/trash" && DS() !== "list" ? bWe("trash", e, XJt(), { actions: ["w-16"] }) : NUe(e, XJt());
 }
-function YJt() {
-	return X ? Q7(n$()) : 16 / 9;
+function XJt() {
+	return X ? Q7(t$()) : 16 / 9;
 }
-function r$() {
-	GJt() && (N8(J("#grid")), KJt({
-		layout: n$(),
+function n$() {
+	KJt() && (N8(J("#grid")), qJt({
+		layout: t$(),
 		seekSeconds: $.appSettings.seekSeconds
 	})), aQ.entityPageCurrent() && (N8(J("#index [data-entity-hero]")), sQ({
-		layout: n$(),
+		layout: t$(),
 		seekSeconds: $.appSettings.seekSeconds
 	}));
 }
-function XJt() {
+function ZJt() {
 	let e = decodeURIComponent(location.pathname), t = s6(e), n = X.state === "trash";
 	return {
 		mode: "catalog",
 		helpers: Q.gridHelpers,
 		actions: Q.gridActions,
-		layout: n$(),
+		layout: t$(),
 		wall: e === "/wall",
 		restoreNavigation: B5(),
 		selectMode: H8,
 		selected: new Set(B8),
 		seekSeconds: $.appSettings.seekSeconds,
 		revision: Q.controller.revision,
-		wireDrag: o$,
-		settled: HJt,
-		skeletonHtml: () => JJt(),
+		wireDrag: a$,
+		settled: UJt,
+		skeletonHtml: () => YJt(),
 		filters: { ...X },
 		batchSize: $.appSettings.batchSize,
 		groupCollapse: $.appSettings.groupCollapse,
@@ -156039,8 +156056,8 @@ function XJt() {
 		}),
 		mix: t && e !== "/wall" && !n && X.browse !== "folders",
 		countRow: J("#count"),
-		onCount: LJt,
-		onCountFailed: () => XQ({ count: !1 }),
+		onCount: RJt,
+		onCountFailed: () => YQ({ count: !1 }),
 		empty: ({ trash: e, libraryEmpty: t }) => e ? {
 			icon: "trash",
 			title: U("shell:trash.emptyTitle"),
@@ -156052,12 +156069,12 @@ function XJt() {
 		canLoadMore: () => J("#stats").hidden && J("#index").hidden
 	};
 }
-function ZJt(e) {
+function QJt(e) {
 	let t = J("#count");
-	return Q.controller.page === "/junk-files" && t$() && !Q.controller.pending && t.querySelector(":scope > .peach-react:not([data-junk-count-skeleton])") || (e$(), bQ(U("shell:skeleton.loadingJunkFiles"))), EQ(), QQ(), t.classList.add("manage-static", "junkcount"), t.classList.remove("is-stuck"), WJt(e);
+	return Q.controller.page === "/junk-files" && e$() && !Q.controller.pending && t.querySelector(":scope > .peach-react:not([data-junk-count-skeleton])") || ($Q(), bQ(U("shell:skeleton.loadingJunkFiles"))), EQ(), ZQ(), t.classList.add("manage-static", "junkcount"), t.classList.remove("is-stuck"), GJt(e);
 }
-var QJt = "/api/ads/dispose-all", $Jt = "/api/ads/restore-all";
-function eYt(e, t, n) {
+var $Jt = "/api/ads/dispose-all", eYt = "/api/ads/restore-all";
+function tYt(e, t, n) {
 	return lr({
 		title: U("shell:batchJunk.disposeAll"),
 		body: H5(U("shell:batchJunk.confirmDisposeAll", { count: t }), "undo"),
@@ -156067,7 +156084,7 @@ function eYt(e, t, n) {
 		onConfirm: async () => {
 			let r;
 			try {
-				r = await i6(QJt, {
+				r = await i6($Jt, {
 					method: "POST",
 					body: JSON.stringify({
 						kind: e,
@@ -156077,18 +156094,18 @@ function eYt(e, t, n) {
 					})
 				});
 			} catch (e) {
-				throw e?.status === 400 ? (await $Q(), Error(U("shell:batchJunk.queueChanged"))) : e;
+				throw e?.status === 400 ? (await QQ(), Error(U("shell:batchJunk.queueChanged"))) : e;
 			}
-			await $Q(), NZ.actionReceipt(U("shell:batchJunk.doneDispose", { count: r.changed }), { undo: async () => {
-				await i6($Jt, {
+			await QQ(), NZ.actionReceipt(U("shell:batchJunk.doneDispose", { count: r.changed }), { undo: async () => {
+				await i6(eYt, {
 					method: "POST",
 					body: JSON.stringify({ ids: r.ids })
-				}), await $Q();
+				}), await QQ();
 			} });
 		}
 	});
 }
-async function tYt(e, t) {
+async function nYt(e, t) {
 	let n = [e.id], r = t === "dispose", i = t === "reconsider-junk";
 	try {
 		await i6("/api/batch", {
@@ -156098,7 +156115,7 @@ async function tYt(e, t) {
 				operation: t,
 				...r ? { disposal_reason: "junk" } : {}
 			})
-		}), await $Q();
+		}), await QQ();
 		let e = r ? "restore" : i ? "dismiss-junk" : "reconsider-junk";
 		NZ.actionReceipt(U(r ? "shell:trash.movedToTrash" : i ? "shell:batchJunk.reconsidered" : "shell:batchJunk.dismissed"), { undo: async () => {
 			await i6("/api/batch", {
@@ -156107,13 +156124,13 @@ async function tYt(e, t) {
 					ids: n,
 					operation: e
 				})
-			}), await $Q();
+			}), await QQ();
 		} });
 	} catch (e) {
 		throw NZ.actionFailure(U("shell:receipt.genericAction"), e), e;
 	}
 }
-function nYt() {
+function rYt() {
 	return {
 		...SA(location.search),
 		helpers: Q.junkQueueHelpers,
@@ -156123,12 +156140,12 @@ function nYt() {
 		selectMode: H8,
 		selected: new Set(B8),
 		countRow: J("#count"),
-		settled: HJt,
+		settled: UJt,
 		skeletonHtml: () => SWe(U("shell:skeleton.loadingJunkFiles")),
 		canLoadMore: () => J("#stats").hidden && J("#index").hidden
 	};
 }
-function rYt() {
+function iYt() {
 	Q.initialParams = new URLSearchParams(location.search), Q.resolveSort = (e, t, n = $.appSettings.defaultSort) => jWe(e, t, $.appSettings, n), rx(IWe(MWe(location, $.appSettings, NZ.rollSeed))), Q.searchValueSnapshot = {
 		text: "",
 		scrollLeft: 0
@@ -156150,7 +156167,7 @@ function rYt() {
 		};
 	};
 }
-function iYt() {
+function aYt() {
 	let e = cQ(), t = {
 		...aQ.activeFilterState(),
 		jav: BQ() ? "1" : "",
@@ -156159,9 +156176,9 @@ function iYt() {
 	};
 	return e.type === "entity" && e.kind !== "tag" && (t[e.kind] = e.name), t;
 }
-function aYt() {
+function oYt() {
 	BZ.handler(J("#wallBtn"), "onclick", () => {
-		eQ(!1, !0), f$.navigatePath(sXe(void 0, iYt()));
+		eQ(!1, !0), d$.navigatePath(sXe(void 0, aYt()));
 	}), Q.mixRelatedCache = /* @__PURE__ */ new Map(), Q.reduceMotion = () => matchMedia("(prefers-reduced-motion:reduce)").matches, Q.tagList = (e = X.tag) => String(e || "").split(",").filter(Boolean), Q.tagPressed = (e, t) => Q.tagList(e).includes(String(t)), Q.withTagToggled = (e, t) => {
 		let n = Q.tagList(e), r = n.indexOf(t);
 		return r >= 0 ? n.splice(r, 1) : n.push(t), n.join(",");
@@ -156172,30 +156189,30 @@ function aYt() {
 		tagLabel: (e) => F8(e)
 	}, Q.gridActions = {
 		wallPlayer: async (e, t, n) => {
-			let r = await _Z(s$.stageHost);
+			let r = await _Z(o$.stageHost);
 			return n.throwIfAborted(), r.mountWallPlayer(e, t, n);
 		},
-		wallDetails: bJt,
-		open: (e, t) => yJt(e, t),
-		openResource: (e, t) => vZ()?.miniplayerTakesCard(e) ? vZ().miniplayerPlay(e.id) : gJt(e, t),
-		openShort: (e) => vZ()?.miniplayerTakesCard(e) ? vZ().miniplayerPlay(e.id) : d$(e.id),
-		openShorts: () => d$(),
-		openMix: (e, t) => CYt(e, e, !0, t),
-		openPlaylist: (e, t) => void EYt(e, t, !0),
+		wallDetails: xJt,
+		open: (e, t) => bJt(e, t),
+		openResource: (e, t) => vZ()?.miniplayerTakesCard(e) ? vZ().miniplayerPlay(e.id) : _Jt(e, t),
+		openShort: (e) => vZ()?.miniplayerTakesCard(e) ? vZ().miniplayerPlay(e.id) : u$(e.id),
+		openShorts: () => u$(),
+		openMix: (e, t) => wYt(e, e, !0, t),
+		openPlaylist: (e, t) => void DYt(e, t, !0),
 		openEntity: (e, t) => mQ(e, t),
-		openUnowned: () => qQ({ owner: "none" }),
+		openUnowned: () => KQ({ owner: "none" }),
 		toggleTag: (e) => {
-			JQ((t) => {
+			qQ((t) => {
 				t.tag = Q.tagPressed(t.tag, e) ? "" : e;
 			});
 		},
 		toggleSelection: (e, t) => FKt(e, t),
 		selectCardRectangle: tQ,
-		watchLater: (e, t) => xJt(e, t),
-		rate: (e, t, n, r) => CJt(e, t, n, r),
-		resourceOperation: (e, t) => SJt(e, t),
-		mixRelated: (e) => vJt(e),
-		canFlip: () => !H8 && !a$() && !window.__scrolling && !Q.reduceMotion()
+		watchLater: (e, t) => SJt(e, t),
+		rate: (e, t, n, r) => wJt(e, t, n, r),
+		resourceOperation: (e, t) => CJt(e, t),
+		mixRelated: (e) => yJt(e),
+		canFlip: () => !H8 && !i$() && !window.__scrolling && !Q.reduceMotion()
 	}, Q.topsQueryParams = (e, t = 0) => {
 		let n = new URLSearchParams({
 			n: "60",
@@ -156224,36 +156241,36 @@ function aYt() {
 		href: e.k ? a6[e.k] : "/"
 	})), Q.TAGS_FIRST = 26, BZ.listen(J("#catalogFilter"), "click", (e) => {
 		let t = e.target.closest?.("[data-catalog-view]");
-		t && !e.defaultPrevented && (e.preventDefault(), kJt().setView(t.dataset.catalogView));
+		t && !e.defaultPrevented && (e.preventDefault(), AJt().setView(t.dataset.catalogView));
 	}), Q.catalogOnScreen = () => J("#index").hidden && J("#stats").hidden, Q.COMBO_LABELS = {
 		creator: U("shell:shared.creators"),
 		studio: U("shell:shared.studios"),
 		owner: U("shell:catalogFilter.credit")
 	}, Q.hideCatalogCombo = () => {
-		Q.catalogFilterProps && XQ({ comboHidden: !0 });
+		Q.catalogFilterProps && YQ({ comboHidden: !0 });
 	};
 }
-function oYt() {
+function sYt() {
 	Q.junkQueueHelpers = { badgeHtml: (e, t) => $.srcBadge(e, t) }, Q.junkQueueActions = {
 		selectRectangle: tQ,
 		navigate: (e) => {
-			H8 && eQ(!1, !0), f$.route(e);
+			H8 && eQ(!1, !0), d$.route(e);
 		},
 		toggleSelection: (e, t) => FKt(e, t),
 		selectAll: (e, t) => {
 			e.forEach((e) => t ? B8.add(e) : B8.delete(e)), eQ(B8.size > 0);
 		},
-		open: (e, t) => e.junk_kind === "image" ? window.open("/photo?id=" + e.id, "_blank", "noopener") : u$(e.id, !0, null, t),
+		open: (e, t) => e.junk_kind === "image" ? window.open("/photo?id=" + e.id, "_blank", "noopener") : l$(e.id, !0, null, t),
 		reveal: async (e) => {
 			try {
-				return await _Jt(e), "";
+				return await vJt(e), "";
 			} catch (e) {
 				return aQ.sourceHint(e.message);
 			}
 		},
-		operate: (e, t) => tYt(e, t),
+		operate: (e, t) => nYt(e, t),
 		disposeAll: (e, t, n) => {
-			eYt(e, t, n);
+			tYt(e, t, n);
 		}
 	};
 }
@@ -156280,7 +156297,7 @@ var $ = {
 	srcBadge: void 0,
 	CENSOR_KEY: void 0
 };
-async function sYt(e = !1) {
+async function cYt(e = !1) {
 	let t = BZ;
 	try {
 		let e = await V4e(t.signal);
@@ -156291,18 +156308,18 @@ async function sYt(e = !1) {
 		if (e) throw t;
 		return $.sourceOnline;
 	}
-	return document.body.classList.toggle("offline-source", Object.values($.sourceOnline).includes(!1)), pJt(), $.sourceOnline;
+	return document.body.classList.toggle("offline-source", Object.values($.sourceOnline).includes(!1)), mJt(), $.sourceOnline;
 }
-function i$() {
-	let e = f$.surfacePath();
-	if (!s6(e) || e === "/junk-files") return $Q();
+function r$() {
+	let e = d$.surfacePath();
+	if (!s6(e) || e === "/junk-files") return QQ();
 	let t = $.nextCatalogLoad();
-	return f5(KQ(), {
+	return f5(GQ(), {
 		replace: !0,
 		state: d5.navigation.location.state
 	}), t;
 }
-function cYt(e) {
+function lYt(e) {
 	if (e === "local") return {
 		kind: "glyph",
 		name: "hard-drive"
@@ -156323,7 +156340,7 @@ function cYt(e) {
 		cost: "free"
 	};
 }
-function lYt(e, t) {
+function uYt(e, t) {
 	let n = (e, t = (e) => w4(e, "label") || F8(e.k)) => (e || []).map((e) => ({
 		value: String(e.k),
 		label: t(e),
@@ -156334,7 +156351,7 @@ function lYt(e, t) {
 			value: e.k,
 			label: x6[e.k] || e.k,
 			n: e.n ?? null,
-			dot: cYt(e.k),
+			dot: lYt(e.k),
 			...$.sourceOffline(e.k) ? { offline: $.OFFLINE_HINT } : {}
 		})),
 		regions: n(e.regions),
@@ -156347,25 +156364,25 @@ function lYt(e, t) {
 		duration: !!e.stats?.duration
 	};
 }
-async function uYt(e = !1) {
-	if (e && (document.hidden || !s6(decodeURIComponent(location.pathname)) || s$.stageOpen() || s$.immerseOpen() || H8 || B8.size || document.activeElement === J("#q"))) return !1;
+async function dYt(e = !1) {
+	if (e && (document.hidden || !s6(decodeURIComponent(location.pathname)) || o$.stageOpen() || o$.immerseOpen() || H8 || B8.size || document.activeElement === J("#q"))) return !1;
 	if (!J("#stats").hidden) {
-		let e = decodeURIComponent(location.pathname), t = f$.routeMeta(e)?.route.refresh;
+		let e = decodeURIComponent(location.pathname), t = d$.routeMeta(e)?.route.refresh;
 		if (t === "skip") return;
 		if (e === "/playlists") {
 			gQ();
 			return;
 		}
 		let n = t === "reopen" ? e : "/stats";
-		nwe(), n === e ? f$.navigatePath(location.pathname + location.search + location.hash, !0, d5.navigation.location.state) : f$.navigatePath(n);
+		nwe(), n === e ? d$.navigatePath(location.pathname + location.search + location.hash, !0, d5.navigation.location.state) : d$.navigatePath(n);
 	} else if (J("#index").hidden) {
-		X.sort = "seed", X.dir = "", X.seed = NZ.rollSeed(), ix(), IZ(), XQ({ refreshing: !0 });
+		X.sort = "seed", X.dir = "", X.seed = NZ.rollSeed(), ix(), IZ(), YQ({ refreshing: !0 });
 		try {
 			nwe();
-			let e = i$();
-			await null, await Promise.all([e, ZQ()]);
+			let e = r$();
+			await null, await Promise.all([e, XQ()]);
 		} finally {
-			XQ({ refreshing: !1 });
+			YQ({ refreshing: !1 });
 		}
 		return e || window.scrollTo({
 			top: 0,
@@ -156373,35 +156390,35 @@ async function uYt(e = !1) {
 		}), !0;
 	}
 }
-function a$() {
+function i$() {
 	return document.body.classList.contains("censor");
 }
-function dYt(e) {
+function fYt(e) {
 	document.body.classList.toggle("censor", e), $.settingsStore.notify();
 }
-function fYt(e) {
-	localStorage.setItem($.CENSOR_KEY, e ? "1" : "0"), dYt(e), e && N8();
+function pYt(e) {
+	localStorage.setItem($.CENSOR_KEY, e ? "1" : "0"), fYt(e), e && N8();
 }
-function pYt() {
+function mYt() {
 	return QRe(localStorage.getItem("peach.sfw-shortcut")) || QRe("Shift+KeyS");
 }
-function mYt(e) {
+function hYt(e) {
 	e ? localStorage.setItem(qRe, $Re(e)) : localStorage.removeItem(qRe), $.settingsStore.notify();
 }
-function hYt(e) {
+function gYt(e) {
 	localStorage.setItem("peach.high-contrast", String(e)), document.documentElement.classList.toggle("board-high-contrast", e), $.settingsStore.notify();
 }
-function o$(e) {
+function a$(e) {
 	return U6(e, { drag: !0 });
 }
-function gYt() {
-	["#nrow", "#count"].forEach((e) => o$(J(e))), document.querySelectorAll(".tier,.srow").forEach(o$);
-}
 function _Yt() {
+	["#nrow", "#count"].forEach((e) => a$(J(e))), document.querySelectorAll(".tier,.srow").forEach(a$);
+}
+function vYt() {
 	let e = new URLSearchParams(location.search).get("id");
 	return /^\d+$/.test(e || "") ? Number(e) : void 0;
 }
-function vYt() {
+function yYt() {
 	$.sourceOnline = {}, $.sourceProblems = {}, $.sourceOffline = (e) => $.sourceOnline[e] === !1, $.OFFLINE_HINT = U("shell:storageOffline.hint"), $.OFFLINE_REASON = {
 		local: U("shell:storageOffline.localLabel"),
 		115: U("shell:storageOffline.drive115"),
@@ -156409,10 +156426,10 @@ function vYt() {
 	}, $.offlineReason = (e) => $.sourceProblems[e] || $.OFFLINE_REASON[e] || U("shell:storageOffline.other"), $.settingsStore = z7(), $.appSettings = $.settingsStore.value, DTe($.settingsStore), BZ.own(yTe($.settingsStore)), m4e($n), h4e($.appSettings.performerNameLanguage), $.saveSettings = () => $.settingsStore.save(), BZ.listen(window, "peach:preferences-save-failed", (e) => NZ.toast(e.detail, { warn: !0 })), document.documentElement.style.setProperty("--hover-delay", `${$.appSettings.hoverDelaySeconds}s`), hr($.appSettings.uiSounds), uee(), U7(), ITe(), tEe(), n9(), BZ.own(d5.listen(rEe(() => location.pathname === "/", BZ.signal))), r9(), $.catalogLoadWaiters = [], $.nextCatalogLoad = () => new Promise((e) => $.catalogLoadWaiters.push(e)), $.handOff = (e) => ($.catalogLoadWaiters.splice(0).forEach((t) => t(e)), e), $.settingsEffects = {
 		browsePreferences: (e) => {
 			let t = (t) => e.includes(t);
-			t("theme") && U7(), t("accent") && r9(), t("homeGlow") && (t9(), n9()), t("photoLayout") && fQ(), t("homeTiers") && YQ(), t("feedNewRows") ? xKt(X.browse === "folders") : t("feedLimit") && JZ(), t("homePreviewOnly") && $.settingsEffects.homePreviewOnly(), (t("defaultSort") || t("defaultSortDirection")) && !new URLSearchParams(location.search).has("sort") && location.pathname === "/" ? $.settingsEffects.defaultSort() : (t("homeShortsLimit") || t("batchSize")) && s6(location.pathname) && $Q(), (t("followLayout") || t("followPageSize") || t("queueSort")) && ix();
+			t("theme") && U7(), t("accent") && r9(), t("homeGlow") && (t9(), n9()), t("photoLayout") && fQ(), t("homeTiers") && JQ(), t("feedNewRows") ? xKt(X.browse === "folders") : t("feedLimit") && JZ(), t("homePreviewOnly") && $.settingsEffects.homePreviewOnly(), (t("defaultSort") || t("defaultSortDirection")) && !new URLSearchParams(location.search).has("sort") && location.pathname === "/" ? $.settingsEffects.defaultSort() : (t("homeShortsLimit") || t("batchSize")) && s6(location.pathname) && QQ(), (t("followLayout") || t("followPageSize") || t("queueSort")) && ix();
 		},
 		performerNameLanguage: () => {
-			h4e($.appSettings.performerNameLanguage), yQ.syncPageTitle(location.href), Q.barsRendered = "", ZQ();
+			h4e($.appSettings.performerNameLanguage), yQ.syncPageTitle(location.href), Q.barsRendered = "", XQ();
 		},
 		interfaceLanguage: () => {
 			Zn() !== $n && location.reload();
@@ -156426,13 +156443,13 @@ function vYt() {
 			t9(), n9();
 		},
 		batchSize: () => {
-			location.pathname === "/" && $Q();
+			location.pathname === "/" && QQ();
 		},
 		defaultSort: () => {
-			X.sort = $.appSettings.defaultSort, X.dir = l7(X.sort, $.appSettings.defaultSort, $.appSettings.defaultSortDirection), ix(), location.pathname === "/" && i$();
+			X.sort = $.appSettings.defaultSort, X.dir = l7(X.sort, $.appSettings.defaultSort, $.appSettings.defaultSortDirection), ix(), location.pathname === "/" && r$();
 		},
 		sortDirection: () => {
-			X.dir = l7(X.sort, $.appSettings.defaultSort, $.appSettings.defaultSortDirection), ix(), location.pathname === "/" && i$();
+			X.dir = l7(X.sort, $.appSettings.defaultSort, $.appSettings.defaultSortDirection), ix(), location.pathname === "/" && r$();
 		},
 		hoverPreview: () => {
 			$.appSettings.hoverPreview || N8();
@@ -156442,8 +156459,8 @@ function vYt() {
 				P8(e, "previewing", !1), P8(e, "longhover", !1);
 			}), document.documentElement.style.setProperty("--hover-delay", `${$.appSettings.hoverDelaySeconds}s`);
 		},
-		seekSeconds: () => r$(),
-		groupCollapse: () => aJt(),
+		seekSeconds: () => n$(),
+		groupCollapse: () => oJt(),
 		feedAutoScroll: () => CKt(),
 		feedLimit: () => JZ(),
 		feedCompilations: () => JZ(),
@@ -156451,17 +156468,17 @@ function vYt() {
 			$.appSettings.miniplayer || vZ()?.closeMiniplayer();
 		},
 		javImage: () => {
-			P7e(document, $.appSettings.javImage), r$(), document.querySelectorAll("img[data-jav-image].cover").forEach(x8), SYt();
+			P7e(document, $.appSettings.javImage), n$(), document.querySelectorAll("img[data-jav-image].cover").forEach(x8), CYt();
 		},
 		searchHistoryLimit: () => n5(J("#searchMenu"), { historyLimit: $.appSettings.searchHistoryLimit }),
 		searchRecommendations: () => n5(J("#searchMenu"), { recommend: $.appSettings.searchRecommendations }),
 		feedNewRows: () => xKt(X.browse === "folders"),
 		homeShorts: () => {
-			s6(location.pathname) && $Q();
+			s6(location.pathname) && QQ();
 		},
-		homeTiers: () => YQ(),
+		homeTiers: () => JQ(),
 		homePreviewOnly: () => {
-			f$.surfacePath() !== "/" || new URLSearchParams(location.search).has("thumb") || (X.thumb = $.appSettings.homePreviewOnly ? "1" : "0", ix(), XQ({ previewOnly: X.thumb === "1" }), i$());
+			d$.surfacePath() !== "/" || new URLSearchParams(location.search).has("thumb") || (X.thumb = $.appSettings.homePreviewOnly ? "1" : "0", ix(), YQ({ previewOnly: X.thumb === "1" }), r$());
 		},
 		containHomeScroll: () => document.documentElement.toggleAttribute("data-contain-home-scroll", $.appSettings.containHomeScroll)
 	}, $.settingsEffects.containHomeScroll(), $.syncGlassOptics = () => {}, $.placeSidebarHead = () => {}, $.SRCICON = {
@@ -156472,11 +156489,11 @@ function vYt() {
 		return `<span class="${n || "src"} ${t === "metered" ? "metered" : "free"}" title="${Y(r)}" aria-label="${Y(r)}">` + ($.SRCICON[e] || "") + "</span>";
 	};
 }
-function yYt() {
-	$.CENSOR_KEY = "peach-censor", dYt(localStorage.getItem($.CENSOR_KEY) === "1");
+function bYt() {
+	$.CENSOR_KEY = "peach-censor", fYt(localStorage.getItem($.CENSOR_KEY) === "1");
 }
 // src/application/media.js
-var s$ = {
+var o$ = {
 	total: void 0,
 	facets: void 0,
 	stageHost: void 0,
@@ -156489,18 +156506,18 @@ var s$ = {
 	immerseScope: null,
 	immerseReturn: null
 };
-function bYt() {
+function xYt() {
 	let e = Number(new URLSearchParams(location.search).get("t"));
 	return Number.isFinite(e) && e > 0 ? {
 		time: e,
 		autoplay: !1
 	} : null;
 }
-function xYt() {
+function SYt() {
 	return vZ()?.exit() || Promise.resolve();
 }
-function c$(e = !1, t = !1, { miniplayer: n = !0, preserveQueueRequest: r = null } = {}) {
-	f$.queueOpenRequest !== r && h$(), vZ()?.dispose({ miniplayer: n }), rx({
+function s$(e = !1, t = !1, { miniplayer: n = !0, preserveQueueRequest: r = null } = {}) {
+	d$.queueOpenRequest !== r && m$(), vZ()?.dispose({ miniplayer: n }), rx({
 		activeQueue: null,
 		pendingQueueRoute: null,
 		presentedItem: null
@@ -156508,12 +156525,12 @@ function c$(e = !1, t = !1, { miniplayer: n = !0, preserveQueueRequest: r = null
 		detailOriginAnchor: null,
 		detailOriginAbove: !1,
 		detailReturnNeedsRestore: !1
-	}), GQ(), e && f$.route(W8 || "/");
+	}), WQ(), e && d$.route(W8 || "/");
 }
-function SYt() {
+function CYt() {
 	vZ()?.repaintPoster();
 }
-function l$(e, t, n, r, i = null, a = {}) {
+function c$(e, t, n, r, i = null, a = {}) {
 	t = e === "filter" ? String(t) : +t;
 	let o = q8?.kind === e && (q8.filterId ?? q8.playlistId ?? q8.seedId) === t;
 	r && !o && rx({ detailReturnPath: location.pathname + location.search }), r && Lx();
@@ -156531,43 +156548,43 @@ function l$(e, t, n, r, i = null, a = {}) {
 		fresh: !o
 	};
 	if (a.autoplay && (s.autoplay = !0), r) {
-		h$();
-		let e = f$.queueOpenRequest = {
+		m$();
+		let e = d$.queueOpenRequest = {
 			seq: d5.navigation.seq,
 			cancelled: !1
 		};
-		f$.requestedQueue = () => u$(n == null ? null : +n, !1, s, i, !0, e), rx({ queueOpens: Q8 + 1 });
-	} else return u$(n == null ? null : +n, !1, s, i, r);
-}
-function CYt(e, t = e, n = !0, r = null) {
-	return l$("mix", e, t, n, r);
+		d$.requestedQueue = () => l$(n == null ? null : +n, !1, s, i, !0, e), rx({ queueOpens: Q8 + 1 });
+	} else return l$(n == null ? null : +n, !1, s, i, r);
 }
 function wYt(e, t = e, n = !0, r = null) {
-	return l$("editions", e, t, n, r);
+	return c$("mix", e, t, n, r);
 }
 function TYt(e, t = e, n = !0, r = null) {
-	return l$("parts", e, t, n, r);
+	return c$("editions", e, t, n, r);
 }
-function EYt(e, t = null, n = !0) {
-	return l$("playlist", e, t, n);
+function EYt(e, t = e, n = !0, r = null) {
+	return c$("parts", e, t, n, r);
 }
-function DYt() {
+function DYt(e, t = null, n = !0) {
+	return c$("playlist", e, t, n);
+}
+function OYt() {
 	return !!J("#grid").querySelector("[data-id],[data-mix-seed]") || !!document.querySelector("[data-video-wall]") || !J("#index").hidden || !J("#stats").hidden;
 }
-async function u$(e, t = !0, n = null, r = null, i = !1, a = null, o = null, s = null) {
+async function l$(e, t = !0, n = null, r = null, i = !1, a = null, o = null, s = null) {
 	if (a?.cancelled) return;
-	if (a || h$(), t && !n) {
+	if (a || m$(), t && !n) {
 		let t = document.activeElement, n = t instanceof HTMLElement && t !== document.body ? {
 			left: window.scrollX,
 			top: window.scrollY,
 			anchor: t
 		} : null;
-		rx({ detailReturnPath: location.pathname + location.search }), g$("/assets/" + +e, "item", () => u$(e, !1, null, r, !1, null, n, s));
+		rx({ detailReturnPath: location.pathname + location.search }), h$("/assets/" + +e, "item", () => l$(e, !1, null, r, !1, null, n, s));
 		return;
 	}
 	N8(), e = e == null ? null : +e;
-	let c = r?.isConnected ? r : G8?.isConnected ? G8 : null, l = r?.isConnected ? r.getBoundingClientRect().top + r.getBoundingClientRect().height / 2 > window.innerHeight / 2 : w9e, u = DYt(), d = K8 || !t && !u, f = R8.type === "item" ? z8 : aQ.cloneBarsContext(cQ());
-	t ? rx({ detailReturnPath: location.pathname + location.search }) : i || rx({ detailReturnPath: OCe() || W8 }), t && Lx(), vZ()?.showing() !== "item" && c$(!1, !0, {
+	let c = r?.isConnected ? r : G8?.isConnected ? G8 : null, l = r?.isConnected ? r.getBoundingClientRect().top + r.getBoundingClientRect().height / 2 > window.innerHeight / 2 : w9e, u = OYt(), d = K8 || !t && !u, f = R8.type === "item" ? z8 : aQ.cloneBarsContext(cQ());
+	t ? rx({ detailReturnPath: location.pathname + location.search }) : i || rx({ detailReturnPath: OCe() || W8 }), t && Lx(), vZ()?.showing() !== "item" && s$(!1, !0, {
 		miniplayer: !1,
 		preserveQueueRequest: a
 	}), rx({
@@ -156579,114 +156596,114 @@ async function u$(e, t = !0, n = null, r = null, i = !1, a = null, o = null, s =
 		seedId: n.seedId,
 		playlistId: n.playlistId,
 		filterId: n.filterId
-	} }), rx({ pendingQueueRoute: n && i ? `${n.kind}=${n.filterId ?? n.playlistId ?? n.seedId}` : null }), t && !n && f$.route("/assets/" + e, !1, zx("item"));
-	let p = await _Z(s$.stageHost);
+	} }), rx({ pendingQueueRoute: n && i ? `${n.kind}=${n.filterId ?? n.playlistId ?? n.seedId}` : null }), t && !n && d$.route("/assets/" + e, !1, zx("item"));
+	let p = await _Z(o$.stageHost);
 	if (a?.cancelled) return;
 	let m = a ? {
-		...s$.itemDetailActions,
+		...o$.itemDetailActions,
 		present: (e, t) => {
-			a.cancelled || s$.itemDetailActions.present(e, t);
+			a.cancelled || o$.itemDetailActions.present(e, t);
 		},
 		redirect: (e) => {
-			a.cancelled || s$.itemDetailActions.redirect(e);
+			a.cancelled || o$.itemDetailActions.redirect(e);
 		}
-	} : s$.itemDetailActions;
+	} : o$.itemDetailActions;
 	await p.open({
 		kind: "item",
 		id: e,
 		queue: n,
 		relatedLimit: $.appSettings.relatedLimit > 0 ? +$.appSettings.relatedLimit : 0,
-		helpers: s$.itemDetailHelpers,
+		helpers: o$.itemDetailHelpers,
 		actions: m,
 		grid: {
 			helpers: Q.gridHelpers,
 			actions: Q.gridActions
 		},
-		layout: n$(),
+		layout: t$(),
 		selectMode: H8,
 		selected: new Set(B8),
 		seekSeconds: $.appSettings.seekSeconds,
-		resume: s ?? (t || e == null ? null : bYt())
-	}, o), GQ();
+		resume: s ?? (t || e == null ? null : xYt())
+	}, o), WQ();
 }
-async function OYt() {
+async function kYt() {
 	let e = aQ.cloneBarsContext(z8), t = W8 || "/", n = K8;
-	await xYt(), c$(!1, !1, { miniplayer: !1 }), rx({ detailReturnBarsContext: null }), Rx(), rx({ barsContext: e || {
+	await SYt(), s$(!1, !1, { miniplayer: !1 }), rx({ detailReturnBarsContext: null }), Rx(), rx({ barsContext: e || {
 		type: "home",
 		filters: X
-	} }), n && f$.managedPagePath(new URL(t, location.href).pathname) ? f$.navigatePath(t) : (f$.route(t), n ? rx({ pageOpens: Z8 + 1 }) : (ZQ(), location.pathname === "/playlists" && gQ()));
+	} }), n && d$.managedPagePath(new URL(t, location.href).pathname) ? d$.navigatePath(t) : (d$.route(t), n ? rx({ pageOpens: Z8 + 1 }) : (XQ(), location.pathname === "/playlists" && gQ()));
 }
-async function kYt(e, t = !0) {
+async function AYt(e, t = !0) {
 	if (t) {
-		rx({ detailReturnPath: location.pathname + location.search }), g$("/works/" + encodeURIComponent(e), "jav", () => kYt(e, !1));
+		rx({ detailReturnPath: location.pathname + location.search }), h$("/works/" + encodeURIComponent(e), "jav", () => AYt(e, !1));
 		return;
 	}
-	let n = d5.navigation.seq, r = aQ.cloneBarsContext(cQ()), i = !DYt(), a = OCe() || (i ? "/jav?tab=discover" : W8) || "/jav?tab=discover";
-	vZ()?.showing() !== "jav" && c$(!1, !0, { miniplayer: !1 }), rx({
+	let n = d5.navigation.seq, r = aQ.cloneBarsContext(cQ()), i = !OYt(), a = OCe() || (i ? "/jav?tab=discover" : W8) || "/jav?tab=discover";
+	vZ()?.showing() !== "jav" && s$(!1, !0, { miniplayer: !1 }), rx({
 		detailReturnPath: a,
 		detailReturnBarsContext: r,
 		detailReturnNeedsRestore: i
 	}), N8();
-	let [o, s] = await Promise.all([_Z(s$.stageHost), K("/healthz")]);
+	let [o, s] = await Promise.all([_Z(o$.stageHost), K("/healthz")]);
 	d5.navigation.seq === n && (await o.open({
 		kind: "jav",
 		code: e,
 		readOnly: !!s.ledger_read_only,
 		actions: {
-			close: () => void OYt(),
-			navigate: (e) => f$.navigatePath(e),
+			close: () => void kYt(),
+			navigate: (e) => d$.navigatePath(e),
 			canonicalCode: (t) => {
 				d5.navigation.seq === n && t && t !== e && (f5("/works/" + encodeURIComponent(t) + location.search + location.hash, {
 					replace: !0,
 					state: d5.navigation.location.state
 				}), yQ.syncPageTitle(location.href));
 			},
-			openTag: (e) => JQ((t) => {
+			openTag: (e) => qQ((t) => {
 				t.tag = e;
 			}),
 			receipt: (e) => NZ.toast({ text: e })
 		}
-	}), GQ());
+	}), WQ());
 }
-async function d$(e = null, t = !0) {
-	t ? (location.pathname !== "/immerse" && (s$.immerseScope = Object.fromEntries(oXe(void 0, iYt())), s$.immerseReturn = location.pathname + location.search), s$.requestedImmerseId = e, f$.route("/immerse")) : (vZ()?.closeMiniplayer(), await (await EGt(s$.immerseHost)).open(e));
+async function u$(e = null, t = !0) {
+	t ? (location.pathname !== "/immerse" && (o$.immerseScope = Object.fromEntries(oXe(void 0, aYt())), o$.immerseReturn = location.pathname + location.search), o$.requestedImmerseId = e, d$.route("/immerse")) : (vZ()?.closeMiniplayer(), await (await EGt(o$.immerseHost)).open(e));
 }
-function AYt() {
-	s$.total = 0, s$.facets = null, s$.stageHost = {
+function jYt() {
+	o$.total = 0, o$.facets = null, o$.stageHost = {
 		player: {
 			settings: () => $.appSettings,
 			saveSettings: () => $.saveSettings(),
 			subscribeSettings: (e) => $.settingsStore.subscribe(e),
 			toast: (e, t) => NZ.toast({ text: e }, t),
-			loadSourceStatus: () => sYt(),
+			loadSourceStatus: () => cYt(),
 			offlineReason: (e) => $.offlineReason(e)
 		},
 		sourceOffline: (e) => $.sourceOffline(e),
 		expand: (e, t, n) => {
-			e === "follow" ? S$(t, !0, n) : u$(t, !0);
+			e === "follow" ? x$(t, !0, n) : l$(t, !0);
 		},
-		openItem: (e) => void u$(e)
-	}, s$.stageOpen = () => !!vZ()?.isOpen();
+		openItem: (e) => void l$(e)
+	}, o$.stageOpen = () => !!vZ()?.isOpen();
 }
-function jYt() {
-	s$.itemDetailHelpers = {
+function MYt() {
+	o$.itemDetailHelpers = {
 		badgeHtml: (e, t, n) => $.srcBadge(e, t, n),
 		titleHtml: (e) => oE(e),
 		displayName: (e) => aE(e),
 		javImage: () => $.appSettings.javImage,
 		tagLabel: (e) => F8(e),
 		isDurationTag: (e) => w6.has(e),
-		tagCandidates: () => s$.facets && s$.facets.tags || [],
+		tagCandidates: () => o$.facets && o$.facets.tags || [],
 		sourceOffline: (e) => $.sourceOffline(e),
 		offlineReason: (e) => $.offlineReason(e),
 		relatedSkeletonHtml: () => GI(U("shell:skeleton.loadingRecommendations"), {
 			cards: !0,
 			className: "related-skeleton"
 		}),
-		mixRelated: (e) => vJt(e),
-		wireDrag: (e) => o$(e)
-	}, s$.itemDetailActions = {
-		close: () => OYt(),
+		mixRelated: (e) => yJt(e),
+		wireDrag: (e) => a$(e)
+	}, o$.itemDetailActions = {
+		close: () => kYt(),
 		present: (e) => {
 			rx({ presentedItem: e });
 			let t = z8;
@@ -156694,63 +156711,63 @@ function jYt() {
 				type: "item",
 				id: e.id,
 				filters: t?.type === "entity" ? { ...t.filters } : aQ.emptyEntityFilters()
-			} }), J8 && (f$.queueOpenRequest = null, f$.route(`/assets/${e.id}?${J8}`, !1, zx("item")), rx({ pendingQueueRoute: null })), yQ.syncPageTitle(location.href), ZQ();
+			} }), J8 && (d$.queueOpenRequest = null, d$.route(`/assets/${e.id}?${J8}`, !1, zx("item")), rx({ pendingQueueRoute: null })), yQ.syncPageTitle(location.href), XQ();
 		},
 		redirect: (e) => {
 			let t = !!J8;
-			e.kind === "follow" ? (f$.queueOpenRequest = null, rx({
+			e.kind === "follow" ? (d$.queueOpenRequest = null, rx({
 				pendingQueueRoute: null,
 				followDetailReturnPath: W8 || "/"
-			}), f$.route(`/posts/${e.id}`, !t, zx("follow")), S$(e.id, !1, null, !0)) : e.kind === "item" ? u$(e.id, !0) : (e.kind === "filter-error" && NZ.toast({ text: e.message }), e.kind === "playlists" ? t || location.pathname !== "/playlists" ? _$("/playlists") : gQ() : c$(!1));
+			}), d$.route(`/posts/${e.id}`, !t, zx("follow")), x$(e.id, !1, null, !0)) : e.kind === "item" ? l$(e.id, !0) : (e.kind === "filter-error" && NZ.toast({ text: e.message }), e.kind === "playlists" ? t || location.pathname !== "/playlists" ? g$("/playlists") : gQ() : s$(!1));
 		},
-		openQueueItem: (e, t, n = !0) => void l$(e.kind, e.filterId ?? e.playlistId ?? e.seedId, t, n, null, { autoplay: e.autoplay }),
+		openQueueItem: (e, t, n = !0) => void c$(e.kind, e.filterId ?? e.playlistId ?? e.seedId, t, n, null, { autoplay: e.autoplay }),
 		reopen: () => {
 			let e = Y8;
 			if (!e) return;
 			let t = q8;
-			t ? l$(t.kind, t.filterId ?? t.playlistId ?? t.seedId, e.id, !1) : u$(e.id, !1);
+			t ? c$(t.kind, t.filterId ?? t.playlistId ?? t.seedId, e.id, !1) : l$(e.id, !1);
 		},
-		checkSource: async (e) => (await sYt(!0))[e] ?? null,
+		checkSource: async (e) => (await cYt(!0))[e] ?? null,
 		openSavedFollow: () => {
-			v$.followAuthors = /* @__PURE__ */ new Set(), v$.followProviders = /* @__PURE__ */ new Set(), v$.followTags = /* @__PURE__ */ new Set(), v$.followWorks = /* @__PURE__ */ new Set(), v$.followMediaView = "videos", v$.followDurMin = v$.followDurMax = 0, v$.followQuery = "", v$.followFilter = "saved", _$(BYt());
+			_$.followAuthors = /* @__PURE__ */ new Set(), _$.followProviders = /* @__PURE__ */ new Set(), _$.followTags = /* @__PURE__ */ new Set(), _$.followWorks = /* @__PURE__ */ new Set(), _$.followMediaView = "videos", _$.followDurMin = _$.followDurMax = 0, _$.followQuery = "", _$.followFilter = "saved", g$(VYt());
 		},
 		openEntity: (e, t) => mQ(e, t),
-		openUnowned: () => qQ({ owner: "none" }),
-		openRegion: (e) => qQ({ region: e || "none" }),
-		openTag: (e) => JQ((t) => {
+		openUnowned: () => KQ({ owner: "none" }),
+		openRegion: (e) => KQ({ region: e || "none" }),
+		openTag: (e) => qQ((t) => {
 			t.tag = e;
 		}),
 		addToPlaylist: (e) => yqt(e),
 		saveMix: (e) => hqt(e),
-		openPlaylists: () => _$("/playlists"),
+		openPlaylists: () => g$("/playlists"),
 		reveal: (e) => ZKt(e),
 		sync: (e) => QKt(e),
 		trashChanged: async (e, t) => {
-			X.state === "ads" && (t || e === "trash") && (t || (Rx(), c$(!0, !1, { miniplayer: !1 })), await $Q());
+			X.state === "ads" && (t || e === "trash") && (t || (Rx(), s$(!0, !1, { miniplayer: !1 })), await QQ());
 		},
 		toast: (e, { undo: t } = {}) => NZ.actionReceipt(e, { undo: t }),
 		failure: (e, t) => NZ.actionFailure(e, t)
-	}, s$.immerseHost = {
-		filters: () => s$.immerseScope ?? X,
+	}, o$.immerseHost = {
+		filters: () => o$.immerseScope ?? X,
 		seekSeconds: () => $.appSettings.seekSeconds,
 		resumeRestartPercent: () => $.appSettings.resumeRestartPercent,
 		sourceOffline: (e) => $.sourceOffline(e),
 		displayName: (e) => aE(e),
-		route: (e) => f$.route("/immerse?id=" + e, !0),
+		route: (e) => d$.route("/immerse?id=" + e, !0),
 		closed: () => {
-			let e = s$.immerseReturn;
-			s$.immerseScope = null, s$.immerseReturn = null, e ? f$.navigatePath(e) : qQ();
+			let e = o$.immerseReturn;
+			o$.immerseScope = null, o$.immerseReturn = null, e ? d$.navigatePath(e) : KQ();
 		},
-		openItem: (e) => void u$(e),
+		openItem: (e) => void l$(e),
 		openEntity: (e, t) => mQ(e, t),
-		openUnowned: () => qQ({ owner: "none" }),
+		openUnowned: () => KQ({ owner: "none" }),
 		toast: (e, { undo: t } = {}) => NZ.actionReceipt(e, { undo: t }),
 		warn: (e) => NZ.toast({ text: e }, { sound: "warning" }),
 		failure: (e, t) => NZ.actionFailure(e, t)
-	}, s$.immerseOpen = () => !!xZ()?.isOpen(), BZ.handler(J("#immerseBtn"), "onclick", () => d$());
+	}, o$.immerseOpen = () => !!xZ()?.isOpen(), BZ.handler(J("#immerseBtn"), "onclick", () => u$());
 }
 // src/application/navigation.js
-var f$ = {
+var d$ = {
 	routeMeta: void 0,
 	routePathOf: void 0,
 	catalogPage: void 0,
@@ -156769,12 +156786,12 @@ var f$ = {
 	queueOpenRequest: void 0,
 	initialOverlayOpened: void 0
 };
-function MYt() {
+function NYt() {
 	let e = DZ();
-	e ? e.navChanged() : J("#drawerScroll")?.querySelectorAll("[data-nav]").forEach((e) => e.setAttribute("aria-pressed", String(oJt(e.dataset.nav))));
+	e ? e.navChanged() : J("#drawerScroll")?.querySelectorAll("[data-nav]").forEach((e) => e.setAttribute("aria-pressed", String(sJt(e.dataset.nav))));
 }
-function p$(e = {}) {
-	let t = f$.surfacePath();
+function f$(e = {}) {
+	let t = d$.surfacePath();
 	t !== CQ.sidebarSurface && (CQ.sidebarSurface = t, CQ.sidebarProps = {
 		...CQ.sidebarProps,
 		content: null,
@@ -156785,33 +156802,33 @@ function p$(e = {}) {
 		...e
 	}, DZ()?.render(CQ.sidebarProps);
 }
+function p$() {
+	f$(), NYt(), UQ();
+}
 function m$() {
-	p$(), MYt(), WQ();
+	d$.queueOpenRequest && (d$.queueOpenRequest.cancelled = !0), d$.queueOpenRequest = null, d$.requestedQueue = null, rx({ pendingQueueRoute: null });
 }
-function h$() {
-	f$.queueOpenRequest && (f$.queueOpenRequest.cancelled = !0), f$.queueOpenRequest = null, f$.requestedQueue = null, rx({ pendingQueueRoute: null });
-}
-function g$(e, t, n) {
-	h$(), Lx(), f$.requestedOverlay = {
+function h$(e, t, n) {
+	m$(), Lx(), d$.requestedOverlay = {
 		path: e,
 		open: n
-	}, f$.route(e, !1, zx(t));
-}
-function NYt() {
-	f$.surfaceEpoch++, Q.barsRequestSeq++, yQ.syncPageTitle(location.href), p$(), Rx();
-}
-function _$(e) {
-	f$.route(e), rx({ pageOpens: Z8 + 1 });
+	}, d$.route(e, !1, zx(t));
 }
 function PYt() {
-	f$.routeMeta = (e) => {
+	d$.surfaceEpoch++, Q.barsRequestSeq++, yQ.syncPageTitle(location.href), f$(), Rx();
+}
+function g$(e) {
+	d$.route(e), rx({ pageOpens: Z8 + 1 });
+}
+function FYt() {
+	d$.routeMeta = (e) => {
 		let t = Wx(e);
 		return t ? { route: t } : null;
-	}, f$.routePathOf = (e, t) => Object.keys(Ux).find((n) => Ux[n][e] === t), f$.catalogPage = (e) => s6(e) || e === "/trash", f$.managedPagePath = (e) => {
+	}, d$.routePathOf = (e, t) => Object.keys(Ux).find((n) => Ux[n][e] === t), d$.catalogPage = (e) => s6(e) || e === "/trash", d$.managedPagePath = (e) => {
 		let t = Wx(e);
-		return !!t && t.reload !== "reopen" && !f$.catalogPage(e) && !Nx(e) && e !== "/immerse";
-	}, f$.openRoutePath = (e) => {
-		e === "/immerse" ? d$(_Yt()) : e === "/follow" ? GYt() : e === "/playlists" || f$.catalogPage(e) ? _$(e) : f$.managedPagePath(e) ? f$.navigatePath(e === "/subscriptions" ? Dqt() : e) : (eQ(!1, !0), _$(kqt({
+		return !!t && t.reload !== "reopen" && !d$.catalogPage(e) && !Nx(e) && e !== "/immerse";
+	}, d$.openRoutePath = (e) => {
+		e === "/immerse" ? u$(vYt()) : e === "/follow" ? KYt() : e === "/playlists" || d$.catalogPage(e) ? g$(e) : d$.managedPagePath(e) ? d$.navigatePath(e === "/subscriptions" ? Dqt() : e) : (eQ(!1, !0), g$(kqt({
 			kind: e.slice(1),
 			q: "",
 			scope: "local",
@@ -156820,27 +156837,27 @@ function PYt() {
 		})));
 	};
 }
-function FYt() {
-	f$.surfaceEpoch = 0, f$.surfacePath = () => decodeURIComponent(location.pathname), f$.surfaceRequests = null, f$.surfaceToken = (e) => ({
-		epoch: f$.surfaceEpoch,
+function IYt() {
+	d$.surfaceEpoch = 0, d$.surfacePath = () => decodeURIComponent(location.pathname), d$.surfaceRequests = null, d$.surfaceToken = (e) => ({
+		epoch: d$.surfaceEpoch,
 		path: e,
-		signal: f$.surfaceRequests?.signal
-	}), f$.surfaceCurrent = (e) => e.epoch === f$.surfaceEpoch && f$.surfacePath() === e.path, f$.claimSurface = (e) => (GZ(e) || qZ(), r5(J("#stats"), J("#index")), !s6(e) && e !== "/trash" && e$(), f$.surfaceRequests?.abort(), f$.surfaceRequests = new AbortController(), f$.surfaceEpoch++, f$.surfaceToken(e)), f$.route = (e, t = !1, n) => {
-		f$.surfaceEpoch++, Q.barsRequestSeq++, f5(e, {
+		signal: d$.surfaceRequests?.signal
+	}), d$.surfaceCurrent = (e) => e.epoch === d$.surfaceEpoch && d$.surfacePath() === e.path, d$.claimSurface = (e) => (GZ(e) || qZ(), r5(J("#stats"), J("#index")), !s6(e) && e !== "/trash" && $Q(), d$.surfaceRequests?.abort(), d$.surfaceRequests = new AbortController(), d$.surfaceEpoch++, d$.surfaceToken(e)), d$.route = (e, t = !1, n) => {
+		d$.surfaceEpoch++, Q.barsRequestSeq++, f5(e, {
 			replace: t,
 			state: n
 		}), yQ.syncPageTitle(e), queueMicrotask(() => {
-			WQ(), PQ(), p$();
+			UQ(), PQ(), f$();
 		});
-	}, f$.navigatePath = (e, t = !1, n) => {
+	}, d$.navigatePath = (e, t = !1, n) => {
 		t ? d5.replace(e, n) : d5.push(e, n), queueMicrotask(() => {
-			WQ(), PQ();
+			UQ(), PQ();
 		});
-	}, f$.requestedOverlay = null, f$.requestedQueue = null, f$.queueOpenRequest = null, f$.initialOverlayOpened = !1;
+	}, d$.requestedOverlay = null, d$.requestedQueue = null, d$.queueOpenRequest = null, d$.initialOverlayOpened = !1;
 }
 // src/jobs.ts
-var IYt = 2e3;
-async function LYt(e) {
+var LYt = 2e3;
+async function RYt(e) {
 	let t = e.pause || ((e) => vxe(e)), n = (t) => typeof e.keepWatching == "function" ? e.keepWatching(t) : !!e.keepWatching, r = 0;
 	for (; e.active();) {
 		let i;
@@ -156852,12 +156869,12 @@ async function LYt(e) {
 			continue;
 		}
 		if (!e.active() || (r = 0, e.render(i), e.once) || i.status !== "running" && !n(i)) return;
-		await t(IYt);
+		await t(LYt);
 	}
 }
-function RYt(e) {
+function zYt(e) {
 	let t = e.storageKey || "peach-follow-job", n = sessionStorage.getItem(t) || void 0, r = !1, i = !1, a = e.taskKey || "follow-check", o = () => !r && e.active(), s = () => {
-		!i && o() && (i = !0, LYt({
+		!i && o() && (i = !0, RYt({
 			read: e.read,
 			active: o,
 			render: d,
@@ -156925,7 +156942,7 @@ function RYt(e) {
 	}
 }
 // src/application/follow.js
-var v$ = {
+var _$ = {
 	followFilter: void 0,
 	followAuthors: void 0,
 	followProviders: void 0,
@@ -156950,7 +156967,7 @@ var v$ = {
 	FOLLOW_MANAGE_TABS: void 0,
 	followSidebarFilters: void 0
 };
-function zYt(e) {
+function BYt(e) {
 	let t = (e.results || []).filter((e) => !e.ok).length;
 	NZ.toast({ text: z5e(e) }, {
 		warn: !!t,
@@ -156958,92 +156975,92 @@ function zYt(e) {
 		sound: t ? "warning" : "success",
 		action: {
 			label: U("shell:shared.view"),
-			run: () => GYt(!0)
+			run: () => KYt(!0)
 		}
 	});
 }
-function BYt() {
-	return qb(y$());
-}
 function VYt() {
-	return v$.controller.read();
+	return qb(v$());
 }
-function y$() {
+function HYt() {
+	return _$.controller.read();
+}
+function v$() {
 	return {
-		status: v$.followFilter,
-		media: v$.followMediaView,
-		author: [...v$.followAuthors][0] || "",
-		provider: [...v$.followProviders][0] || "",
-		work: [...v$.followWorks][0] || "",
-		tags: [...v$.followTags],
-		durMin: v$.followDurMin,
-		durMax: v$.followDurMax,
-		q: v$.followQuery || "",
-		sort: v$.followSort,
-		dir: v$.followDir,
-		seed: v$.followSeed
+		status: _$.followFilter,
+		media: _$.followMediaView,
+		author: [..._$.followAuthors][0] || "",
+		provider: [..._$.followProviders][0] || "",
+		work: [..._$.followWorks][0] || "",
+		tags: [..._$.followTags],
+		durMin: _$.followDurMin,
+		durMax: _$.followDurMax,
+		q: _$.followQuery || "",
+		sort: _$.followSort,
+		dir: _$.followDir,
+		seed: _$.followSeed
 	};
 }
-function HYt(e) {
-	v$.followFilter = e.status, v$.followMediaView = e.media, v$.followAuthors = new Set(e.author ? [e.author] : []), v$.followProviders = new Set(e.provider ? [e.provider] : []), v$.followWorks = new Set(e.work ? [e.work] : []), v$.followTags = new Set(e.tags), v$.followDurMin = e.durMin || 0, v$.followDurMax = e.durMax || 0, v$.followQuery = e.q || "", v$.followSort = e.sort, v$.followDir = e.dir, v$.followSeed = e.seed;
+function UYt(e) {
+	_$.followFilter = e.status, _$.followMediaView = e.media, _$.followAuthors = new Set(e.author ? [e.author] : []), _$.followProviders = new Set(e.provider ? [e.provider] : []), _$.followWorks = new Set(e.work ? [e.work] : []), _$.followTags = new Set(e.tags), _$.followDurMin = e.durMin || 0, _$.followDurMax = e.durMax || 0, _$.followQuery = e.q || "", _$.followSort = e.sort, _$.followDir = e.dir, _$.followSeed = e.seed;
 }
-function UYt() {
+function WYt() {
 	let e = Zx(J("#stats"));
 	return e && e.path === "/follow" && e.host.isConnected ? e : null;
 }
-function b$() {
-	return !!UYt();
+function y$() {
+	return !!WYt();
 }
-function x$(e) {
-	b$() && n5(J("#stats"), e);
+function b$(e) {
+	y$() && n5(J("#stats"), e);
 }
-function WYt(e, t = {}) {
-	return v$.controller.route(e, t);
+function GYt(e, t = {}) {
+	return _$.controller.route(e, t);
 }
-function GYt(e = !1) {
-	v$.controller.enter(e);
+function KYt(e = !1) {
+	_$.controller.enter(e);
 }
-async function S$(e, t = !0, n = null, r = !1, i = null) {
+async function x$(e, t = !0, n = null, r = !1, i = null) {
 	if (t) {
-		!location.pathname.startsWith("/posts/") && !r && rx({ followDetailReturnPath: location.pathname + location.search }), g$(`/posts/${+e}`, "follow", () => S$(e, !1, n, r, i));
+		!location.pathname.startsWith("/posts/") && !r && rx({ followDetailReturnPath: location.pathname + location.search }), h$(`/posts/${+e}`, "follow", () => x$(e, !1, n, r, i));
 		return;
 	}
 	N8(), e = +e;
 	let a = !location.pathname.startsWith("/posts/");
-	t && a && !r && rx({ followDetailReturnPath: location.pathname + location.search }), !t && !r && rx({ followDetailReturnPath: OCe() || "/follow" }), t && Lx(), vZ()?.showing() !== "follow" && c$(!1, !1, { miniplayer: !1 }), t && f$.route(`/posts/${e}`, !1, zx("follow")), await (await _Z(s$.stageHost)).open({
+	t && a && !r && rx({ followDetailReturnPath: location.pathname + location.search }), !t && !r && rx({ followDetailReturnPath: OCe() || "/follow" }), t && Lx(), vZ()?.showing() !== "follow" && s$(!1, !1, { miniplayer: !1 }), t && d$.route(`/posts/${e}`, !1, zx("follow")), await (await _Z(o$.stageHost)).open({
 		kind: "follow",
 		id: e,
 		mediaIndex: n,
-		mediaView: v$.followMediaView,
+		mediaView: _$.followMediaView,
 		relatedLimit: $.appSettings.relatedLimit > 0 ? +$.appSettings.relatedLimit : 0,
-		helpers: v$.followFeedHelpers,
-		actions: v$.followDetailActions,
-		resume: i ?? (t ? null : bYt())
-	}), GQ();
+		helpers: _$.followFeedHelpers,
+		actions: _$.followDetailActions,
+		resume: i ?? (t ? null : xYt())
+	}), WQ();
 }
-async function KYt() {
-	await xYt(), c$(!1, !1, { miniplayer: !1 }), Rx(), f$.route(T9e || "/follow"), aQ.entityPageView && aQ.entityPageCurrent() && !J("#index").hidden || (location.pathname === "/follow" && b$() ? (VYt(), x$({ view: y$() })) : rx({ pageOpens: Z8 + 1 }));
+async function qYt() {
+	await SYt(), s$(!1, !1, { miniplayer: !1 }), Rx(), d$.route(T9e || "/follow"), aQ.entityPageView && aQ.entityPageCurrent() && !J("#index").hidden || (location.pathname === "/follow" && y$() ? (HYt(), b$({ view: v$() })) : rx({ pageOpens: Z8 + 1 }));
 }
-function qYt(e) {
+function JYt(e) {
 	let t = document.createElement("div");
 	return t.className = "peach-react", t8e(e, () => {
 		e.textContent = "", e.append(t);
 	}), t;
 }
-function JYt() {
-	v$.followFeedHelpers = p9e({
+function YYt() {
+	_$.followFeedHelpers = p9e({
 		wireDrag: (e) => {
-			e && o$(e);
+			e && a$(e);
 		},
 		wireScroller: (e) => {
 			e && U6(e);
 		},
-		listSkeletonHtml: (e) => v$.followContentSkeletonHtml(e),
-		jobProgress: RYt
-	}), v$.followFeedActions = {
+		listSkeletonHtml: (e) => _$.followContentSkeletonHtml(e),
+		jobProgress: zYt
+	}), _$.followFeedActions = {
 		loaded: (e) => Uqt(e),
-		openDetail: (e) => S$(e),
-		openAuthor: (e) => f$.navigatePath(u6("creator", e)),
+		openDetail: (e) => x$(e),
+		openAuthor: (e) => d$.navigatePath(u6("creator", e)),
 		toggleSelection: (e, t) => LKt(e, t),
 		selectRectangle: tQ,
 		setImagesOnly: (e) => {
@@ -157052,37 +157069,37 @@ function JYt() {
 		setPhotoLayout: (e) => {
 			qTe(e), fQ();
 		},
-		canFlip: () => !H8 && !a$() && !window.__scrolling && !Q.reduceMotion(),
+		canFlip: () => !H8 && !i$() && !window.__scrolling && !Q.reduceMotion(),
 		toast: (e, { undo: t } = {}) => NZ.actionReceipt(e, { undo: t }),
 		failure: (e, t) => NZ.actionFailure(e, t),
-		checkReport: (e) => zYt(e)
-	}, v$.followFeedShell = {
-		skeleton: () => v$.followSkeletonHtml(U("shell:skeleton.loadingFollowing")),
+		checkReport: (e) => BYt(e)
+	}, _$.followFeedShell = {
+		skeleton: () => _$.followSkeletonHtml(U("shell:skeleton.loadingFollowing")),
 		ground: () => {
-			vZ()?.showing() !== "follow" && (N8(), c$(!1), TQ(), b$() || (f$.claimSurface(f$.surfacePath()), wQ({ manage: !1 }), J("#stats").querySelector(".peach-react") && r5(J("#stats")), J("#stats").replaceChildren()));
+			vZ()?.showing() !== "follow" && (N8(), s$(!1), TQ(), y$() || (d$.claimSurface(d$.surfacePath()), wQ({ manage: !1 }), J("#stats").querySelector(".peach-react") && r5(J("#stats")), J("#stats").replaceChildren()));
 		}
-	}, v$.followDetailActions = x9e({
-		view: y$,
-		adoptView: HYt,
+	}, _$.followDetailActions = x9e({
+		view: v$,
+		adoptView: UYt,
 		rememberReturn: (e) => rx({ followDetailReturnPath: e }),
-		close: () => void KYt(),
-		open: (e, t, n) => void S$(e, !0, t, n),
+		close: () => void qYt(),
+		open: (e, t, n) => void x$(e, !0, t, n),
 		drawer: Uqt,
-		openAuthor: (e) => f$.navigatePath(u6("creator", e)),
+		openAuthor: (e) => d$.navigatePath(u6("creator", e)),
 		presented: (e) => {
 			GCe(e.id, e.title, e.author), yQ.syncPageTitle(location.href);
 		}
 	}, {
 		toast: (e, { undo: t } = {}) => NZ.actionReceipt(e, { undo: t }),
 		failure: NZ.actionFailure,
-		canFlip: v$.followFeedActions.canFlip
+		canFlip: _$.followFeedActions.canFlip
 	});
 }
-function YYt() {
-	v$.controller = m7e({
+function XYt() {
+	_$.controller = m7e({
 		location: () => location,
-		view: y$,
-		adoptView: HYt,
+		view: v$,
+		adoptView: UYt,
 		session: () => ({
 			discoverySeed: $8,
 			revision: ex,
@@ -157100,16 +157117,16 @@ function YYt() {
 			photoLayout: Y7(),
 			imagesOnly: !!$.appSettings.followImagesOnly
 		}),
-		live: b$,
-		push: x$,
+		live: y$,
+		push: b$,
 		route: (e) => {
-			f$.route(e), R5("follow", {
-				view: y$(),
+			d$.route(e), R5("follow", {
+				view: v$(),
 				seed: $8,
 				revision: ex
 			});
 		},
-		openPage: _$,
+		openPage: g$,
 		rollSeed: () => Number(NZ.rollSeed()),
 		enterSeed: () => Math.floor(Math.random() * 0xffffffff),
 		revealFeed: () => {
@@ -157119,11 +157136,11 @@ function YYt() {
 		scrollTop: () => {
 			V5(() => location.pathname === "/follow", J("#stats").querySelector("[data-filter-frame]"));
 		}
-	}, v$.followFeedHelpers, v$.followFeedActions), v$.followFeedActions = v$.controller.actions, v$.followFeedProps = v$.controller.props, v$.followFeedShell.refresh = v$.controller.refresh, v$.followFeedShell.props = v$.controller.props;
+	}, _$.followFeedHelpers, _$.followFeedActions), _$.followFeedActions = _$.controller.actions, _$.followFeedProps = _$.controller.props, _$.followFeedShell.refresh = _$.controller.refresh, _$.followFeedShell.props = _$.controller.props;
 }
 // src/board-tooltip.ts
-var XYt = (e) => e.replace(/\s+/g, " ").trim();
-function ZYt(e) {
+var ZYt = (e) => e.replace(/\s+/g, " ").trim();
+function QYt(e) {
 	let t = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), n = "", r;
 	for (; r = t.nextNode();) {
 		let e = r.parentElement;
@@ -157131,12 +157148,12 @@ function ZYt(e) {
 		let t = document.createRange();
 		t.selectNodeContents(r), [...t.getClientRects()].some((e) => e.width > 0 && e.height > 0) && getComputedStyle(e).visibility === "visible" && (n += r.textContent);
 	}
-	return XYt(n);
+	return ZYt(n);
 }
-function QYt(e) {
+function $Yt(e) {
 	let t = e.getBoundingClientRect();
 	if (t.width && t.height) {
-		if (e.matches("a") && ZYt(e) && !$Yt(e)) {
+		if (e.matches("a") && QYt(e) && !eXt(e)) {
 			let t = document.createRange();
 			t.selectNodeContents(e);
 			let n = t.getBoundingClientRect();
@@ -157149,7 +157166,7 @@ function QYt(e) {
 	let r = Math.min(...n.map((e) => e.left)), i = Math.min(...n.map((e) => e.top));
 	return new DOMRect(r, i, Math.max(...n.map((e) => e.right)) - r, Math.max(...n.map((e) => e.bottom)) - i);
 }
-function $Yt(e) {
+function eXt(e) {
 	if (e.matches(".middle-truncated") || e.querySelector(".middle-truncated") || [e, ...e.querySelectorAll("*")].some((e) => e.clientWidth > 0 && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1))) return !0;
 	let t = document.createRange();
 	t.selectNodeContents(e);
@@ -157160,11 +157177,11 @@ function $Yt(e) {
 	}
 	return !1;
 }
-function eXt() {
+function tXt() {
 	let e = document.createElement("div");
 	e.className = "ui-board-tooltip", e.id = "board-control-tooltip", e.role = "tooltip", e.popover = "manual", e.hidden = !0, document.body.append(e);
 	let t = null, n = "", r = null, i, a, o = !1, s = null, c = () => e.hasAttribute("data-copy-key") && !!document.querySelector("[data-copy-bar]"), l = () => c() && (o || !!e.querySelector("[data-copy-inline],[contenteditable]") || !!document.querySelector("[data-copy-choice],[data-copy-bar][aria-busy=\"true\"]")), u = (t) => {
-		let n = QYt(t), r = e.getBoundingClientRect();
+		let n = $Yt(t), r = e.getBoundingClientRect();
 		if (!n) return;
 		let i = n.top >= r.height + 16;
 		e.dataset.side = i ? "top" : "bottom", e.style.left = `${Math.max(8, Math.min(innerWidth - r.width - 8, n.left + (n.width - r.width) / 2))}px`, e.style.top = `${i ? n.top - r.height - 8 : Math.min(innerHeight - r.height - 8, n.bottom + 8)}px`;
@@ -157173,8 +157190,8 @@ function eXt() {
 	}, f = (a, o, c = null) => {
 		if (l() || !(a instanceof Element)) return;
 		let f = a.closest("[title]");
-		(!t?.contains(a) || f && !f.contains(t)) && f && !f.closest(".vjs-control") && f.title.trim() && (d(), t = f, n = f.title, r = f.getAttribute("aria-describedby"), f.removeAttribute("title"), (ZYt(f) !== XYt(n) || $Yt(f)) && (i = setTimeout(() => {
-			if (t !== f || !f.isConnected || !QYt(f)) return;
+		(!t?.contains(a) || f && !f.contains(t)) && f && !f.closest(".vjs-control") && f.title.trim() && (d(), t = f, n = f.title, r = f.getAttribute("aria-describedby"), f.removeAttribute("title"), (QYt(f) !== ZYt(n) || eXt(f)) && (i = setTimeout(() => {
+			if (t !== f || !f.isConnected || !$Yt(f)) return;
 			(f.closest("dialog[open]") ?? document.body).append(e), e.textContent = n;
 			let i = f.getAttribute("data-tooltip-copy-key");
 			i ? e.setAttribute("data-copy-key", i) : e.removeAttribute("data-copy-key"), e.hidden = !1, H3(e), u(f), s = c, f.setAttribute("aria-describedby", [r, e.id].filter(Boolean).join(" "));
@@ -157210,32 +157227,32 @@ function eXt() {
 		e.key === "Escape" && !l() && (s = null, d());
 	}), document.addEventListener("scroll", (n) => {
 		if (!t || !Y3(n, t)) return;
-		let r = QYt(t);
+		let r = $Yt(t);
 		t.matches(":focus-visible") && r && r.bottom > 0 && r.top < innerHeight ? V3(e) && u(t) : d();
 	}, !0), window.addEventListener("resize", d);
 }
 // src/board-controls.ts
-function tXt(e) {
+function nXt(e) {
 	let t = Number(e.min) || 0, n = Number(e.max) || 100, r = Number(e.value), i = n > t ? Math.max(0, Math.min(100, (r - t) / (n - t) * 100)) : 0;
 	e.style.setProperty("--board-range-value", `${i}%`);
 }
-var nXt = /* @__PURE__ */ new WeakSet();
-function rXt() {
-	if (nXt.has(document)) return;
-	nXt.add(document);
+var rXt = /* @__PURE__ */ new WeakSet();
+function iXt() {
+	if (rXt.has(document)) return;
+	rXt.add(document);
 	let e = (e) => {
-		e.querySelectorAll("input[type=range]").forEach(tXt), oXt(e), iXt(e);
+		e.querySelectorAll("input[type=range]").forEach(nXt), sXt(e), aXt(e);
 	};
 	e(document), new MutationObserver((t) => {
-		for (let n of t) for (let t of n.addedNodes) t instanceof Element && (t.matches("input[type=range]") && tXt(t), e(t));
+		for (let n of t) for (let t of n.addedNodes) t instanceof Element && (t.matches("input[type=range]") && nXt(t), e(t));
 	}).observe(document.body, {
 		subtree: !0,
 		childList: !0
 	}), document.addEventListener("input", (e) => {
-		e.target instanceof HTMLInputElement && e.target.type === "range" && tXt(e.target);
-	}), eXt();
+		e.target instanceof HTMLInputElement && e.target.type === "range" && nXt(e.target);
+	}), tXt();
 }
-function iXt(e) {
+function aXt(e) {
 	let t = ".ui-board-local-nav:not([data-section-nav])", n = [...e.querySelectorAll(t)];
 	e instanceof HTMLElement && e.matches(t) && n.push(e), n.forEach((e) => {
 		if (e.hasAttribute("data-board-tabs")) return;
@@ -157259,15 +157276,15 @@ function iXt(e) {
 		r.observe(e);
 	});
 }
-var aXt = /* @__PURE__ */ new Map();
-function oXt(e) {
+var oXt = /* @__PURE__ */ new Map();
+function sXt(e) {
 	let t = ".iconswitch,.insightswitch,.follow-workspace-switch", n = [...e.querySelectorAll(t)];
 	e instanceof HTMLElement && e.matches(t) && n.push(e), n.forEach((e) => {
 		if (e.hasAttribute("data-board-segments") || e.closest("[data-skeleton]")) return;
 		e.dataset.boardSegments = "true";
 		let t = document.createElement("span");
 		t.className = "board-segment-thumb", t.setAttribute("aria-hidden", "true"), e.prepend(t);
-		let n = e.className + (e.getAttribute("aria-label") ?? ""), r = aXt.get(n) ?? null, i = () => {
+		let n = e.className + (e.getAttribute("aria-label") ?? ""), r = oXt.get(n) ?? null, i = () => {
 			let i = e.querySelector("label:has(input:checked),button[aria-selected=true]");
 			if (!i || !i.offsetWidth) return;
 			let a = {
@@ -157276,7 +157293,7 @@ function oXt(e) {
 				w: i.offsetWidth,
 				h: i.offsetHeight
 			};
-			Z6(t, r, a, "x"), r = a, aXt.set(n, a);
+			Z6(t, r, a, "x"), r = a, oXt.set(n, a);
 		};
 		e.addEventListener("change", i);
 		let a = new MutationObserver(i);
@@ -157292,22 +157309,22 @@ function oXt(e) {
 	});
 }
 // src/application/lifecycle.js
-function sXt() {
-	rXt(), L8e(document), R3(document.documentElement, { variant: "page" }), R3(J("#drawerScroll")), BZ.own(F8e()), w7e(document.body), Q.homeHasFeed = _Kt(), Q.barsRequestSeq = 0, Q.barsPendingSeq = 0, Q.barsRendered = "", Q.catalogFilterProps = null, Q.catalogFilterMounting = null, Q.catalogTagRows = [], Q.catalogTopsPages = null, CQ.sidebarProps = {
+function cXt() {
+	iXt(), L8e(document), R3(document.documentElement, { variant: "page" }), R3(J("#drawerScroll")), BZ.own(F8e()), w7e(document.body), Q.homeHasFeed = _Kt(), Q.barsRequestSeq = 0, Q.barsPendingSeq = 0, Q.barsRendered = "", Q.catalogFilterProps = null, Q.catalogFilterMounting = null, Q.catalogTagRows = [], Q.catalogTopsPages = null, CQ.sidebarProps = {
 		content: null,
 		filters: {},
 		latest: null
-	}, CQ.sidebarSurface = "", CQ.sidebarCatalog = null, CQ.sidebarContentSeq = 0, v$.followFilter = "", v$.followAuthors = /* @__PURE__ */ new Set(), v$.followProviders = /* @__PURE__ */ new Set(), v$.followTags = /* @__PURE__ */ new Set(), v$.followWorks = /* @__PURE__ */ new Set(), v$.followMediaView = "videos", v$.FOLLOW_FEED_SORTS = [
+	}, CQ.sidebarSurface = "", CQ.sidebarCatalog = null, CQ.sidebarContentSeq = 0, _$.followFilter = "", _$.followAuthors = /* @__PURE__ */ new Set(), _$.followProviders = /* @__PURE__ */ new Set(), _$.followTags = /* @__PURE__ */ new Set(), _$.followWorks = /* @__PURE__ */ new Set(), _$.followMediaView = "videos", _$.FOLLOW_FEED_SORTS = [
 		["new", U("shell:followSort.updated")],
 		["hot", U("shell:followSort.popular")],
 		["dur", U("shell:followSort.duration")]
-	], v$.FOLLOW_RANDOM_SORT = "rand", v$.followSort = "new", v$.followDir = "desc", v$.followSeed = 0, v$.followDurMin = 0, v$.followDurMax = 0;
+	], _$.FOLLOW_RANDOM_SORT = "rand", _$.followSort = "new", _$.followDir = "desc", _$.followSeed = 0, _$.followDurMin = 0, _$.followDurMax = 0;
 }
 // src/application/tutorial.js
-async function cXt() {
+async function lXt() {
 	Pk({ reopen: !0 });
 }
-function lXt() {
+function uXt() {
 	let e = new URL(location.href), t = e.searchParams.get("onboarding") === "1";
 	rx({ cameFromSetup: t }), BZ.handler(document.getElementById("tutorialBtn"), "onclick", () => Pk()), Pk({ invitation: !0 }), t && e.searchParams.delete("onboarding");
 	let n = e.searchParams.get("agentation");
@@ -157320,7 +157337,7 @@ function lXt() {
 	}), n === "on" && import("/dev/agentation.js").catch(() => {});
 }
 // src/player/hold-speed.ts
-function uXt(e) {
+function dXt(e) {
 	let t = new AbortController(), n = null, r = (e) => e.composedPath().some((e) => e instanceof HTMLElement && (e.isContentEditable || e.matches("input,textarea,select,[role=\"textbox\"],[role=\"menu\"],.vjs-peach-settings-menu,media-volume-slider,[data-player-stats]") || e.getAttribute("role") === "slider" && !e.closest("media-time-slider"))), i = (e) => {
 		e.preventDefault(), e.stopImmediatePropagation();
 	}, a = () => {
@@ -157392,7 +157409,7 @@ function uXt(e) {
 	};
 }
 // src/react/search/recommendations.ts
-var dXt = [
+var fXt = [
 	{
 		kind: "performer",
 		label: U("catalog:searchSuggest.performersReleases"),
@@ -157443,15 +157460,15 @@ var dXt = [
 		size: 5
 	}
 ];
-function fXt() {
-	return dXt.map((e) => ({
+function pXt() {
+	return fXt.map((e) => ({
 		...e,
 		items: [],
 		pending: !0
 	}));
 }
-var pXt = (e) => e.startsWith(String((/* @__PURE__ */ new Date()).getFullYear())) ? e.slice(5, 10) : e.slice(0, 10);
-async function mXt(e) {
+var mXt = (e) => e.startsWith(String((/* @__PURE__ */ new Date()).getFullYear())) ? e.slice(5, 10) : e.slice(0, 10);
+async function hXt(e) {
 	let t = await e("/api/search/recommendations"), n = (e, t, n) => ({
 		value: String(e.code || e.display_title || e.title || e.name || U("catalog:catalogList.untitled")),
 		id: e.id,
@@ -157487,7 +157504,7 @@ async function mXt(e) {
 			works: [e],
 			subtitle: r ? U("catalog:searchSuggest.latestRelease", {
 				code: r.code || U("catalog:searchSuggest.noCode"),
-				date: pXt(r.release_date)
+				date: mXt(r.release_date)
 			}) : U("catalog:searchSuggest.latestNotFound")
 		});
 	}
@@ -157531,7 +157548,7 @@ async function mXt(e) {
 		avatarHtml: ZP(e),
 		subtitle: e.latest ? U("catalog:searchSuggest.lastUpdated", { time: tM({ published_at: e.latest }) }) : U("catalog:searchSuggest.updateTimeNotFound")
 	})) : null, {
-		groups: dXt.map((e) => {
+		groups: fXt.map((e) => {
 			let t = i[e.kind] ?? [];
 			return {
 				...e,
@@ -157544,7 +157561,7 @@ async function mXt(e) {
 	};
 }
 // src/application/search-morph.js
-function hXt(e, t, n, r, i, a, o) {
+function gXt(e, t, n, r, i, a, o) {
 	let s = a.startsWith("linear(") ? a.slice(7, -1).split(",").map(Number) : [0, 1];
 	return s.map((a, c) => {
 		let l = c / (s.length - 1), u = (e, t) => e + (t - e) * a, d = Math.max(8, Math.min(o - 44, u(e.left, t.left))), f = Math.max(36, Math.min(o - 8 - d, u(e.width, t.width))), p = u(e.height, t.height) + Math.sin(Math.PI * l) * t.height * .12, m = u(e.top + e.height / 2, t.top + t.height / 2);
@@ -157559,70 +157576,70 @@ function hXt(e, t, n, r, i, a, o) {
 	});
 }
 // src/application/search.js
-var C$ = {
+var S$ = {
 	searchControl: void 0,
 	searchActions: void 0,
 	searchHelpers: void 0,
 	searchMorph: void 0,
 	searchMorphViewport: void 0
 };
-function gXt() {
-	C$.searchControl?.close();
+function _Xt() {
+	S$.searchControl?.close();
 }
-function _Xt(e) {
+function vXt(e) {
 	let t = e ? $b({
 		...e,
 		is_jav: !!e.code
 	}, $.appSettings.javImage) : "";
 	return t === "cover" ? d8(e, "big") : t ? `<img class="poster still" src="/poster?id=${e.id}&c=4" width="640" height="360" alt="" loading="lazy" data-drop="self">` : `<span class="nopic">${Y(U("shell:artworkGap.noPreview"))}</span>`;
 }
-function w$() {
-	C$.searchMorph?.cancel(), C$.searchMorph = null, J(".search").classList.remove("search-morphing");
+function C$() {
+	S$.searchMorph?.cancel(), S$.searchMorph = null, J(".search").classList.remove("search-morphing");
 }
-function vXt(e) {
+function yXt(e) {
 	let t = J(".search"), n = J("#searchBtn");
 	if (t.classList.contains("open") === e) return;
-	let r = !!C$.searchMorph, i = t.getBoundingClientRect(), a = parseFloat(getComputedStyle(t).paddingLeft);
-	w$(), t.classList.remove("open");
+	let r = !!S$.searchMorph, i = t.getBoundingClientRect(), a = parseFloat(getComputedStyle(t).paddingLeft);
+	C$(), t.classList.remove("open");
 	let o = n.getBoundingClientRect();
 	if (t.classList.toggle("open", e), J("#searchBtn").setAttribute("aria-expanded", String(e)), innerWidth > 760 || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
 	let s = t.getBoundingClientRect(), c = getComputedStyle(t), l = parseFloat(c.paddingLeft), u = t.querySelector("svg").getBoundingClientRect().width, d = Math.max(0, (o.width - u) / 2 - parseFloat(c.borderLeftWidth)), f = r ? i : e ? o : s, p = e ? s : o, m = X6();
 	t.classList.add("search-morphing");
-	let h = t.animate(hXt(f, p, s, r ? a : e ? d : l, e ? l : d, m.easing, innerWidth), {
+	let h = t.animate(gXt(f, p, s, r ? a : e ? d : l, e ? l : d, m.easing, innerWidth), {
 		duration: m.duration,
 		easing: "linear",
 		fill: "both"
 	});
-	C$.searchMorph = h, BZ.handler(h, "onfinish", () => {
-		C$.searchMorph === h && w$();
+	S$.searchMorph = h, BZ.handler(h, "onfinish", () => {
+		S$.searchMorph === h && C$();
 	});
 }
-function yXt() {
+function bXt() {
 	return !!document.querySelector("[data-modal-kind=\"cover-crop\"]:not([data-exiting]),[data-modal-kind=\"avatar-picker\"]:not([data-exiting]):has([data-crop-box])");
 }
-function bXt() {
-	return s$.immerseOpen() ? xZ().activeVideo() : vZ()?.activeVideo() || null;
+function xXt() {
+	return o$.immerseOpen() ? xZ().activeVideo() : vZ()?.activeVideo() || null;
 }
-function xXt(e) {
+function SXt(e) {
 	return !!e && (e.tagName === "INPUT" || e.tagName === "TEXTAREA" || e.isContentEditable);
 }
-function SXt() {
-	C$.searchControl = null, C$.searchActions = {
+function CXt() {
+	S$.searchControl = null, S$.searchActions = {
 		search: (e) => {
-			Q.rememberSearchValue(), c$(!1), X.q = e, X.q_any = "", ix(), f$.route(X.jav === "1" ? KQ() : X.q ? "/?q=" + encodeURIComponent(X.q) : "/", !0);
+			Q.rememberSearchValue(), s$(!1), X.q = e, X.q_any = "", ix(), d$.route(X.jav === "1" ? GQ() : X.q ? "/?q=" + encodeURIComponent(X.q) : "/", !0);
 		},
-		openItem: (e) => u$(e),
+		openItem: (e) => l$(e),
 		openEntity: (e, t) => mQ(e, t),
-		openPath: (e) => f$.route(e, !1),
+		openPath: (e) => d$.route(e, !1),
 		openFollow: (e, t, n) => {
-			v$.followMediaView = t, S$(e, !0, n);
+			_$.followMediaView = t, x$(e, !0, n);
 		}
-	}, C$.searchHelpers = {
+	}, S$.searchHelpers = {
 		pool: () => fXe(X, i6),
-		recommendations: () => mXt(i6),
-		pendingRecommendations: fXt,
+		recommendations: () => hXt(i6),
+		pendingRecommendations: pXt,
 		rollPlaceholder: (e, t) => Xbe(e, t),
-		coverHtml: (e) => `<span class="pic">${e?.thumb_url ? `<img src="${Y(e.thumb_url)}" width="640" height="360" alt="" loading="lazy" referrerpolicy="no-referrer" data-drop="self">` : e?.sourceWork ? fKt(e) : _Xt(e)}</span>`,
+		coverHtml: (e) => `<span class="pic">${e?.thumb_url ? `<img src="${Y(e.thumb_url)}" width="640" height="360" alt="" loading="lazy" referrerpolicy="no-referrer" data-drop="self">` : e?.sourceWork ? fKt(e) : vXt(e)}</span>`,
 		present: (e) => q3(e),
 		dismiss: (e) => J3(e),
 		wireScroller: (e) => U6(e),
@@ -157641,10 +157658,10 @@ function SXt() {
 		input: J("#q"),
 		historyLimit: $.appSettings.searchHistoryLimit,
 		recommend: $.appSettings.searchRecommendations,
-		actions: C$.searchActions,
-		helpers: C$.searchHelpers,
+		actions: S$.searchActions,
+		helpers: S$.searchHelpers,
 		expose: (e) => {
-			C$.searchControl = e;
+			S$.searchControl = e;
 		}
 	}, {
 		container: J("#searchMenu"),
@@ -157657,22 +157674,22 @@ function SXt() {
 		e.currentTarget.value && Q.rememberSearchValue(e.currentTarget);
 	});
 }
-function CXt() {
-	BZ.own(uXt({
-		activeVideo: () => !BZ.isActive || wZ()?.isOpen() || yXt() || document.querySelector("#stage[open] [data-media-carousel]:not([data-carousel-video-active])") ? null : bXt(),
+function wXt() {
+	BZ.own(dXt({
+		activeVideo: () => !BZ.isActive || wZ()?.isOpen() || bXt() || document.querySelector("#stage[open] [data-media-carousel]:not([data-carousel-video-active])") ? null : xXt(),
 		seek: (e) => mw(e, $.appSettings.seekSeconds)
-	})), C$.searchMorph = null, C$.searchMorphViewport = innerWidth, BZ.listen.bind(BZ, window)("resize", () => {
-		innerWidth !== C$.searchMorphViewport && (C$.searchMorphViewport = innerWidth, w$());
-	}, { passive: !0 }), BZ.listen(matchMedia("(prefers-reduced-motion:reduce)"), "change", w$), BZ.handler(J("#searchBtn"), "onclick", () => {
-		vXt(!0), J("#q").focus({ preventScroll: !0 });
+	})), S$.searchMorph = null, S$.searchMorphViewport = innerWidth, BZ.listen.bind(BZ, window)("resize", () => {
+		innerWidth !== S$.searchMorphViewport && (S$.searchMorphViewport = innerWidth, C$());
+	}, { passive: !0 }), BZ.listen(matchMedia("(prefers-reduced-motion:reduce)"), "change", C$), BZ.handler(J("#searchBtn"), "onclick", () => {
+		yXt(!0), J("#q").focus({ preventScroll: !0 });
 	}), BZ.handler(J("#searchBack"), "onclick", () => {
-		vXt(!1), gXt(), J("#q").blur(), J("#searchBtn").focus({ preventScroll: !0 });
+		yXt(!1), _Xt(), J("#q").blur(), J("#searchBtn").focus({ preventScroll: !0 });
 	});
 	let e = (e) => {
-		e.target.closest(".search") || (e.type !== "focusin" || e.target !== document.body && e.target !== document.documentElement) && (J("#q").value || vXt(!1), gXt());
+		e.target.closest(".search") || (e.type !== "focusin" || e.target !== document.body && e.target !== document.documentElement) && (J("#q").value || yXt(!1), _Xt());
 	};
 	BZ.listen(document, "pointerdown", e, !0), BZ.listen(document, "focusin", e), BZ.handler(J("#brandHome"), "onclick", (e) => {
-		e.preventDefault(), qQ();
+		e.preventDefault(), KQ();
 	}), BZ.listen(document, "keydown", (e) => {
 		if (e.key === "Escape") {
 			let t = wZ();
@@ -157681,16 +157698,16 @@ function CXt() {
 				return;
 			}
 			if (!J("#searchMenu").hidden) {
-				gXt();
+				_Xt();
 				return;
 			}
-			if (s$.immerseOpen()) {
+			if (o$.immerseOpen()) {
 				xZ().close();
 				return;
 			}
 			let n = e.target instanceof Element ? e.target.closest("dialog[open]") : null;
 			if (n && n.id !== "stage") return;
-			if (s$.stageOpen()) {
+			if (o$.stageOpen()) {
 				e.defaultPrevented || (e.preventDefault(), vZ().requestEscape());
 				return;
 			}
@@ -157705,12 +157722,12 @@ function CXt() {
 			}
 			return;
 		}
-		if (xXt(e.target)) return;
-		if (!e.defaultPrevented && rze(e, pYt())) {
-			e.preventDefault(), fYt(!a$());
+		if (SXt(e.target)) return;
+		if (!e.defaultPrevented && rze(e, mYt())) {
+			e.preventDefault(), pYt(!i$());
 			return;
 		}
-		if (e.defaultPrevented || e.target.closest?.("select,[role=\"menu\"],.vjs-peach-settings-menu,media-volume-slider,[data-player-stats]") || e.ctrlKey || e.metaKey || e.altKey || yXt()) return;
+		if (e.defaultPrevented || e.target.closest?.("select,[role=\"menu\"],.vjs-peach-settings-menu,media-volume-slider,[data-player-stats]") || e.ctrlKey || e.metaKey || e.altKey || bXt()) return;
 		if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
 			let t = document.querySelector(`#stage[open] [data-media-carousel]:not([data-carousel-video-active]) [data-follow-image-step="${e.key === "ArrowRight" ? 1 : -1}"]`);
 			if (t) {
@@ -157718,7 +157735,7 @@ function CXt() {
 				return;
 			}
 		}
-		let t = bXt();
+		let t = xXt();
 		if (t) {
 			if (e.key === "t" || e.key === "T") {
 				e.preventDefault(), vZ()?.toggleTheater();
@@ -157748,7 +157765,7 @@ function CXt() {
 	});
 }
 // src/history/links.ts
-function wXt(e) {
+function TXt(e) {
 	if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return null;
 	let t = e.target instanceof Element ? e.target.closest("a[href]") : null;
 	if (!t || t.hasAttribute("download") || t.target && t.target.toLowerCase() !== "_self") return null;
@@ -157767,31 +157784,31 @@ function wXt(e) {
 	return n.startsWith("#") && !a?.section || !Mx(i.pathname, i.search) && !a ? null : i.pathname + i.search + i.hash;
 }
 // src/react/anime/anime-detail-dialog.tsx
-var TXt = {
+var EXt = {
 	mikan: "Mikan",
 	dmhy: "DMHY",
 	nyaa: "Nyaa",
 	sukebei: "Sukebei",
 	indexer: "Indexer"
 };
-function EXt(e) {
+function DXt(e) {
 	let t = e.title.trim(), n = e.original_title?.trim() ?? "";
 	return e.source === "bangumi" && n && n !== t ? `${t} / ${n}` : e.title;
 }
-var DXt = {
+var OXt = {
 	submitted: U("manage:cloudDownloadDialog.submitted"),
 	adopted: U("manage:cloudDownloadDialog.adopted"),
 	adopted_remote: U("manage:cloudDownloadDialog.adoptedRemote"),
 	deferred: U("manage:cloudDownloadDialog.deferred")
 };
-function T$({ subject: e, wanted: t, busy: n = !1, onToggleWant: r, onClose: i }) {
+function w$({ subject: e, wanted: t, busy: n = !1, onToggleWant: r, onClose: i }) {
 	return /* @__PURE__ */ (0, V.jsx)(k3, {
 		isOpen: !!e,
 		onOpenChange: (e) => {
 			e || i();
 		},
 		width: "form",
-		children: e ? /* @__PURE__ */ (0, V.jsx)(OXt, {
+		children: e ? /* @__PURE__ */ (0, V.jsx)(kXt, {
 			subject: e,
 			wanted: t,
 			busy: n,
@@ -157800,7 +157817,7 @@ function T$({ subject: e, wanted: t, busy: n = !1, onToggleWant: r, onClose: i }
 		}, e.id) : null
 	});
 }
-function OXt({ subject: e, wanted: t, busy: n, onToggleWant: r, onClose: i }) {
+function kXt({ subject: e, wanted: t, busy: n, onToggleWant: r, onClose: i }) {
 	let a = v0({
 		queryKey: pE,
 		queryFn: ({ signal: e }) => K(`${fE}?limit=50`, e),
@@ -157810,7 +157827,7 @@ function OXt({ subject: e, wanted: t, busy: n, onToggleWant: r, onClose: i }) {
 		closeLabel: U("manage:cloudDownloadDialog.closePanel"),
 		onClose: i
 	});
-	return a.data ? /* @__PURE__ */ (0, V.jsx)(kXt, {
+	return a.data ? /* @__PURE__ */ (0, V.jsx)(AXt, {
 		header: o,
 		snapshot: a.data,
 		subject: e,
@@ -157831,7 +157848,7 @@ function OXt({ subject: e, wanted: t, busy: n, onToggleWant: r, onClose: i }) {
 		})]
 	});
 }
-function kXt({ header: e, snapshot: t, subject: n, wanted: r, wantBusy: i, onToggleWant: a, onClose: o }) {
+function AXt({ header: e, snapshot: t, subject: n, wanted: r, wantBusy: i, onToggleWant: a, onClose: o }) {
 	let s = U1(), c = t.providers.filter((e) => e.configured), l = c[0], [u, d] = (0, f.useState)(l?.key || ""), [p, m] = (0, f.useState)(l?.target || ""), [h, g] = (0, f.useState)(""), [_, v] = (0, f.useState)(n.title), [y, b] = (0, f.useState)(n.title), [x, S] = (0, f.useState)("all"), [C, w] = (0, f.useState)(null), [T, E] = (0, f.useState)(null), [D, O] = (0, f.useState)(""), [k, A] = (0, f.useState)(""), j = t.available && c.some((e) => e.key === u), M = b9(), N = (0, f.useRef)(null), P = (0, f.useId)();
 	(0, f.useEffect)(() => {
 		v(n.title), b(n.title), S("all"), g(""), w(null), O(""), A("");
@@ -157865,12 +157882,12 @@ function kXt({ header: e, snapshot: t, subject: n, wanted: r, wantBusy: i, onTog
 			provider: u,
 			target: p.trim(),
 			code: "",
-			title: EXt(n),
+			title: DXt(n),
 			origin: `${n.source === "anilist" ? "hentai" : "anime"}:${n.id}`
 		};
 		O(""), A(""), M.run("submit", (e) => q(fE, t, "POST", e), (e) => {
 			s.invalidateQueries({ queryKey: pE });
-			let t = DXt[e.outcome];
+			let t = OXt[e.outcome];
 			if (e.ok && t) {
 				A(t), window.setTimeout(() => o(), 800);
 				return;
@@ -158102,7 +158119,7 @@ function kXt({ header: e, snapshot: t, subject: n, wanted: r, wantBusy: i, onTog
 											children: [
 												/* @__PURE__ */ (0, V.jsx)("span", {
 													className: "mr-1.5 inline-block rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-medium text-text-secondary",
-													children: e.source_label || TXt[e.source] || e.source
+													children: e.source_label || EXt[e.source] || e.source
 												}),
 												e.chinese ? /* @__PURE__ */ (0, V.jsx)("span", {
 													className: "mr-1.5 inline-block rounded bg-accent-500/15 px-1.5 py-0.5 text-caption-2-medium text-text-primary",
@@ -158233,10 +158250,10 @@ function kXt({ header: e, snapshot: t, subject: n, wanted: r, wantBusy: i, onTog
 	});
 }
 // src/react/anime/anime-sections.tsx
-var AXt = ["anime-wants"];
-function E$(e = "anime") {
+var jXt = ["anime-wants"];
+function T$(e = "anime") {
 	let t = U1(), n = () => {
-		t.invalidateQueries({ queryKey: [...AXt, e] }), t.invalidateQueries({ queryKey: ["anime-calendar", e] }), t.invalidateQueries({ queryKey: ["anime-discover", e] }), t.invalidateQueries({ queryKey: ["anime-online", e] });
+		t.invalidateQueries({ queryKey: [...jXt, e] }), t.invalidateQueries({ queryKey: ["anime-calendar", e] }), t.invalidateQueries({ queryKey: ["anime-discover", e] }), t.invalidateQueries({ queryKey: ["anime-online", e] });
 	};
 	return {
 		add: y0({
@@ -158264,7 +158281,7 @@ function E$(e = "anime") {
 		})
 	};
 }
-function D$({ item: e, inWantList: t = !1, busy: n = !1, onToggleWant: r, onOpenDetail: i }) {
+function E$({ item: e, inWantList: t = !1, busy: n = !1, onToggleWant: r, onOpenDetail: i }) {
 	let a = t || !!e.wanted;
 	return /* @__PURE__ */ (0, V.jsxs)("article", {
 		className: QD({
@@ -158368,7 +158385,7 @@ function D$({ item: e, inWantList: t = !1, busy: n = !1, onToggleWant: r, onOpen
 		})]
 	});
 }
-function O$({ count: e = 10 }) {
+function D$({ count: e = 10 }) {
 	return /* @__PURE__ */ (0, V.jsx)("div", {
 		className: "anime-subject-grid",
 		children: Array.from({ length: e }).map((e, t) => /* @__PURE__ */ (0, V.jsx)("div", { className: QD({
@@ -158378,7 +158395,7 @@ function O$({ count: e = 10 }) {
 		}) }, t))
 	});
 }
-function jXt({ mode: e = "anime" }) {
+function MXt({ mode: e = "anime" }) {
 	return /* @__PURE__ */ (0, V.jsxs)("div", {
 		className: "flex flex-wrap items-center justify-between gap-2 text-caption-1-regular text-text-secondary",
 		children: [/* @__PURE__ */ (0, V.jsx)("span", { children: U(e === "hentai" ? "catalog:anime.hentaiSourceNote" : "catalog:anime.sourceNote") }), /* @__PURE__ */ (0, V.jsxs)("div", {
@@ -158399,7 +158416,7 @@ function jXt({ mode: e = "anime" }) {
 		})]
 	});
 }
-function MXt({ message: e, onRetry: t }) {
+function NXt({ message: e, onRetry: t }) {
 	return /* @__PURE__ */ (0, V.jsxs)("div", {
 		className: QD({
 			variant: "raised",
@@ -158416,12 +158433,12 @@ function MXt({ message: e, onRetry: t }) {
 		})]
 	});
 }
-function NXt({ mode: e = "anime" }) {
+function PXt({ mode: e = "anime" }) {
 	let [t, n] = (0, f.useState)(null), r = v0({
-		queryKey: [...AXt, e],
+		queryKey: [...jXt, e],
 		queryFn: ({ signal: t }) => K(`/api/anime/wants?mode=${encodeURIComponent(e)}`, t)
-	}), i = E$(e), a = r.data?.items ?? [];
-	return r.isLoading ? /* @__PURE__ */ (0, V.jsx)(O$, { count: 6 }) : /* @__PURE__ */ (0, V.jsxs)("div", {
+	}), i = T$(e), a = r.data?.items ?? [];
+	return r.isLoading ? /* @__PURE__ */ (0, V.jsx)(D$, { count: 6 }) : /* @__PURE__ */ (0, V.jsxs)("div", {
 		className: "flex flex-col gap-4",
 		children: [
 			/* @__PURE__ */ (0, V.jsxs)("div", {
@@ -158455,7 +158472,7 @@ function NXt({ mode: e = "anime" }) {
 				})]
 			}) : /* @__PURE__ */ (0, V.jsx)("div", {
 				className: "anime-subject-grid",
-				children: a.map((e) => /* @__PURE__ */ (0, V.jsx)(D$, {
+				children: a.map((e) => /* @__PURE__ */ (0, V.jsx)(E$, {
 					item: e,
 					inWantList: !0,
 					busy: i.remove.isPending,
@@ -158463,7 +158480,7 @@ function NXt({ mode: e = "anime" }) {
 					onOpenDetail: n
 				}, e.id))
 			}),
-			/* @__PURE__ */ (0, V.jsx)(T$, {
+			/* @__PURE__ */ (0, V.jsx)(w$, {
 				subject: t,
 				wanted: !!(t && a.some((e) => e.id === t.id)),
 				busy: i.add.isPending || i.remove.isPending,
@@ -158473,14 +158490,14 @@ function NXt({ mode: e = "anime" }) {
 		]
 	});
 }
-function PXt({ mode: e = "anime" }) {
+function FXt({ mode: e = "anime" }) {
 	let [t, n] = (0, f.useState)(0), [r, i] = (0, f.useState)(null), a = v0({
 		queryKey: ["anime-calendar", e],
 		queryFn: ({ signal: t }) => K(`/api/anime/calendar?mode=${encodeURIComponent(e)}`, t),
 		staleTime: 3e5
-	}), o = E$(e);
-	if (a.isLoading) return /* @__PURE__ */ (0, V.jsx)(O$, { count: 10 });
-	if (a.data?.error) return /* @__PURE__ */ (0, V.jsx)(MXt, {
+	}), o = T$(e);
+	if (a.isLoading) return /* @__PURE__ */ (0, V.jsx)(D$, { count: 10 });
+	if (a.data?.error) return /* @__PURE__ */ (0, V.jsx)(NXt, {
 		message: a.data.error,
 		onRetry: () => void a.refetch()
 	});
@@ -158488,7 +158505,7 @@ function PXt({ mode: e = "anime" }) {
 	return /* @__PURE__ */ (0, V.jsxs)("div", {
 		className: "flex flex-col gap-5",
 		children: [
-			/* @__PURE__ */ (0, V.jsx)(jXt, { mode: e }),
+			/* @__PURE__ */ (0, V.jsx)(MXt, { mode: e }),
 			s.length > 1 ? /* @__PURE__ */ (0, V.jsxs)("div", {
 				className: "flex flex-wrap items-center gap-2",
 				children: [/* @__PURE__ */ (0, V.jsx)(H, {
@@ -158519,7 +158536,7 @@ function PXt({ mode: e = "anime" }) {
 					})]
 				}), /* @__PURE__ */ (0, V.jsx)("div", {
 					className: "anime-subject-grid",
-					children: e.items.map((e) => /* @__PURE__ */ (0, V.jsx)(D$, {
+					children: e.items.map((e) => /* @__PURE__ */ (0, V.jsx)(E$, {
 						item: e,
 						busy: l,
 						onToggleWant: () => e.wanted ? o.remove.mutate(e.id) : o.add.mutate(e),
@@ -158527,7 +158544,7 @@ function PXt({ mode: e = "anime" }) {
 					}, e.id))
 				})]
 			}, e.id)),
-			/* @__PURE__ */ (0, V.jsx)(T$, {
+			/* @__PURE__ */ (0, V.jsx)(w$, {
 				subject: u,
 				wanted: !!u?.wanted,
 				busy: l,
@@ -158537,7 +158554,7 @@ function PXt({ mode: e = "anime" }) {
 		]
 	});
 }
-function FXt({ mode: e = "anime" }) {
+function IXt({ mode: e = "anime" }) {
 	let [t, n] = (0, f.useState)("heat"), [r, i] = (0, f.useState)("all"), [a, o] = (0, f.useState)(""), [s, c] = (0, f.useState)(""), [l, u] = (0, f.useState)(1), [d, p] = (0, f.useState)(() => Date.now()), [m, h] = (0, f.useState)(null), g = v0({
 		queryKey: [
 			"anime-discover",
@@ -158560,11 +158577,11 @@ function FXt({ mode: e = "anime" }) {
 			return t === "random" && i.set("seed", String(d)), K(`/api/anime/discover?${i.toString()}`, n);
 		},
 		staleTime: t === "random" ? 0 : 12e4
-	}), _ = E$(e), v = _.add.isPending || _.remove.isPending, y = g.data?.items ?? [], b = g.data?.total ?? 0, x = t === "random" ? y.length > 0 : l * 25 < b, S = m ? y.find((e) => e.id === m.id) ?? m : null;
+	}), _ = T$(e), v = _.add.isPending || _.remove.isPending, y = g.data?.items ?? [], b = g.data?.total ?? 0, x = t === "random" ? y.length > 0 : l * 25 < b, S = m ? y.find((e) => e.id === m.id) ?? m : null;
 	return /* @__PURE__ */ (0, V.jsxs)("div", {
 		className: "flex flex-col gap-4",
 		children: [
-			/* @__PURE__ */ (0, V.jsx)(jXt, { mode: e }),
+			/* @__PURE__ */ (0, V.jsx)(MXt, { mode: e }),
 			/* @__PURE__ */ (0, V.jsxs)("div", {
 				className: "flex flex-wrap items-center gap-3",
 				children: [/* @__PURE__ */ (0, V.jsxs)("div", {
@@ -158624,7 +158641,7 @@ function FXt({ mode: e = "anime" }) {
 					children: t
 				}, e))
 			}) : null,
-			g.isLoading ? /* @__PURE__ */ (0, V.jsx)(O$, { count: 10 }) : g.data?.error ? /* @__PURE__ */ (0, V.jsx)(MXt, {
+			g.isLoading ? /* @__PURE__ */ (0, V.jsx)(D$, { count: 10 }) : g.data?.error ? /* @__PURE__ */ (0, V.jsx)(NXt, {
 				message: g.data.error,
 				onRetry: () => void g.refetch()
 			}) : y.length === 0 ? /* @__PURE__ */ (0, V.jsxs)("div", {
@@ -158641,7 +158658,7 @@ function FXt({ mode: e = "anime" }) {
 				})]
 			}) : /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)("div", {
 				className: "anime-subject-grid",
-				children: y.map((e) => /* @__PURE__ */ (0, V.jsx)(D$, {
+				children: y.map((e) => /* @__PURE__ */ (0, V.jsx)(E$, {
 					item: e,
 					busy: v,
 					onToggleWant: () => e.wanted ? _.remove.mutate(e.id) : _.add.mutate(e),
@@ -158673,7 +158690,7 @@ function FXt({ mode: e = "anime" }) {
 					})
 				]
 			})] }),
-			/* @__PURE__ */ (0, V.jsx)(T$, {
+			/* @__PURE__ */ (0, V.jsx)(w$, {
 				subject: S,
 				wanted: !!S?.wanted,
 				busy: v,
@@ -158683,7 +158700,7 @@ function FXt({ mode: e = "anime" }) {
 		]
 	});
 }
-function IXt({ mode: e = "anime" }) {
+function LXt({ mode: e = "anime" }) {
 	let [t, n] = (0, f.useState)(""), [r, i] = (0, f.useState)(""), [a, o] = (0, f.useState)(1), [s, c] = (0, f.useState)(null), l = v0({
 		queryKey: [
 			"anime-online",
@@ -158693,13 +158710,13 @@ function IXt({ mode: e = "anime" }) {
 		],
 		queryFn: ({ signal: t }) => K(`/api/anime/online?mode=${encodeURIComponent(e)}&q=${encodeURIComponent(r)}&page=${a}&limit=20`, t),
 		staleTime: 12e4
-	}), u = E$(e), d = u.add.isPending || u.remove.isPending, p = s ? (l.data?.items ?? []).find((e) => e.id === s.id) ?? s : null, m = (e) => {
+	}), u = T$(e), d = u.add.isPending || u.remove.isPending, p = s ? (l.data?.items ?? []).find((e) => e.id === s.id) ?? s : null, m = (e) => {
 		e.preventDefault(), o(1), i(t.trim());
 	}, h = l.data?.total ?? 0, g = a * 20 < h;
 	return /* @__PURE__ */ (0, V.jsxs)("div", {
 		className: "flex flex-col gap-4",
 		children: [
-			/* @__PURE__ */ (0, V.jsx)(jXt, { mode: e }),
+			/* @__PURE__ */ (0, V.jsx)(MXt, { mode: e }),
 			/* @__PURE__ */ (0, V.jsxs)("form", {
 				onSubmit: m,
 				className: "flex flex-wrap items-center gap-2",
@@ -158725,7 +158742,7 @@ function IXt({ mode: e = "anime" }) {
 					}) : null
 				]
 			}),
-			l.isLoading ? /* @__PURE__ */ (0, V.jsx)(O$, { count: 10 }) : l.data?.error ? /* @__PURE__ */ (0, V.jsx)(MXt, {
+			l.isLoading ? /* @__PURE__ */ (0, V.jsx)(D$, { count: 10 }) : l.data?.error ? /* @__PURE__ */ (0, V.jsx)(NXt, {
 				message: l.data.error,
 				onRetry: () => void l.refetch()
 			}) : (l.data?.items ?? []).length === 0 ? /* @__PURE__ */ (0, V.jsxs)("div", {
@@ -158742,7 +158759,7 @@ function IXt({ mode: e = "anime" }) {
 				})]
 			}) : /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)("div", {
 				className: "anime-subject-grid",
-				children: l.data.items.map((e) => /* @__PURE__ */ (0, V.jsx)(D$, {
+				children: l.data.items.map((e) => /* @__PURE__ */ (0, V.jsx)(E$, {
 					item: e,
 					busy: d,
 					onToggleWant: () => e.wanted ? u.remove.mutate(e.id) : u.add.mutate(e),
@@ -158774,7 +158791,7 @@ function IXt({ mode: e = "anime" }) {
 					})
 				]
 			})] }),
-			/* @__PURE__ */ (0, V.jsx)(T$, {
+			/* @__PURE__ */ (0, V.jsx)(w$, {
 				subject: p,
 				wanted: !!p?.wanted,
 				busy: d,
@@ -158785,12 +158802,13 @@ function IXt({ mode: e = "anime" }) {
 	});
 }
 // src/react/anime/anime-page.tsx
-var LXt = /* @__PURE__ */ s({
-	AnimePage: () => HXt,
-	AnimePageHeader: () => VXt,
+var RXt = /* @__PURE__ */ s({
+	AnimePage: () => UXt,
+	AnimePageHeader: () => HXt,
+	animeLibraryPath: () => O$,
 	animeMode: () => k$,
 	animeTab: () => A$
-}), RXt = [
+}), zXt = [
 	"anime",
 	"hentai",
 	"hanime",
@@ -158804,7 +158822,7 @@ var LXt = /* @__PURE__ */ s({
 	"3d動畫",
 	"[ani]",
 	"【ani】"
-], zXt = [
+], BXt = [
 	{
 		value: "library",
 		labelKey: "catalog:anime.collection"
@@ -158830,6 +158848,9 @@ var LXt = /* @__PURE__ */ s({
 		labelKey: "catalog:anime.online"
 	}
 ];
+function O$(e) {
+	return e === "hentai" ? "/?anime=hentai" : "/?anime=1";
+}
 function k$(e) {
 	let t = new URLSearchParams(e);
 	return t.get("mode") === "hentai" || t.get("anime") === "hentai" ? "hentai" : "anime";
@@ -158841,9 +158862,9 @@ function A$(e, t) {
 	}
 	return "library";
 }
-var BXt = () => d5.navigation.seq;
-function VXt({ navigate: e, onRulesSaved: t }) {
-	(0, f.useSyncExternalStore)(d5.listen, BXt);
+var VXt = () => d5.navigation.seq;
+function HXt({ navigate: e, onRulesSaved: t }) {
+	(0, f.useSyncExternalStore)(d5.listen, VXt);
 	let n = U1(), [r, i] = (0, f.useState)(() => A$(location.pathname, location.search)), [a, o] = (0, f.useState)(!1), [s, c] = (0, f.useState)(null), [l, u] = (0, f.useState)(""), [d, p] = (0, f.useState)(!1), [m, h] = (0, f.useState)(!1), [g, _] = (0, f.useState)(null), [v, y] = (0, f.useState)(""), [b, x] = (0, f.useState)(!1), [S, C] = (0, f.useState)(""), w = (0, f.useRef)("idle"), T = v0({
 		queryKey: ["anime-auto-complete-status"],
 		queryFn: ({ signal: e }) => K("/api/anime/auto-complete", e),
@@ -158916,9 +158937,9 @@ function VXt({ navigate: e, onRulesSaved: t }) {
 	}, F = (e) => {
 		c(A.filter((t) => t !== e));
 	}, I = k$(location.search), L = (t) => {
-		t !== I && e(r === "library" ? t === "hentai" ? "/?anime=hentai" : "/?anime=1" : t === "hentai" ? `/anime?tab=${r}&mode=hentai` : `/anime?tab=${r}`);
+		t !== I && e(r === "library" ? O$(t) : t === "hentai" ? `/anime?tab=${r}&mode=hentai` : `/anime?tab=${r}`);
 	}, R = (t) => {
-		i(t), e(t === "library" ? I === "hentai" ? "/?anime=hentai" : "/?anime=1" : I === "hentai" ? `/anime?tab=${t}&mode=hentai` : `/anime?tab=${t}`);
+		i(t), e(t === "library" ? O$(I) : I === "hentai" ? `/anime?tab=${t}&mode=hentai` : `/anime?tab=${t}`);
 	};
 	return /* @__PURE__ */ (0, V.jsxs)("div", {
 		className: "flex w-full flex-col gap-4 px-4 pt-4 pb-2 md:px-6",
@@ -158957,7 +158978,7 @@ function VXt({ navigate: e, onRulesSaved: t }) {
 						role: "tablist",
 						"aria-label": U("catalog:anime.tabsLabel"),
 						className: "flex flex-wrap items-center gap-2",
-						children: zXt.map((e) => /* @__PURE__ */ (0, V.jsx)(H, {
+						children: BXt.map((e) => /* @__PURE__ */ (0, V.jsx)(H, {
 							role: "tab",
 							"aria-selected": r === e.value,
 							variant: r === e.value ? "primary" : "secondary",
@@ -159209,7 +159230,7 @@ function VXt({ navigate: e, onRulesSaved: t }) {
 							type: "button",
 							variant: "secondary",
 							size: "small",
-							onClick: () => c([...RXt]),
+							onClick: () => c([...zXt]),
 							children: U("catalog:anime.rulesReset")
 						}),
 						/* @__PURE__ */ (0, V.jsx)(H, {
@@ -159230,12 +159251,16 @@ function VXt({ navigate: e, onRulesSaved: t }) {
 		]
 	});
 }
-function HXt({ navigate: e }) {
-	(0, f.useSyncExternalStore)(d5.listen, BXt);
+function UXt({ navigate: e }) {
+	(0, f.useSyncExternalStore)(d5.listen, VXt);
 	let t = A$(location.pathname, location.search), n = k$(location.search);
 	(0, f.useEffect)(() => {
-		location.pathname === "/anime" && new URLSearchParams(location.search).get("tab") === "library" && e("/?anime=1");
-	}, [e, t]);
+		location.pathname === "/anime" && new URLSearchParams(location.search).get("tab") === "library" && e(O$(n));
+	}, [
+		n,
+		e,
+		t
+	]);
 	let r = v0({
 		queryKey: ["anime-series", n],
 		queryFn: ({ signal: e }) => K(`/api/anime/series?mode=${encodeURIComponent(n)}`, e),
@@ -159243,19 +159268,19 @@ function HXt({ navigate: e }) {
 	});
 	if (t === "wants") return /* @__PURE__ */ (0, V.jsx)("div", {
 		className: "flex w-full flex-col gap-5 px-4 py-4 md:px-6",
-		children: /* @__PURE__ */ (0, V.jsx)(NXt, { mode: n })
+		children: /* @__PURE__ */ (0, V.jsx)(PXt, { mode: n })
 	});
 	if (t === "releases") return /* @__PURE__ */ (0, V.jsx)("div", {
 		className: "flex w-full flex-col gap-5 px-4 py-4 md:px-6",
-		children: /* @__PURE__ */ (0, V.jsx)(PXt, { mode: n })
+		children: /* @__PURE__ */ (0, V.jsx)(FXt, { mode: n })
 	});
 	if (t === "discover") return /* @__PURE__ */ (0, V.jsx)("div", {
 		className: "flex w-full flex-col gap-5 px-4 py-4 md:px-6",
-		children: /* @__PURE__ */ (0, V.jsx)(FXt, { mode: n })
+		children: /* @__PURE__ */ (0, V.jsx)(IXt, { mode: n })
 	});
 	if (t === "online") return /* @__PURE__ */ (0, V.jsx)("div", {
 		className: "flex w-full flex-col gap-5 px-4 py-4 md:px-6",
-		children: /* @__PURE__ */ (0, V.jsx)(IXt, { mode: n })
+		children: /* @__PURE__ */ (0, V.jsx)(LXt, { mode: n })
 	});
 	let i = r.data?.configured, a = r.data?.items ?? [];
 	return /* @__PURE__ */ (0, V.jsx)("div", {
@@ -159345,12 +159370,12 @@ function HXt({ navigate: e }) {
 	});
 }
 // src/react/anime/anime-header-mount.tsx
-var UXt = null;
-function WXt(e, t) {
+var WXt = null;
+function GXt(e, t) {
 	let n = document.getElementById("animeLibraryHeader");
-	n && !UXt && (UXt = (0, Ga.createRoot)(n), UXt.render(/* @__PURE__ */ (0, V.jsx)(W1, {
+	n && !WXt && (WXt = (0, Ga.createRoot)(n), WXt.render(/* @__PURE__ */ (0, V.jsx)(W1, {
 		client: G,
-		children: /* @__PURE__ */ (0, V.jsx)(VXt, {
+		children: /* @__PURE__ */ (0, V.jsx)(HXt, {
 			navigate: e,
 			onRulesSaved: t
 		})
@@ -159475,7 +159500,7 @@ function N$({ count: e = 10 }) {
 		}) }, t))
 	});
 }
-function GXt() {
+function KXt() {
 	return /* @__PURE__ */ (0, V.jsxs)("div", {
 		className: "flex flex-wrap items-center justify-between gap-2 text-caption-1-regular text-text-secondary",
 		children: [/* @__PURE__ */ (0, V.jsx)("span", { children: U("catalog:movie.sourceNote") }), /* @__PURE__ */ (0, V.jsxs)("a", {
@@ -159487,7 +159512,7 @@ function GXt() {
 		})]
 	});
 }
-function KXt({ onOpenConfig: e }) {
+function qXt({ onOpenConfig: e }) {
 	return /* @__PURE__ */ (0, V.jsxs)("div", {
 		className: QD({
 			variant: "raised",
@@ -159520,7 +159545,7 @@ function KXt({ onOpenConfig: e }) {
 		]
 	});
 }
-function qXt({ message: e, onRetry: t }) {
+function JXt({ message: e, onRetry: t }) {
 	return /* @__PURE__ */ (0, V.jsxs)("div", {
 		className: QD({
 			variant: "raised",
@@ -159537,7 +159562,7 @@ function qXt({ message: e, onRetry: t }) {
 		})]
 	});
 }
-function JXt() {
+function YXt() {
 	let [e, t] = (0, f.useState)(null), n = v0({
 		queryKey: ["movie-wants"],
 		queryFn: ({ signal: e }) => K("/api/movie/wants", e)
@@ -159584,7 +159609,7 @@ function JXt() {
 					onOpenDetail: t
 				}, e.id))
 			}),
-			/* @__PURE__ */ (0, V.jsx)(T$, {
+			/* @__PURE__ */ (0, V.jsx)(w$, {
 				subject: e,
 				wanted: !!(e && i.some((t) => t.id === e.id)),
 				busy: r.add.isPending || r.remove.isPending,
@@ -159594,15 +159619,15 @@ function JXt() {
 		]
 	});
 }
-function YXt({ onOpenConfig: e }) {
+function XXt({ onOpenConfig: e }) {
 	let [t, n] = (0, f.useState)(null), r = v0({
 		queryKey: ["movie-releases"],
 		queryFn: ({ signal: e }) => K("/api/movie/releases", e),
 		staleTime: 3e5
 	}), i = j$();
 	if (r.isLoading) return /* @__PURE__ */ (0, V.jsx)(N$, { count: 10 });
-	if (r.data?.configured === !1 || r.data?.error_code === "tmdb_key_missing") return /* @__PURE__ */ (0, V.jsx)(KXt, { onOpenConfig: e });
-	if (r.data?.error) return /* @__PURE__ */ (0, V.jsx)(qXt, {
+	if (r.data?.configured === !1 || r.data?.error_code === "tmdb_key_missing") return /* @__PURE__ */ (0, V.jsx)(qXt, { onOpenConfig: e });
+	if (r.data?.error) return /* @__PURE__ */ (0, V.jsx)(JXt, {
 		message: r.data.error,
 		onRetry: () => void r.refetch()
 	});
@@ -159610,7 +159635,7 @@ function YXt({ onOpenConfig: e }) {
 	return /* @__PURE__ */ (0, V.jsxs)("div", {
 		className: "flex flex-col gap-5",
 		children: [
-			/* @__PURE__ */ (0, V.jsx)(GXt, {}),
+			/* @__PURE__ */ (0, V.jsx)(KXt, {}),
 			a.length === 0 ? /* @__PURE__ */ (0, V.jsx)("div", {
 				className: QD({
 					variant: "raised",
@@ -159635,7 +159660,7 @@ function YXt({ onOpenConfig: e }) {
 					}, e.id))
 				})]
 			}, e.id)),
-			/* @__PURE__ */ (0, V.jsx)(T$, {
+			/* @__PURE__ */ (0, V.jsx)(w$, {
 				subject: s,
 				wanted: !!s?.wanted,
 				busy: o,
@@ -159645,7 +159670,7 @@ function YXt({ onOpenConfig: e }) {
 		]
 	});
 }
-function XXt({ onOpenConfig: e }) {
+function ZXt({ onOpenConfig: e }) {
 	let [t, n] = (0, f.useState)("heat"), [r, i] = (0, f.useState)("all"), [a, o] = (0, f.useState)(""), [s, c] = (0, f.useState)(""), [l, u] = (0, f.useState)(1), [d, p] = (0, f.useState)(() => Date.now()), [m, h] = (0, f.useState)(null), g = v0({
 		queryKey: [
 			"movie-discover",
@@ -159666,10 +159691,10 @@ function XXt({ onOpenConfig: e }) {
 		},
 		staleTime: t === "random" ? 0 : 12e4
 	}), _ = j$(), v = _.add.isPending || _.remove.isPending, y = g.data?.items ?? [], b = g.data?.total ?? 0, x = t === "random" ? y.length > 0 : l * 20 < b, S = m ? y.find((e) => e.id === m.id) ?? m : null;
-	return g.data?.configured === !1 || g.data?.error_code === "tmdb_key_missing" ? /* @__PURE__ */ (0, V.jsx)(KXt, { onOpenConfig: e }) : /* @__PURE__ */ (0, V.jsxs)("div", {
+	return g.data?.configured === !1 || g.data?.error_code === "tmdb_key_missing" ? /* @__PURE__ */ (0, V.jsx)(qXt, { onOpenConfig: e }) : /* @__PURE__ */ (0, V.jsxs)("div", {
 		className: "flex flex-col gap-4",
 		children: [
-			/* @__PURE__ */ (0, V.jsx)(GXt, {}),
+			/* @__PURE__ */ (0, V.jsx)(KXt, {}),
 			/* @__PURE__ */ (0, V.jsxs)("div", {
 				className: "flex flex-wrap items-center gap-3",
 				children: [/* @__PURE__ */ (0, V.jsxs)("div", {
@@ -159729,7 +159754,7 @@ function XXt({ onOpenConfig: e }) {
 					children: t
 				}, e))
 			}) : null,
-			g.isLoading ? /* @__PURE__ */ (0, V.jsx)(N$, { count: 10 }) : g.data?.error ? /* @__PURE__ */ (0, V.jsx)(qXt, {
+			g.isLoading ? /* @__PURE__ */ (0, V.jsx)(N$, { count: 10 }) : g.data?.error ? /* @__PURE__ */ (0, V.jsx)(JXt, {
 				message: g.data.error,
 				onRetry: () => void g.refetch()
 			}) : y.length === 0 ? /* @__PURE__ */ (0, V.jsxs)("div", {
@@ -159778,7 +159803,7 @@ function XXt({ onOpenConfig: e }) {
 					})
 				]
 			})] }),
-			/* @__PURE__ */ (0, V.jsx)(T$, {
+			/* @__PURE__ */ (0, V.jsx)(w$, {
 				subject: S,
 				wanted: !!S?.wanted,
 				busy: v,
@@ -159788,7 +159813,7 @@ function XXt({ onOpenConfig: e }) {
 		]
 	});
 }
-function ZXt({ onOpenConfig: e }) {
+function QXt({ onOpenConfig: e }) {
 	let [t, n] = (0, f.useState)(""), [r, i] = (0, f.useState)(""), [a, o] = (0, f.useState)(1), [s, c] = (0, f.useState)(null), l = v0({
 		queryKey: [
 			"movie-online",
@@ -159800,12 +159825,12 @@ function ZXt({ onOpenConfig: e }) {
 	}), u = j$(), d = u.add.isPending || u.remove.isPending, p = (e) => {
 		e.preventDefault(), o(1), i(t.trim());
 	};
-	if (l.data?.configured === !1 || l.data?.error_code === "tmdb_key_missing") return /* @__PURE__ */ (0, V.jsx)(KXt, { onOpenConfig: e });
+	if (l.data?.configured === !1 || l.data?.error_code === "tmdb_key_missing") return /* @__PURE__ */ (0, V.jsx)(qXt, { onOpenConfig: e });
 	let m = l.data?.items ?? [], h = l.data?.total ?? 0, g = a * 20 < h, _ = s ? m.find((e) => e.id === s.id) ?? s : null;
 	return /* @__PURE__ */ (0, V.jsxs)("div", {
 		className: "flex flex-col gap-4",
 		children: [
-			/* @__PURE__ */ (0, V.jsx)(GXt, {}),
+			/* @__PURE__ */ (0, V.jsx)(KXt, {}),
 			/* @__PURE__ */ (0, V.jsxs)("form", {
 				onSubmit: p,
 				className: "flex flex-wrap items-center gap-2",
@@ -159831,7 +159856,7 @@ function ZXt({ onOpenConfig: e }) {
 					}) : null
 				]
 			}),
-			l.isLoading ? /* @__PURE__ */ (0, V.jsx)(N$, { count: 10 }) : l.data?.error ? /* @__PURE__ */ (0, V.jsx)(qXt, {
+			l.isLoading ? /* @__PURE__ */ (0, V.jsx)(N$, { count: 10 }) : l.data?.error ? /* @__PURE__ */ (0, V.jsx)(JXt, {
 				message: l.data.error,
 				onRetry: () => void l.refetch()
 			}) : m.length === 0 ? /* @__PURE__ */ (0, V.jsxs)("div", {
@@ -159880,7 +159905,7 @@ function ZXt({ onOpenConfig: e }) {
 					})
 				]
 			})] }),
-			/* @__PURE__ */ (0, V.jsx)(T$, {
+			/* @__PURE__ */ (0, V.jsx)(w$, {
 				subject: _,
 				wanted: !!_?.wanted,
 				busy: d,
@@ -159891,11 +159916,11 @@ function ZXt({ onOpenConfig: e }) {
 	});
 }
 // src/react/movie/movie-page.tsx
-var QXt = /* @__PURE__ */ s({
-	MoviePage: () => rZt,
-	MoviePageHeader: () => nZt,
+var $Xt = /* @__PURE__ */ s({
+	MoviePage: () => iZt,
+	MoviePageHeader: () => rZt,
 	movieTab: () => P$
-}), $Xt = [
+}), eZt = [
 	"movie",
 	"movies",
 	"film",
@@ -159903,7 +159928,7 @@ var QXt = /* @__PURE__ */ s({
 	"電影",
 	"4k.remux",
 	"bluray.remux"
-], eZt = [
+], tZt = [
 	{
 		value: "library",
 		labelKey: "catalog:movie.collection"
@@ -159936,9 +159961,9 @@ function P$(e, t) {
 	}
 	return "library";
 }
-var tZt = () => d5.navigation.seq;
-function nZt({ navigate: e, onRulesSaved: t }) {
-	(0, f.useSyncExternalStore)(d5.listen, tZt);
+var nZt = () => d5.navigation.seq;
+function rZt({ navigate: e, onRulesSaved: t }) {
+	(0, f.useSyncExternalStore)(d5.listen, nZt);
 	let n = U1(), [r, i] = (0, f.useState)(() => P$(location.pathname, location.search)), [a, o] = (0, f.useState)(!1), [s, c] = (0, f.useState)(""), [l, u] = (0, f.useState)(null), [d, p] = (0, f.useState)(""), [m, h] = (0, f.useState)(!1), g = P$(location.pathname, location.search);
 	(0, f.useEffect)(() => {
 		i(g);
@@ -159982,7 +160007,7 @@ function nZt({ navigate: e, onRulesSaved: t }) {
 					role: "tablist",
 					"aria-label": U("catalog:movie.tabsLabel"),
 					className: "flex flex-wrap items-center gap-2",
-					children: eZt.map((e) => /* @__PURE__ */ (0, V.jsx)(H, {
+					children: tZt.map((e) => /* @__PURE__ */ (0, V.jsx)(H, {
 						role: "tab",
 						"aria-selected": r === e.value,
 						variant: r === e.value ? "primary" : "secondary",
@@ -160092,7 +160117,7 @@ function nZt({ navigate: e, onRulesSaved: t }) {
 								type: "button",
 								variant: "secondary",
 								size: "small",
-								onClick: () => u([...$Xt]),
+								onClick: () => u([...eZt]),
 								children: U("catalog:movie.rulesReset")
 							}),
 							/* @__PURE__ */ (0, V.jsx)(H, {
@@ -160114,8 +160139,8 @@ function nZt({ navigate: e, onRulesSaved: t }) {
 		}) : null]
 	});
 }
-function rZt({ navigate: e }) {
-	(0, f.useSyncExternalStore)(d5.listen, tZt);
+function iZt({ navigate: e }) {
+	(0, f.useSyncExternalStore)(d5.listen, nZt);
 	let t = P$(location.pathname, location.search);
 	(0, f.useEffect)(() => {
 		location.pathname === "/movie" && new URLSearchParams(location.search).get("tab") === "library" && e("/?movie=1");
@@ -160129,19 +160154,19 @@ function rZt({ navigate: e }) {
 	};
 	if (t === "wants") return /* @__PURE__ */ (0, V.jsx)("div", {
 		className: "flex w-full flex-col gap-5 px-4 py-4 md:px-6",
-		children: /* @__PURE__ */ (0, V.jsx)(JXt, {})
+		children: /* @__PURE__ */ (0, V.jsx)(YXt, {})
 	});
 	if (t === "releases") return /* @__PURE__ */ (0, V.jsx)("div", {
 		className: "flex w-full flex-col gap-5 px-4 py-4 md:px-6",
-		children: /* @__PURE__ */ (0, V.jsx)(YXt, { onOpenConfig: r })
+		children: /* @__PURE__ */ (0, V.jsx)(XXt, { onOpenConfig: r })
 	});
 	if (t === "discover") return /* @__PURE__ */ (0, V.jsx)("div", {
 		className: "flex w-full flex-col gap-5 px-4 py-4 md:px-6",
-		children: /* @__PURE__ */ (0, V.jsx)(XXt, { onOpenConfig: r })
+		children: /* @__PURE__ */ (0, V.jsx)(ZXt, { onOpenConfig: r })
 	});
 	if (t === "online") return /* @__PURE__ */ (0, V.jsx)("div", {
 		className: "flex w-full flex-col gap-5 px-4 py-4 md:px-6",
-		children: /* @__PURE__ */ (0, V.jsx)(ZXt, { onOpenConfig: r })
+		children: /* @__PURE__ */ (0, V.jsx)(QXt, { onOpenConfig: r })
 	});
 	let i = n.data?.items ?? [];
 	return /* @__PURE__ */ (0, V.jsx)("div", {
@@ -160208,12 +160233,12 @@ function rZt({ navigate: e }) {
 	});
 }
 // src/react/movie/movie-header-mount.tsx
-var iZt = null;
-function aZt(e, t) {
+var aZt = null;
+function oZt(e, t) {
 	let n = document.getElementById("movieLibraryHeader");
-	n && !iZt && (iZt = (0, Ga.createRoot)(n), iZt.render(/* @__PURE__ */ (0, V.jsx)(W1, {
+	n && !aZt && (aZt = (0, Ga.createRoot)(n), aZt.render(/* @__PURE__ */ (0, V.jsx)(W1, {
 		client: G,
-		children: /* @__PURE__ */ (0, V.jsx)(nZt, {
+		children: /* @__PURE__ */ (0, V.jsx)(rZt, {
 			navigate: e,
 			onRulesSaved: t
 		})
@@ -160224,62 +160249,62 @@ var F$ = {
 	shellActions: void 0,
 	routing: void 0
 };
-function oZt() {
+function sZt() {
 	let e = BZ, t = (e) => {
-		e.kind === "item" ? u$(e.id, !1) : e.kind === "jav" ? kYt(e.code, !1) : e.kind === "follow" ? S$(e.id, !1) : l$(e.queue, e.key, e.item, !1);
+		e.kind === "item" ? l$(e.id, !1) : e.kind === "jav" ? AYt(e.code, !1) : e.kind === "follow" ? x$(e.id, !1) : c$(e.queue, e.key, e.item, !1);
 	};
 	if (mKt(), Iqt(), location.pathname === "/") {
 		let e = new URLSearchParams(location.search);
 		!e.has("state") && e.get("jav") !== "1" && e.get("anime") !== "1" && e.get("anime") !== "hentai" && e.get("movie") !== "1" && (J("#catalogPageHeading").hidden = !1, Qqt(J("#catalogPageHeading"), e.get("q")));
 	}
-	GZ(decodeURIComponent(location.pathname)) && new URLSearchParams(location.search).get("anime") !== "1" && new URLSearchParams(location.search).get("anime") !== "hentai" && new URLSearchParams(location.search).get("movie") !== "1" && (Q.homeHasFeed === null && (yQ.entityShapesReady = UZ()), WZ(J("#feedNew"))), Jqt(), WXt((e) => F$.shellActions.navigate(e), () => {
-		UQ();
-	}), aZt((e) => F$.shellActions.navigate(e), () => {
-		UQ();
+	GZ(decodeURIComponent(location.pathname)) && new URLSearchParams(location.search).get("anime") !== "1" && new URLSearchParams(location.search).get("anime") !== "hentai" && new URLSearchParams(location.search).get("movie") !== "1" && (Q.homeHasFeed === null && (yQ.entityShapesReady = UZ()), WZ(J("#feedNew"))), Jqt(), GXt((e) => F$.shellActions.navigate(e), () => {
+		HQ();
+	}), oZt((e) => F$.shellActions.navigate(e), () => {
+		HQ();
 	}), F$.shellActions = {
 		openSettings: (e, t) => AQ(e, !0, t),
 		closeSettings: () => wZ()?.close(!1),
-		openItem: (e) => void u$(e),
+		openItem: (e) => void l$(e),
 		resumePlayback: (e, t, n) => {
 			let r = {
 				time: n,
 				autoplay: !0
 			};
-			e === "follow" ? S$(t, !0, null, !1, r) : u$(t, !0, null, null, !1, null, null, r);
+			e === "follow" ? x$(t, !0, null, !1, r) : l$(t, !0, null, null, !1, null, null, r);
 		},
 		catalogFileAction: (e, t, n) => zKt(e, t, n),
 		openEntity: (e, t) => void mQ(e, t),
 		openTag: (e) => {
-			Hqt(), BJt(e);
+			Hqt(), VJt(e);
 		},
 		openTasteSignal: mqt,
 		navigate: (e) => {
 			let n = new URL(e, location.href), r = Mx(n.pathname, n.search);
 			if (r) {
 				let e = r.kind === "queue" ? "item" : r.kind;
-				g$(n.pathname + n.search + n.hash, e, () => t(r));
+				h$(n.pathname + n.search + n.hash, e, () => t(r));
 			} else if (n.hash && Ox(n.pathname) && !Ox(location.pathname)) AQ(wCe(n.pathname), !1, n.hash, n.search);
 			else if (n.hash && n.pathname === location.pathname && n.search === location.search && !Nx(location.pathname)) {
-				f$.route(e);
+				d$.route(e);
 				let t = d5.navigation.seq;
 				UCe(n.hash, () => d5.navigation.seq === t);
-			} else f$.navigatePath(e);
+			} else d$.navigatePath(e);
 		},
 		openManage: LQ,
-		managePath: (e) => f$.routePathOf("section", e) || "",
-		openFollow: () => GYt(),
+		managePath: (e) => d$.routePathOf("section", e) || "",
+		openFollow: () => KYt(),
 		receipt: (e, t) => NZ.actionReceipt(e, t),
 		toast: (e, t) => NZ.toast(e, t),
 		failure: NZ.actionFailure,
 		revealSource: ZKt,
-		reopenTutorial: cXt,
+		reopenTutorial: lXt,
 		routeReview: bqt,
 		routeFollowManage: Eqt,
 		saveFollowPreference: (e) => {
 			e.pageSize !== void 0 && ($.appSettings.followPageSize = e.pageSize), e.layout !== void 0 && ($.appSettings.followLayout = e.layout), $.saveSettings();
 		},
 		srcBadge: (e, t) => $.srcBadge(e, t),
-		routeIndex: (e, { replace: t = !1 } = {}) => f$.route(kqt(e), t),
+		routeIndex: (e, { replace: t = !1 } = {}) => d$.route(kqt(e), t),
 		savePeopleLayout: ({ layout: e }) => {
 			$.appSettings.peopleLayout = e, $.saveSettings();
 		},
@@ -160291,30 +160316,30 @@ function oZt() {
 		showIndexTags: Aqt,
 		openFollowAuthor: jqt,
 		openFollowTag: Mqt,
-		openPlaylist: (e, t) => void EYt(e, t, !0),
-		playSavedFilter: (e) => void l$("filter", e, null, !0, null, { autoplay: !0 }),
-		canFlip: () => !H8 && !a$() && !window.__scrolling && !Q.reduceMotion(),
+		openPlaylist: (e, t) => void DYt(e, t, !0),
+		playSavedFilter: (e) => void c$("filter", e, null, !0, null, { autoplay: !0 }),
+		canFlip: () => !H8 && !i$() && !window.__scrolling && !Q.reduceMotion(),
 		surfaceChanged: (e, t) => {
 			e === "entity" ? (N8(), rx({ barsContext: {
 				type: "home",
 				filters: X
-			} }), EQ(), document.body.classList.add("entity-open"), YQ(), vQ()) : e === "index" ? (N8(), document.body.classList.remove("entity-open"), f$.claimSurface(t), EQ(), document.body.classList.add("index-open"), YQ(), vQ()) : (N8(), f$.claimSurface(t), e === "catalog" ? EQ() : (TQ(), wQ({ manage: e === "management" })));
+			} }), EQ(), document.body.classList.add("entity-open"), JQ(), vQ()) : e === "index" ? (N8(), document.body.classList.remove("entity-open"), d$.claimSurface(t), EQ(), document.body.classList.add("index-open"), JQ(), vQ()) : (N8(), d$.claimSurface(t), e === "catalog" ? EQ() : (TQ(), wQ({ manage: e === "management" })));
 		},
 		clearSearch: () => Q.clearSearchField(),
 		openImmerse: (e) => {
-			let t = s$.requestedImmerseId === void 0 ? e : s$.requestedImmerseId;
-			s$.requestedImmerseId = void 0, d$(t, !1);
+			let t = o$.requestedImmerseId === void 0 ? e : o$.requestedImmerseId;
+			o$.requestedImmerseId = void 0, u$(t, !1);
 		},
 		openQueueRequest: () => {
-			let e = f$.requestedQueue;
-			f$.requestedQueue = null, e && e();
+			let e = d$.requestedQueue;
+			d$.requestedQueue = null, e && e();
 		},
 		openOverlay: (e) => {
-			let n = f$.requestedOverlay;
-			f$.requestedOverlay = null, d5.navigation.claimed && (!p5() || f$.initialOverlayOpened) ? n?.path === location.pathname + location.search + location.hash && n.open() : (p5() && (f$.initialOverlayOpened = !0), t(e));
+			let n = d$.requestedOverlay;
+			d$.requestedOverlay = null, d5.navigation.claimed && (!p5() || d$.initialOverlayOpened) ? n?.path === location.pathname + location.search + location.hash && n.open() : (p5() && (d$.initialOverlayOpened = !0), t(e));
 		},
 		closeStage: () => {
-			s$.stageOpen() && c$(!1);
+			o$.stageOpen() && s$(!1);
 		},
 		grid: {
 			helpers: Q.gridHelpers,
@@ -160322,7 +160347,7 @@ function oZt() {
 		},
 		configurable: () => !!X8,
 		surfaceShown: (e) => {
-			e === "index" ? (m$(), GQ()) : (ZQ(), yQ.syncPageTitle(location.href));
+			e === "index" ? (p$(), WQ()) : (XQ(), yQ.syncPageTitle(location.href));
 		},
 		entity: {
 			missing: (e) => {
@@ -160334,48 +160359,48 @@ function oZt() {
 				let r = aQ.parseEntityFilters(n);
 				e === "creator" && (r.creator = "");
 				let i = cQ();
-				return i.type !== "entity" || i.kind !== e || i.name !== t || !uQ(e, t, r, aQ.parseMediaView(n), { push: !1 }) ? !1 : (EJt(r), DJt(cQ()), !0);
+				return i.type !== "entity" || i.kind !== e || i.name !== t || !uQ(e, t, r, aQ.parseMediaView(n), { push: !1 }) ? !1 : (DJt(r), OJt(cQ()), !0);
 			}
 		},
-		follow: v$.followFeedShell,
+		follow: _$.followFeedShell,
 		catalog: {
-			defaultLoc: () => mJt("local,115"),
+			defaultLoc: () => hJt("local,115"),
 			open: (t, { entering: n = !1, retitle: r = !1 } = {}) => {
-				r && (NYt(), WQ(), PQ()), n && IZ(), t === "/trash" ? Q.clearSearchField() : (J("#q").value = X.q, Q.rememberSearchValue()), m$();
-				let i = $Q();
+				r && (PYt(), UQ(), PQ()), n && IZ(), t === "/trash" ? Q.clearSearchField() : (J("#q").value = X.q, Q.rememberSearchValue()), p$();
+				let i = QQ();
 				if (p5()) {
 					let t = d5.navigation.seq;
 					queueMicrotask(() => {
-						e.isActive && d5.navigation.seq === t && ZQ().catch((e) => console.error("首页横条装载失败", e));
+						e.isActive && d5.navigation.seq === t && XQ().catch((e) => console.error("首页横条装载失败", e));
 					}), i.then(() => {
 						e.isActive && d5.navigation.seq === t && (yQ.entityShapesReady ??= UZ());
 					});
-				} else ZQ().catch((e) => console.error("目录横条装载失败", e));
+				} else XQ().catch((e) => console.error("目录横条装载失败", e));
 				return $.handOff(i);
 			},
-			load: () => $.handOff($Q()),
+			load: () => $.handOff(QQ()),
 			fill: () => {
-				if (GJt() || !p5() && !J("#grid").querySelector(".catalog-skeleton")) return;
+				if (KJt() || !p5() && !J("#grid").querySelector(".catalog-skeleton")) return;
 				let e = J("#count");
-				e.removeAttribute("aria-busy"), e.removeAttribute("aria-label"), UJt(f$.surfaceToken(f$.surfacePath()));
+				e.removeAttribute("aria-busy"), e.removeAttribute("aria-label"), WJt(d$.surfaceToken(d$.surfacePath()));
 			},
 			release: () => {
-				e$(), qZ();
+				$Q(), qZ();
 			}
 		}
 	}, F$.routing = !1, e.listen(document, "click", (e) => {
-		let t = wXt(e);
+		let t = TXt(e);
 		t && (e.preventDefault(), F$.shellActions.navigate(t));
 	}), BZ.own(d5.listen((e) => {
-		f$.queueOpenRequest && e.seq !== f$.queueOpenRequest.seq && !Nx(e.location.pathname) && c$(!1), F$.routing && !e.claimed && NYt();
-	})), wGt(F$.shellActions).catch((e) => console.error("客户端导航装载失败", e)), Zqt(), WKt(), MQ(), Promise.all([sYt(), Yqt()]).then(() => {
-		e.isActive && (m$(), gYt(), F$.routing = !0, rx({ pageOpens: 1 }), NYt(), GQ());
+		d$.queueOpenRequest && e.seq !== d$.queueOpenRequest.seq && !Nx(e.location.pathname) && s$(!1), F$.routing && !e.claimed && PYt();
+	})), wGt(F$.shellActions).catch((e) => console.error("客户端导航装载失败", e)), Zqt(), WKt(), MQ(), Promise.all([cYt(), Yqt()]).then(() => {
+		e.isActive && (p$(), _Yt(), F$.routing = !0, rx({ pageOpens: 1 }), PYt(), WQ());
 	}).catch((t) => {
 		e.isActive && console.error("应用启动失败", t);
 	});
 }
 // src/application/chrome.js
-function sZt() {
+function cZt() {
 	(() => {
 		let e = BZ, t = [
 			"#brandHome",
@@ -160589,8 +160614,8 @@ function sZt() {
 	})(), OQ(!DQ() && sessionStorage.getItem("board.sidebar") !== "closed");
 }
 // src/navigation-progress.ts
-var cZt = 200, lZt = 400, uZt = 240;
-function dZt() {
+var lZt = 200, uZt = 400, dZt = 240;
+function fZt() {
 	let e = document.createElement("div");
 	e.className = "navprogress", e.setAttribute("aria-hidden", "true"), e.append(document.createElement("i")), document.body.append(e);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0, i = 0, a = !1, o = null, s = 0, c = () => FCe() || t.size > 0, l = () => {
@@ -160605,12 +160630,12 @@ function dZt() {
 			}
 			n ||= window.setTimeout(() => {
 				n = 0, i = performance.now(), e.dataset.state = "running";
-			}, cZt);
+			}, lZt);
 		} else o !== null && (clearTimeout(s), ub("page-data", performance.now() - o), o = null), clearTimeout(n), n = 0, e.dataset.state !== "running" || r || (r = window.setTimeout(() => {
 			e.dataset.state = "done", r = window.setTimeout(() => {
 				r = 0, delete e.dataset.state;
-			}, uZt);
-		}, Math.max(0, lZt - (performance.now() - i))));
+			}, dZt);
+		}, Math.max(0, uZt - (performance.now() - i))));
 	}, u = () => {
 		a || (a = !0, queueMicrotask(() => {
 			a = !1, l();
@@ -160627,39 +160652,39 @@ function dZt() {
 	};
 }
 // src/application/initialize.js
-function fZt() {
-	sXt(), PYt(), Lqt(), FYt(), vYt(), FGt(), rYt(), lXt(), aqt(), AYt(), GKt(), aYt(), TKt(), Sqt(), JYt(), Nqt(), oqt(), YYt(), Pqt(), sqt(), fJt(), oYt(), SXt(), jYt(), CXt(), yYt(), oZt(), sZt(), BZ.own(dZt()), BZ.own(e$), BZ.own(h$);
+function pZt() {
+	cXt(), FYt(), Lqt(), IYt(), yYt(), FGt(), iYt(), uXt(), aqt(), jYt(), GKt(), oYt(), TKt(), Sqt(), YYt(), Nqt(), oqt(), XYt(), Pqt(), sqt(), pJt(), sYt(), CXt(), MYt(), wXt(), bYt(), sZt(), cZt(), BZ.own(fZt()), BZ.own($Q), BZ.own(m$);
 }
 // src/ui-kit/middle-truncate.ts
-var pZt = "…", mZt = typeof Intl.Segmenter == "function" ? new Intl.Segmenter(void 0, { granularity: "grapheme" }) : null, I$ = /* @__PURE__ */ new WeakMap(), L$ = /* @__PURE__ */ new Set(), R$ = 0, hZt = /* @__PURE__ */ new WeakSet(), z$ = null, B$ = null, gZt = (e) => mZt ? [...mZt.segment(String(e ?? ""))].map((e) => e.segment) : Array.from(String(e ?? "")), _Zt = (e, t) => {
+var mZt = "…", hZt = typeof Intl.Segmenter == "function" ? new Intl.Segmenter(void 0, { granularity: "grapheme" }) : null, I$ = /* @__PURE__ */ new WeakMap(), L$ = /* @__PURE__ */ new Set(), R$ = 0, gZt = /* @__PURE__ */ new WeakSet(), z$ = null, B$ = null, _Zt = (e) => hZt ? [...hZt.segment(String(e ?? ""))].map((e) => e.segment) : Array.from(String(e ?? "")), vZt = (e, t) => {
 	if (t >= e.length) return e.join("");
 	let n = Math.ceil(t / 2), r = Math.floor(t / 2);
-	return e.slice(0, n).join("") + pZt + (r ? e.slice(-r).join("") : "");
-}, vZt = (e, t) => {
+	return e.slice(0, n).join("") + mZt + (r ? e.slice(-r).join("") : "");
+}, yZt = (e, t) => {
 	if (!e.length || t(e.join(""))) return e.length;
 	let n = 0, r = e.length - 1, i = 0;
 	for (; n <= r;) {
 		let a = n + r >> 1;
-		t(_Zt(e, a)) ? (i = a, n = a + 1) : r = a - 1;
+		t(vZt(e, a)) ? (i = a, n = a + 1) : r = a - 1;
 	}
 	return i;
-}, yZt = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿＀-￯]/u, bZt = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u, xZt = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Nd}]/u, SZt = /[＀-￯]/u, CZt = (e) => bZt.test(e) ? 1 : xZt.test(e) && !SZt.test(e) ? 2 : 0, wZt = (e) => {
+}, bZt = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿＀-￯]/u, xZt = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u, SZt = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Nd}]/u, CZt = /[＀-￯]/u, wZt = (e) => xZt.test(e) ? 1 : SZt.test(e) && !CZt.test(e) ? 2 : 0, TZt = (e) => {
 	let t = 0, n = 0;
 	for (let r of e) {
-		let e = CZt(r);
+		let e = wZt(r);
 		n && e && n !== e && t++, n = e;
 	}
 	return t;
-}, TZt = null, EZt = (e, t) => {
-	let n = getComputedStyle(e), r = (TZt ||= document.createElement("canvas")).getContext("2d");
+}, EZt = null, DZt = (e, t) => {
+	let n = getComputedStyle(e), r = (EZt ||= document.createElement("canvas")).getContext("2d");
 	if (!r) return () => 1e400;
 	r.font = n.font || `${n.fontStyle} ${n.fontWeight} ${n.fontSize} ${n.fontFamily}`;
 	let i = parseFloat(n.letterSpacing), a = parseFloat(n.wordSpacing), o = n.getPropertyValue("text-autospace"), s = t && o && o !== "no-autospace" ? (parseFloat(n.fontSize) || 0) / 8 : 0;
 	return (e) => {
 		let t = r.measureText(e).width;
-		return Number.isFinite(i) && (t += Math.max(0, gZt(e).length - 1) * i), Number.isFinite(a) && (t += (e.match(/\s/g) || []).length * a), s && (t += wZt(e) * s), t;
+		return Number.isFinite(i) && (t += Math.max(0, _Zt(e).length - 1) * i), Number.isFinite(a) && (t += (e.match(/\s/g) || []).length * a), s && (t += TZt(e) * s), t;
 	};
-}, DZt = [
+}, OZt = [
 	"font-family",
 	"font-size",
 	"font-weight",
@@ -160684,7 +160709,7 @@ var pZt = "…", mZt = typeof Intl.Segmenter == "function" ? new Intl.Segmenter(
 	"text-autospace",
 	"text-spacing-trim",
 	"white-space-collapse"
-], V$ = null, OZt = (e) => {
+], V$ = null, kZt = (e) => {
 	if (!V$) {
 		let e = document.createElement("div");
 		e.setAttribute("aria-hidden", "true"), e.dataset.middleTruncateProbe = "", e.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none;contain:strict", V$ = {
@@ -160693,13 +160718,13 @@ var pZt = "…", mZt = typeof Intl.Segmenter == "function" ? new Intl.Segmenter(
 		};
 	}
 	V$.box.isConnected || document.documentElement.append(V$.box);
-	let t = getComputedStyle(e), n = DZt.map((e) => t.getPropertyValue(e)), r = e.closest("[lang]")?.getAttribute("lang") || "", i = n.join("\n") + "\n" + r, a = V$.groups.get(i);
-	return a || (a = document.createElement("div"), n.forEach((e, t) => a.style.setProperty(DZt[t], e)), a.lang = r, V$.box.append(a), V$.groups.set(i, a)), a;
-}, kZt = 8, AZt = (e) => {
-	for (let t = 0; e.length && t < kZt; t++) {
+	let t = getComputedStyle(e), n = OZt.map((e) => t.getPropertyValue(e)), r = e.closest("[lang]")?.getAttribute("lang") || "", i = n.join("\n") + "\n" + r, a = V$.groups.get(i);
+	return a || (a = document.createElement("div"), n.forEach((e, t) => a.style.setProperty(OZt[t], e)), a.lang = r, V$.box.append(a), V$.groups.set(i, a)), a;
+}, AZt = 8, jZt = (e) => {
+	for (let t = 0; e.length && t < AZt; t++) {
 		let t = e.map((e) => e.tries.map((t) => {
 			let n = document.createElement("span");
-			return n.style.cssText = "display:block;width:max-content;text-wrap-mode:nowrap", n.textContent = _Zt(e.fit.parts, t), e.group.append(n), n;
+			return n.style.cssText = "display:block;width:max-content;text-wrap-mode:nowrap", n.textContent = vZt(e.fit.parts, t), e.group.append(n), n;
 		}));
 		e.forEach((e, n) => e.tries.forEach((r, i) => {
 			t[n][i].getBoundingClientRect().width <= e.fit.available ? e.fits = Math.max(e.fits, r) : e.fails = Math.min(e.fails, r);
@@ -160714,28 +160739,28 @@ var pZt = "…", mZt = typeof Intl.Segmenter == "function" ? new Intl.Segmenter(
 			])].filter((t) => t > e.fits && t < e.fails), !0;
 		});
 	}
-}, jZt = (e) => {
+}, MZt = (e) => {
 	let t = [];
 	for (let n of e) {
-		let e = n.state.full, r = yZt.test(e), i = EZt(n.element, r);
-		if (n.kept = vZt(n.parts, (e) => i(e) <= n.available), !r) continue;
+		let e = n.state.full, r = bZt.test(e), i = DZt(n.element, r);
+		if (n.kept = yZt(n.parts, (e) => i(e) <= n.available), !r) continue;
 		let a = [n.kept, n.kept + 1].filter((e) => e > 0 && e <= n.parts.length);
 		t.push({
 			fit: n,
-			group: OZt(n.element),
+			group: kZt(n.element),
 			fits: 0,
 			fails: n.parts.length + 1,
 			tries: a
 		});
 	}
-	AZt(t);
-}, MZt = (e) => {
+	jZt(t);
+}, NZt = (e) => {
 	let t = getComputedStyle(e), n = parseFloat(t.width);
 	if (!Number.isFinite(n)) return e.clientWidth;
 	let r = t.boxSizing === "border-box" ? n - (parseFloat(t.borderLeftWidth) || 0) - (parseFloat(t.borderRightWidth) || 0) : n + (parseFloat(t.paddingLeft) || 0) + (parseFloat(t.paddingRight) || 0);
 	return Math.max(e.clientWidth, r + 1 / 64);
-}, NZt = (e) => {
-	if (e.dataset.middleTruncateWithin === void 0) return MZt(e);
+}, PZt = (e) => {
+	if (e.dataset.middleTruncateWithin === void 0) return NZt(e);
 	let t = e.parentElement;
 	if (!t) return e.clientWidth;
 	let n = getComputedStyle(t), r = parseFloat(n.columnGap) || 0, i = 0, a = 0;
@@ -160744,7 +160769,7 @@ var pZt = "…", mZt = typeof Intl.Segmenter == "function" ? new Intl.Segmenter(
 		n === e ? a++ : t > 0 && (i += t, a++);
 	}
 	return t.getBoundingClientRect().width - (parseFloat(n.paddingLeft) || 0) - (parseFloat(n.paddingRight) || 0) - i - r * Math.max(0, a - 1);
-}, PZt = () => {
+}, FZt = () => {
 	R$ = 0;
 	let e = [];
 	for (let t of L$) {
@@ -160752,41 +160777,41 @@ var pZt = "…", mZt = typeof Intl.Segmenter == "function" ? new Intl.Segmenter(
 		n && t.isConnected && e.push({
 			element: t,
 			state: n,
-			available: NZt(t),
-			parts: gZt(n.full),
+			available: PZt(t),
+			parts: _Zt(n.full),
 			kept: 0
 		});
 	}
-	L$.clear(), jZt(e.filter((e) => e.available > 0));
+	L$.clear(), MZt(e.filter((e) => e.available > 0));
 	for (let { element: t, state: n, available: r, parts: i, kept: a } of e) {
-		let e = r > 0 ? _Zt(i, a) : n.full;
+		let e = r > 0 ? vZt(i, a) : n.full;
 		n.rendered = e, t.textContent !== e && (t.textContent = e);
 		let o = e !== n.full;
 		t.classList.toggle("middle-truncated", o), t.setAttribute("aria-label", n.full), t.hasAttribute("title") && t.dataset.middleTitle !== "true" || (t.title = n.full, t.dataset.middleTitle = "true");
 	}
 }, H$ = (e) => {
-	I$.has(e) && (L$.add(e), R$ ||= requestAnimationFrame(PZt));
-}, FZt = (e) => {
+	I$.has(e) && (L$.add(e), R$ ||= requestAnimationFrame(FZt));
+}, IZt = (e) => {
 	e instanceof HTMLElement && (I$.has(e) || I$.set(e, {
 		full: e.textContent || "",
 		rendered: e.textContent || ""
-	}), hZt.has(e) || (hZt.add(e), e.dataset.middleTruncateWithin !== void 0 && e.parentElement ? z$?.observe(e.parentElement) : z$?.observe(e)), H$(e));
-}, IZt = (e) => {
+	}), gZt.has(e) || (gZt.add(e), e.dataset.middleTruncateWithin !== void 0 && e.parentElement ? z$?.observe(e.parentElement) : z$?.observe(e)), H$(e));
+}, LZt = (e) => {
 	if (e.nodeType !== Node.ELEMENT_NODE) return;
 	let t = e;
-	t.matches("[data-middle-truncate]") && FZt(t), t.querySelectorAll("[data-middle-truncate]").forEach(FZt);
+	t.matches("[data-middle-truncate]") && IZt(t), t.querySelectorAll("[data-middle-truncate]").forEach(IZt);
 };
-function LZt(e = document) {
-	B$?.(), hZt = /* @__PURE__ */ new WeakSet();
+function RZt(e = document) {
+	B$?.(), gZt = /* @__PURE__ */ new WeakSet();
 	let t = !0;
 	z$ = new ResizeObserver((e) => e.forEach((e) => {
 		t && (H$(e.target), e.target.querySelectorAll?.(":scope>[data-middle-truncate-within]").forEach(H$));
 	}));
 	let n = z$;
-	IZt(e.documentElement || e);
+	LZt(e.documentElement || e);
 	let r = new MutationObserver((e) => e.forEach((e) => {
 		if (!t) return;
-		e.addedNodes.forEach(IZt);
+		e.addedNodes.forEach(LZt);
 		let n = (e.target.nodeType === Node.TEXT_NODE ? e.target.parentElement : e.target)?.closest?.("[data-middle-truncate]");
 		if (!n) return;
 		let r = I$.get(n);
@@ -160812,7 +160837,7 @@ function LZt(e = document) {
 	return B$ = a, a;
 }
 // src/react/result-updates.tsx
-var RZt = [
+var zZt = [
 	"catalog-grid",
 	"catalog-folders",
 	"item",
@@ -160830,47 +160855,47 @@ var RZt = [
 	"trash-summary",
 	"junk-summary",
 	"immerse-list"
-], zZt = [
+], BZt = [
 	"follow-feed",
 	"follow-item",
 	"follow-manage",
 	"follow",
 	"entity",
 	"index"
-], BZt = [
+], VZt = [
 	"feed-new",
 	"jav-discoveries",
 	"jav-releases",
 	"jav-detail",
 	"wants",
 	"index"
-], VZt = {
+], HZt = {
 	catalog: [
-		...RZt,
 		...zZt,
+		...BZt,
 		"review",
 		"taste",
 		"library-processing"
 	],
 	follow: [
-		...zZt,
+		...BZt,
 		"stats",
 		"taste"
 	],
-	discoveries: BZt,
+	discoveries: VZt,
 	review: ["review"],
 	library_processing: ["library-processing"],
 	artwork: [
-		...RZt,
 		...zZt,
 		...BZt,
+		...VZt,
 		"avatar-choices"
 	]
 };
-function HZt() {
+function UZt() {
 	let e = /* @__PURE__ */ new Set(), t = null;
 	return (n, r) => {
-		for (let t of Object.keys(r)) if (r[t] !== n[t]) for (let n of VZt[t] || []) e.add(n);
+		for (let t of Object.keys(r)) if (r[t] !== n[t]) for (let n of HZt[t] || []) e.add(n);
 		return !t && e.size && (t = (async () => {
 			for (; e.size;) {
 				let t = new Set(e);
@@ -160883,11 +160908,11 @@ function HZt() {
 		})), t || Promise.resolve();
 	};
 }
-var UZt = (e) => e.replace(/[&<>"']/g, (e) => `&#${e.charCodeAt(0)};`), WZt = 3, GZt = (e) => {
-	let t = UZt(e.label || U("shell:ingestToast.fallbackName"));
+var WZt = (e) => e.replace(/[&<>"']/g, (e) => `&#${e.charCodeAt(0)};`), GZt = 3, KZt = (e) => {
+	let t = WZt(e.label || U("shell:ingestToast.fallbackName"));
 	return e.kind === "download" ? U("shell:ingestToast.downloadDone", { name: t }) : U("shell:ingestToast.newFile", { name: t });
 };
-function KZt(e, t, n, r = !0) {
+function qZt(e, t, n, r = !0) {
 	if (!t) return e;
 	let i = t.items.reduce((e, t) => Math.max(e, t.id), 0);
 	if (!e || e.epoch !== t.epoch) return {
@@ -160895,14 +160920,14 @@ function KZt(e, t, n, r = !0) {
 		last: i
 	};
 	let a = r ? t.items.filter((t) => t.id > e.last) : [];
-	if (a.length > WZt) BT(`ingest-${t.epoch}-${i}`, {
+	if (a.length > GZt) BT(`ingest-${t.epoch}-${i}`, {
 		html: U("shell:ingestToast.burst", { count: a.length }),
 		alert: !1,
 		timeout: 8e3,
 		action: null
 	});
 	else for (let e of a) BT(`ingest-${t.epoch}-${e.id}`, {
-		html: GZt(e),
+		html: KZt(e),
 		alert: !1,
 		timeout: 8e3,
 		action: {
@@ -160915,16 +160940,16 @@ function KZt(e, t, n, r = !0) {
 		last: Math.max(e.last, i)
 	};
 }
-var qZt = mb((e) => e?.busy ? bPe : xPe);
-function JZt({ openItem: e, navigate: t }) {
+var JZt = mb((e) => e?.busy ? bPe : xPe);
+function YZt({ openItem: e, navigate: t }) {
 	let n = z7();
 	(0, f.useSyncExternalStore)(n.subscribe, n.version);
 	let r = n.value.browserNotices && jF() === "granted", i = v0({
 		queryKey: sE,
 		queryFn: ({ signal: e }) => sPe(e, r),
-		refetchInterval: qZt,
+		refetchInterval: JZt,
 		refetchIntervalInBackground: r
-	}), a = (0, f.useRef)(void 0), o = (0, f.useRef)(null), s = (0, f.useRef)(null), [c] = (0, f.useState)(HZt), l = i.data?.result_versions, u = i.data?.ingest_notices, d = i.data?.task_notices;
+	}), a = (0, f.useRef)(void 0), o = (0, f.useRef)(null), s = (0, f.useRef)(null), [c] = (0, f.useState)(UZt), l = i.data?.result_versions, u = i.data?.ingest_notices, d = i.data?.task_notices;
 	return (0, f.useEffect)(() => {
 		l && (a.current && c(a.current, l), a.current = l);
 	}, [l, c]), (0, f.useEffect)(() => {
@@ -160948,7 +160973,7 @@ function JZt({ openItem: e, navigate: t }) {
 			}
 			s.current = e;
 		}
-		r && Flt(a, t ?? ((e) => window.location.assign(e))), o.current = KZt(i, u, e, n.value.ingestToasts && document.visibilityState === "visible");
+		r && Flt(a, t ?? ((e) => window.location.assign(e))), o.current = qZt(i, u, e, n.value.ingestToasts && document.visibilityState === "visible");
 	}, [
 		u,
 		d,
@@ -160959,12 +160984,12 @@ function JZt({ openItem: e, navigate: t }) {
 	]), null;
 }
 // src/react/activity/background-issues.tsx
-var YZt = mb(() => 3e4);
-function XZt() {
+var XZt = mb(() => 3e4);
+function ZZt() {
 	let e = (0, f.useId)(), t = v0({
 		queryKey: dE,
 		queryFn: ({ signal: e }) => mE(e),
-		refetchInterval: YZt
+		refetchInterval: XZt
 	}), n = t.data?.issues || [];
 	return !n.length && !t.error ? null : /* @__PURE__ */ (0, V.jsxs)("section", {
 		"aria-labelledby": e,
@@ -160981,12 +161006,12 @@ function XZt() {
 			}) : null,
 			n.length ? /* @__PURE__ */ (0, V.jsx)("ul", {
 				className: "flex min-w-0 flex-col gap-3",
-				children: n.map((e) => /* @__PURE__ */ (0, V.jsx)("li", { children: /* @__PURE__ */ (0, V.jsx)(ZZt, { issue: e }) }, e.key))
+				children: n.map((e) => /* @__PURE__ */ (0, V.jsx)("li", { children: /* @__PURE__ */ (0, V.jsx)(QZt, { issue: e }) }, e.key))
 			}) : null
 		]
 	});
 }
-function ZZt({ issue: e }) {
+function QZt({ issue: e }) {
 	let t = U1(), n = y0({
 		mutationFn: () => q(e.retry, {}),
 		onSuccess: () => {
@@ -161019,31 +161044,31 @@ function ZZt({ issue: e }) {
 	});
 }
 // src/react/components/board-notification-center.tsx
-var QZt = {
+var $Zt = {
 	neutral: q3e,
 	information: u3,
 	success: i3e,
 	warning: _3e,
 	error: _3e
-}, $Zt = ht({ status: {
+}, eQt = ht({ status: {
 	neutral: "bg-background-tertiary-default text-text-secondary",
 	information: "bg-notification-information-background text-notification-information-foreground",
 	success: "bg-notification-success-background text-notification-success-foreground",
 	warning: "bg-status-yellow-background text-status-yellow-text",
 	error: "bg-notification-error-background text-notification-error-foreground"
 } });
-function eQt({ item: e }) {
+function tQt({ item: e }) {
 	if (e.visual) return e.visual;
-	let t = e.status ?? "neutral", n = e.icon ?? QZt[t];
+	let t = e.status ?? "neutral", n = e.icon ?? $Zt[t];
 	return /* @__PURE__ */ (0, V.jsx)("span", {
-		className: B("flex size-10 shrink-0 items-center justify-center rounded-full", $Zt.status[t]),
+		className: B("flex size-10 shrink-0 items-center justify-center rounded-full", eQt.status[t]),
 		children: /* @__PURE__ */ (0, V.jsx)(n, {
 			className: "size-5",
 			"aria-hidden": !0
 		})
 	});
 }
-function tQt({ label: e, count: t }) {
+function nQt({ label: e, count: t }) {
 	return /* @__PURE__ */ (0, V.jsxs)("span", {
 		className: "inline-flex items-center gap-1.5",
 		children: [e, /* @__PURE__ */ (0, V.jsx)("span", {
@@ -161052,18 +161077,18 @@ function tQt({ label: e, count: t }) {
 		})]
 	});
 }
-function nQt() {
+function rQt() {
 	return /* @__PURE__ */ (0, V.jsx)("span", {
 		className: "size-2 rounded-full bg-accent-500",
 		"aria-hidden": "true"
 	});
 }
-function rQt(e) {
+function iQt(e) {
 	if (e.defaultPrevented || e.button || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target instanceof Element && e.target.closest("a,button,input,select,textarea,[contenteditable]")) return;
 	let t = window.getSelection();
 	t && !t.isCollapsed && t.containsNode(e.currentTarget, !0) || e.currentTarget.querySelector("[data-notification-title]")?.click();
 }
-function iQt({ notifications: e, tabs: t, title: n, categoryLabel: r, summaryLabel: i, markItemLabel: a, hideItemLabel: o, markAllLabel: s, settingsLink: c, settingsLabel: l, emptyMessage: u, loadingLabel: d, loading: p, canMarkAllRead: m, onMarkAllRead: h, onDismiss: g }) {
+function aQt({ notifications: e, tabs: t, title: n, categoryLabel: r, summaryLabel: i, markItemLabel: a, hideItemLabel: o, markAllLabel: s, settingsLink: c, settingsLabel: l, emptyMessage: u, loadingLabel: d, loading: p, canMarkAllRead: m, onMarkAllRead: h, onDismiss: g }) {
 	let [_, v] = (0, f.useState)("all"), y = (0, f.useRef)(null), b = () => y.current?.querySelector("button[data-selected]")?.focus(), x = e.filter((e) => e.unread).length, S = {
 		all: e.length,
 		attention: e.filter((e) => e.category === "attention").length,
@@ -161122,7 +161147,7 @@ function iQt({ notifications: e, tabs: t, title: n, categoryLabel: r, summaryLab
 					id: e,
 					className: "min-w-0 flex-1",
 					"data-copy-interact": "",
-					children: /* @__PURE__ */ (0, V.jsx)(tQt, {
+					children: /* @__PURE__ */ (0, V.jsx)(nQt, {
 						label: t,
 						count: S[e]
 					})
@@ -161156,9 +161181,9 @@ function iQt({ notifications: e, tabs: t, title: n, categoryLabel: r, summaryLab
 						"data-notification-category": e.category,
 						"data-notification-presentation": e.presentation,
 						"data-notification-openable": n ? "" : void 0,
-						onClick: n ? rQt : void 0,
+						onClick: n ? iQt : void 0,
 						className: B("group/item relative flex gap-3 rounded-notification-card border border-separator-border bg-background-primary-default p-3 shadow-2xs", e.presentation === "recommendation" && "flex-col", n && "cursor-pointer transition-colors motion-reduce:transition-none"),
-						children: [/* @__PURE__ */ (0, V.jsx)(eQt, { item: e }), /* @__PURE__ */ (0, V.jsxs)("div", {
+						children: [/* @__PURE__ */ (0, V.jsx)(tQt, { item: e }), /* @__PURE__ */ (0, V.jsxs)("div", {
 							className: "flex min-w-0 flex-1 flex-col gap-1",
 							children: [
 								e.label,
@@ -161185,7 +161210,7 @@ function iQt({ notifications: e, tabs: t, title: n, categoryLabel: r, summaryLab
 											variant: "ghost",
 											"data-notification-quiet-action": "",
 											"data-notification-unread": e.unread ? "" : void 0,
-											leadingIcon: e.unread ? nQt : q4,
+											leadingIcon: e.unread ? rQt : q4,
 											"aria-label": r,
 											title: r,
 											onClick: () => {
@@ -161228,14 +161253,14 @@ function iQt({ notifications: e, tabs: t, title: n, categoryLabel: r, summaryLab
 	});
 }
 // src/react/diagnostics/startup-capture.tsx
-var aQt = {
+var oQt = {
 	capturing: U("manage:startupCapture.capturing"),
 	completed: U("manage:startupCapture.completed"),
 	failed: U("manage:startupCapture.failed"),
 	interrupted: U("manage:startupCapture.interrupted"),
 	running: U("manage:startupCapture.running"),
 	unavailable: U("manage:startupCapture.unavailable")
-}, oQt = {
+}, sQt = {
 	container_preparation: U("manage:startupCapture.containerPreparation"),
 	configuration: U("manage:startupCapture.configuration"),
 	desktop_services: U("manage:startupCapture.desktopServices"),
@@ -161251,15 +161276,15 @@ var aQt = {
 	tls: U("manage:startupCapture.tls"),
 	http_redirect: U("manage:startupCapture.httpRedirect"),
 	web_startup: U("manage:startupCapture.webStartup")
-}, sQt = {
+}, cQt = {
 	desktop: U("manage:startupCapture.desktop"),
 	supervisor: U("manage:startupCapture.supervisor"),
 	web: U("manage:startupCapture.web")
-}, cQt = {
+}, lQt = {
 	restart_recovery: U("manage:startupCapture.restartRecovery"),
 	update_verification: U("manage:startupCapture.updateVerification"),
 	workflow_probe: U("manage:startupCapture.workflowProbe")
-}, lQt = {
+}, uQt = {
 	ok: U("manage:startupCapture.mountReady"),
 	missing: U("manage:startupCapture.mountMissing"),
 	permission_denied: U("manage:startupCapture.mountDenied"),
@@ -161268,11 +161293,11 @@ var aQt = {
 	unmapped: U("manage:startupCapture.mountUnmapped"),
 	checking: U("manage:startupCapture.mountChecking"),
 	timeout: U("manage:startupCapture.mountTimeout")
-}, uQt = ["startup-diagnostics"], dQt = (e) => K("/api/diagnostics/startup", e);
-function fQt() {
+}, dQt = ["startup-diagnostics"], fQt = (e) => K("/api/diagnostics/startup", e);
+function pQt() {
 	let e = v0({
-		queryKey: uQt,
-		queryFn: ({ signal: e }) => dQt(e),
+		queryKey: dQt,
+		queryFn: ({ signal: e }) => fQt(e),
 		refetchInterval: ({ state: e }) => e.data?.capture?.status === "capturing" && 2e3
 	}), t = e.data?.capture;
 	return /* @__PURE__ */ (0, V.jsx)(qO, {
@@ -161302,20 +161327,20 @@ function fQt() {
 				children: [
 					/* @__PURE__ */ (0, V.jsxs)("p", {
 						className: "text-body-medium text-text-primary",
-						children: [aQt[t.status], t.started_at ? ` · ${new Date(t.started_at).toLocaleString($n)}` : ""]
+						children: [oQt[t.status], t.started_at ? ` · ${new Date(t.started_at).toLocaleString($n)}` : ""]
 					}),
 					t.reason ? /* @__PURE__ */ (0, V.jsx)("p", {
 						className: "text-body-regular text-text-secondary",
-						children: cQt[t.reason]
+						children: lQt[t.reason]
 					}) : null,
 					t.stages.length ? /* @__PURE__ */ (0, V.jsx)("ul", {
 						className: "flex flex-col gap-1 text-body-regular text-text-secondary",
 						children: t.stages.map((e, t) => /* @__PURE__ */ (0, V.jsxs)("li", { children: [
-							sQt[e.role],
+							cQt[e.role],
 							" · ",
-							oQt[e.stage],
+							sQt[e.stage],
 							" · ",
-							aQt[e.status],
+							oQt[e.status],
 							e.elapsed_ms === void 0 ? "" : ` · ${U("manage:startupCapture.milliseconds", { count: e.elapsed_ms })}`
 						] }, t))
 					}) : null,
@@ -161327,7 +161352,7 @@ function fQt() {
 						}), /* @__PURE__ */ (0, V.jsx)("ul", {
 							className: "flex flex-wrap gap-x-3 text-body-regular text-text-secondary",
 							children: Object.entries(t.mounts).map(([e, t]) => /* @__PURE__ */ (0, V.jsxs)("li", { children: [
-								lQt[e],
+								uQt[e],
 								" · ",
 								t
 							] }, e))
@@ -161339,7 +161364,7 @@ function fQt() {
 	});
 }
 // src/react/activity/task-icon.tsx
-var pQt = new Map([
+var mQt = new Map([
 	[m3, [
 		"follow-check",
 		"follow-resolve",
@@ -161395,16 +161420,16 @@ var pQt = new Map([
 		"ledger-restore"
 	]]
 ].flatMap(([e, t]) => t.map((t) => [t, e])));
-function mQt({ taskKey: e, className: t }) {
-	let n = pQt.get(e) ?? v6e;
+function hQt({ taskKey: e, className: t }) {
+	let n = mQt.get(e) ?? v6e;
 	return /* @__PURE__ */ (0, V.jsx)(n, {
 		className: t,
 		"aria-hidden": !0
 	});
 }
 // src/react/notification-media.tsx
-var hQt = (e) => aE(e, e.name || e.title) || e.title || U("catalog:catalogList.untitled");
-function gQt({ item: e, thumbnail: t, featured: n, title: r, link: i }) {
+var gQt = (e) => aE(e, e.name || e.title) || e.title || U("catalog:catalogList.untitled");
+function _Qt({ item: e, thumbnail: t, featured: n, title: r, link: i }) {
 	let a = e?.follow_thumb_url || (e ? g8(e, z7().value.javImage) : t), o = e?.has_cover && (e.cover_key || e.code) ? r8(e, 2) : "", s = !!(o && a?.startsWith("/cover?")), [c, l] = (0, f.useState)(""), u = e && s && !n && c !== o ? d8(e, "big") : "", d = e && (e.has_thumb || e.has_local_poster) ? `/poster?id=${e.id}&c=4` : "", p = s ? u ? "" : n ? o : d : a || o;
 	return /* @__PURE__ */ (0, V.jsxs)("a", {
 		...i,
@@ -161437,7 +161462,7 @@ function gQt({ item: e, thumbnail: t, featured: n, title: r, link: i }) {
 		})]
 	});
 }
-function _Qt({ time: e, percent: t }) {
+function vQt({ time: e, percent: t }) {
 	let n = t == null ? 0 : Math.round(t);
 	return /* @__PURE__ */ (0, V.jsxs)("div", {
 		"data-notification-playback-progress": "",
@@ -161455,7 +161480,7 @@ function _Qt({ time: e, percent: t }) {
 		})]
 	});
 }
-function vQt({ tags: e, linkFor: t }) {
+function yQt({ tags: e, linkFor: t }) {
 	let n = [...new Set(e || [])].filter(Boolean).slice(0, 3);
 	return n.length ? /* @__PURE__ */ (0, V.jsx)("div", {
 		"data-notification-tags": "",
@@ -161476,7 +161501,7 @@ function vQt({ tags: e, linkFor: t }) {
 		}, e))
 	}) : null;
 }
-function yQt({ item: e, linkFor: t }) {
+function bQt({ item: e, linkFor: t }) {
 	o9();
 	let { kind: n, name: r, performers: i, refs: a, total: o } = _8(e), s = n === "performer" ? a[0] : e.creator_entity ?? e.entity_refs?.creator?.[0], c = n ? p4(n, r, s?.id) : "", l = e.entity_refs?.studio?.[0] ?? e.studio_ref, u = l?.name || e.studio || "", d = u ? p4("studio", u, l?.id) : "", f = n === "performer" ? i.slice(0, 3) : n ? [r] : [];
 	return /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [c || u ? /* @__PURE__ */ (0, V.jsxs)("div", {
@@ -161530,12 +161555,12 @@ function yQt({ item: e, linkFor: t }) {
 				children: d
 			})]
 		}) : null]
-	}) : null, /* @__PURE__ */ (0, V.jsx)(vQt, {
+	}) : null, /* @__PURE__ */ (0, V.jsx)(yQt, {
 		tags: e.follow_tags || e.tags,
 		linkFor: t
 	})] });
 }
-function bQt(e, t) {
+function xQt(e, t) {
 	let n = t.sources.find((t) => t.id === e.source_id), r = n?.author_key ? t.sources.filter((e) => e.author_key === n.author_key) : n ? [n] : [];
 	return r.length || e.credit ? Qj(e, r, t) : {
 		author: typeof e.author == "string" ? e.author : "",
@@ -161544,7 +161569,7 @@ function bQt(e, t) {
 		entityName: ""
 	};
 }
-function xQt({ avatar: e, author: t, link: n }) {
+function SQt({ avatar: e, author: t, link: n }) {
 	let r = {
 		"data-notification-author-avatar": "",
 		className: "relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-background-tertiary-default focus-visible:ring-2 focus-visible:ring-border-focus-ring [&_img]:object-cover",
@@ -161556,7 +161581,7 @@ function xQt({ avatar: e, author: t, link: n }) {
 		"aria-label": t
 	}) : /* @__PURE__ */ (0, V.jsx)("span", { ...r });
 }
-function SQt({ item: e, author: t, credited: n, entityName: r, linkFor: i }) {
+function CQt({ item: e, author: t, credited: n, entityName: r, linkFor: i }) {
 	let a = qj(e.provider);
 	return /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [
 		/* @__PURE__ */ (0, V.jsxs)("div", {
@@ -161587,27 +161612,27 @@ function SQt({ item: e, author: t, credited: n, entityName: r, linkFor: i }) {
 			className: "truncate text-caption-1-regular text-text-secondary",
 			children: U("follow:followCard.credited", { names: n })
 		}) : null,
-		/* @__PURE__ */ (0, V.jsx)(vQt, {
+		/* @__PURE__ */ (0, V.jsx)(yQt, {
 			tags: e.tags,
 			linkFor: i
 		})
 	] });
 }
 // src/react/notification-center.tsx
-var CQt = "peach.notification-center.seen.v1", wQt = "peach.notification-center.hidden.v1", TQt = (e) => {
+var wQt = "peach.notification-center.seen.v1", TQt = "peach.notification-center.hidden.v1", EQt = (e) => {
 	try {
 		return new Set(JSON.parse(localStorage.getItem(e) || "[]"));
 	} catch {
 		return /* @__PURE__ */ new Set();
 	}
-}, EQt = (e) => `${Math.floor(e / 60)}:${String(Math.floor(e % 60)).padStart(2, "0")}`, DQt = (e) => `${e.key}:${e.since || e.noticed_at}`;
-function OQt({ actions: e, trigger: t }) {
-	let n = (0, f.useRef)(t), r = (0, f.useRef)(null), i = (0, f.useId)(), [a, o] = (0, f.useState)(!1), [s, c] = (0, f.useState)(() => TQt(CQt)), l = (0, f.useRef)(s), [u] = (0, f.useState)(() => TQt(wQt)), d = z7();
+}, DQt = (e) => `${Math.floor(e / 60)}:${String(Math.floor(e % 60)).padStart(2, "0")}`, OQt = (e) => `${e.key}:${e.since || e.noticed_at}`;
+function kQt({ actions: e, trigger: t }) {
+	let n = (0, f.useRef)(t), r = (0, f.useRef)(null), i = (0, f.useId)(), [a, o] = (0, f.useState)(!1), [s, c] = (0, f.useState)(() => EQt(wQt)), l = (0, f.useRef)(s), [u] = (0, f.useState)(() => EQt(TQt)), d = z7();
 	(0, f.useSyncExternalStore)(d.subscribe, d.version);
 	let p = U("shell:notifications.title"), m = v0({
 		queryKey: dE,
 		queryFn: ({ signal: e }) => mE(e),
-		refetchInterval: YZt
+		refetchInterval: XZt
 	}), h = m.data?.issues || [];
 	(0, f.useEffect)(() => {
 		let e = () => o((e) => !e);
@@ -161628,7 +161653,7 @@ function OQt({ actions: e, trigger: t }) {
 	}, v = (e) => {
 		l.current = e, c(e);
 		try {
-			localStorage.setItem(CQt, JSON.stringify([...e]));
+			localStorage.setItem(wQt, JSON.stringify([...e]));
 		} catch {}
 	}, y = (e) => v(new Set([...l.current, ...e].slice(-120))), b = (t) => {
 		let n = t.filter((e) => !l.current.has(e.id));
@@ -161653,14 +161678,14 @@ function OQt({ actions: e, trigger: t }) {
 		href: e,
 		follow: x(e, n).onClick
 	}), C = h.map((e) => ({
-		id: DQt(e),
+		id: OQt(e),
 		category: "attention",
 		status: e.severity ?? "error",
 		title: w4(e, "title"),
 		timestamp: bE(e.since ?? e.noticed_at),
 		unread: !0,
-		actions: [S(e.href, w4(e, "link_label"), DQt(e))],
-		retry: e.retry && e.retry_available ? /* @__PURE__ */ (0, V.jsx)(kQt, { url: e.retry }) : void 0
+		actions: [S(e.href, w4(e, "link_label"), OQt(e))],
+		retry: e.retry && e.retry_available ? /* @__PURE__ */ (0, V.jsx)(AQt, { url: e.retry }) : void 0
 	}));
 	m.error && C.push({
 		id: "issue-feed-error",
@@ -161676,7 +161701,7 @@ function OQt({ actions: e, trigger: t }) {
 			children: U("shell:shared.retryNow")
 		})
 	});
-	let { cards: w, loading: T } = jQt({
+	let { cards: w, loading: T } = MQt({
 		open: a,
 		actions: e,
 		issueCards: C,
@@ -161714,7 +161739,7 @@ function OQt({ actions: e, trigger: t }) {
 			"data-copy-choice-host": "",
 			"data-notification-dialog": "",
 			className: "flex min-h-0 flex-col overflow-hidden outline-none",
-			children: a ? /* @__PURE__ */ (0, V.jsx)(iQt, {
+			children: a ? /* @__PURE__ */ (0, V.jsx)(aQt, {
 				notifications: E,
 				tabs: [
 					{
@@ -161755,7 +161780,7 @@ function OQt({ actions: e, trigger: t }) {
 		})
 	})] });
 }
-function kQt({ url: e }) {
+function AQt({ url: e }) {
 	let t = U1(), n = y0({
 		mutationFn: () => q(e, {}),
 		onSuccess: () => {
@@ -161774,8 +161799,8 @@ function kQt({ url: e }) {
 		children: O4(n.error)
 	}) : null] });
 }
-var AQt = (e) => e ? bE((/* @__PURE__ */ new Date(e * 1e3)).toISOString()) : void 0;
-function jQt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, actionLink: a, linkFor: o, preferences: s }) {
+var jQt = (e) => e ? bE((/* @__PURE__ */ new Date(e * 1e3)).toISOString()) : void 0;
+function MQt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, actionLink: a, linkFor: o, preferences: s }) {
 	let { notificationLimits: c, resumeRestartPercent: l, ingestNotices: u } = s, d = v0({
 		queryKey: sE,
 		queryFn: ({ signal: e }) => sPe(e),
@@ -161831,7 +161856,7 @@ function jQt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 		actions: [a("/settings/network#network-access", U("shell:notifications.openNetwork"), "lan-password")]
 	});
 	for (let e of _) {
-		let n = m6(e.duration), r = n > 0 ? Math.min(100, 100 * e.seconds / n) : void 0, a = e.post, s = a ? bQt(a, w) : void 0, c = `/${e.kind === "item" ? "assets" : "posts"}/${e.id}`, l = o(c), u = a ? Yj(a) : hQt(e);
+		let n = m6(e.duration), r = n > 0 ? Math.min(100, 100 * e.seconds / n) : void 0, a = e.post, s = a ? xQt(a, w) : void 0, c = `/${e.kind === "item" ? "assets" : "posts"}/${e.id}`, l = o(c), u = a ? Yj(a) : gQt(e);
 		D.push({
 			id: `resume:${e.key}:${e.seconds}`,
 			category: "watch",
@@ -161839,22 +161864,22 @@ function jQt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 			title: u,
 			titleLink: l,
 			hideable: !0,
-			visual: /* @__PURE__ */ (0, V.jsx)(gQt, {
+			visual: /* @__PURE__ */ (0, V.jsx)(_Qt, {
 				item: a ? void 0 : e,
 				thumbnail: a?.thumb_url,
 				title: u,
 				link: l
 			}),
-			metadata: a && s ? /* @__PURE__ */ (0, V.jsx)(SQt, {
+			metadata: a && s ? /* @__PURE__ */ (0, V.jsx)(CQt, {
 				item: a,
 				...s,
 				linkFor: o
-			}) : /* @__PURE__ */ (0, V.jsx)(yQt, {
+			}) : /* @__PURE__ */ (0, V.jsx)(bQt, {
 				item: e,
 				linkFor: o
 			}),
-			detail: /* @__PURE__ */ (0, V.jsx)(_Qt, {
-				time: EQt(e.seconds),
+			detail: /* @__PURE__ */ (0, V.jsx)(vQt, {
+				time: DQt(e.seconds),
 				percent: r
 			}),
 			actions: [{
@@ -161870,21 +161895,21 @@ function jQt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 		let e = `ingest:${y.asset_id}:${y.at}`, t = x.data, n = t ? {
 			...t,
 			tags: t.tags?.map((e) => e.k)
-		} : void 0, r = n ? hQt(n) : b ? U("shell:notifications.ingested", { name: y.label }) : U("shell:notifications.ingestedMany", { count: v.length }), i = b ? o(`/assets/${b}`, e) : void 0;
+		} : void 0, r = n ? gQt(n) : b ? U("shell:notifications.ingested", { name: y.label }) : U("shell:notifications.ingestedMany", { count: v.length }), i = b ? o(`/assets/${b}`, e) : void 0;
 		D.push({
 			id: e,
 			category: "updates",
 			status: "success",
-			timestamp: AQt(y.at),
+			timestamp: jQt(y.at),
 			unread: !0,
 			title: r,
 			titleLink: i,
-			visual: n && i ? /* @__PURE__ */ (0, V.jsx)(gQt, {
+			visual: n && i ? /* @__PURE__ */ (0, V.jsx)(_Qt, {
 				item: n,
 				title: r,
 				link: i
 			}) : void 0,
-			metadata: n ? /* @__PURE__ */ (0, V.jsx)(yQt, {
+			metadata: n ? /* @__PURE__ */ (0, V.jsx)(bQt, {
 				item: n,
 				linkFor: o
 			}) : void 0,
@@ -161903,7 +161928,7 @@ function jQt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 			description: kPe(e.status),
 			visual: /* @__PURE__ */ (0, V.jsx)("span", {
 				className: "flex size-10 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-foreground-icon-secondary",
-				children: /* @__PURE__ */ (0, V.jsx)(mQt, {
+				children: /* @__PURE__ */ (0, V.jsx)(hQt, {
 					taskKey: e.task_key,
 					className: "size-5"
 				})
@@ -161913,7 +161938,7 @@ function jQt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 		});
 	}
 	for (let { primary: e } of C) {
-		let t = `follow-update:${e.id}`, n = bQt(e, w), r = `/posts/${e.id}`;
+		let t = `follow-update:${e.id}`, n = xQt(e, w), r = `/posts/${e.id}`;
 		D.push({
 			id: t,
 			category: "updates",
@@ -161922,12 +161947,12 @@ function jQt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 			unread: !0,
 			title: Yj(e),
 			titleLink: o(r, t),
-			visual: n.avatar ? /* @__PURE__ */ (0, V.jsx)(xQt, {
+			visual: n.avatar ? /* @__PURE__ */ (0, V.jsx)(SQt, {
 				avatar: n.avatar,
 				author: n.author,
 				link: n.entityName ? o(u6("creator", n.entityName)) : void 0
 			}) : void 0,
-			metadata: /* @__PURE__ */ (0, V.jsx)(SQt, {
+			metadata: /* @__PURE__ */ (0, V.jsx)(CQt, {
 				item: e,
 				...n,
 				linkFor: o
@@ -161937,7 +161962,7 @@ function jQt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 		});
 	}
 	if (E) {
-		let e = E.finished_at ?? E.started_at, t = `startup-diagnostics:${e ?? E.status}`, n = E.issue_stage ? oQt[E.issue_stage] : "";
+		let e = E.finished_at ?? E.started_at, t = `startup-diagnostics:${e ?? E.status}`, n = E.issue_stage ? sQt[E.issue_stage] : "";
 		D.push({
 			id: t,
 			category: "updates",
@@ -161945,8 +161970,8 @@ function jQt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 			status: E.status === "failed" ? "error" : E.status === "completed" ? "success" : "information",
 			icon: e6e,
 			title: U("manage:startupCapture.title"),
-			description: [aQt[E.status], n].filter(Boolean).join(" · "),
-			timestamp: e ? AQt(e / 1e3) : void 0,
+			description: [oQt[E.status], n].filter(Boolean).join(" · "),
+			timestamp: e ? jQt(e / 1e3) : void 0,
 			actions: [a("/settings/diagnostics#diagnostics-startup", U("shell:notifications.viewStartup"), t)]
 		});
 	}
@@ -161957,7 +161982,7 @@ function jQt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 			catalog_title: e.title,
 			performers: e.performer_refs?.map((e) => e.name),
 			performer_entities: e.performer_refs
-		}, [n] = C4(e.reasons, e.reason_codes, e.reason_params), r = hQt(t), i = o(`/assets/${e.asset_id}`);
+		}, [n] = C4(e.reasons, e.reason_codes, e.reason_params), r = gQt(t), i = o(`/assets/${e.asset_id}`);
 		D.push({
 			id: `recommendation:${e.asset_id}`,
 			category: "watch",
@@ -161976,13 +162001,13 @@ function jQt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 					children: n || U("shell:notifications.recommendationReason")
 				})]
 			}),
-			visual: /* @__PURE__ */ (0, V.jsx)(gQt, {
+			visual: /* @__PURE__ */ (0, V.jsx)(_Qt, {
 				item: t,
 				featured: !0,
 				title: r,
 				link: i
 			}),
-			metadata: /* @__PURE__ */ (0, V.jsx)(yQt, {
+			metadata: /* @__PURE__ */ (0, V.jsx)(bQt, {
 				item: t,
 				linkFor: o
 			}),
@@ -162017,68 +162042,68 @@ function jQt({ open: e, actions: t, issueCards: n, loadingIssues: r, close: i, a
 }
 // src/react/application.tsx
 var U$ = null;
-function MQt(e) {
+function NQt(e) {
 	U$ !== e || e.owners || (U$ = null, e.effects.dispose());
 }
-function NQt() {
+function PQt() {
 	if (!U$) {
 		let e = XGt();
 		U$ = {
 			effects: e,
 			owners: 0
-		}, e.own(LZt(document)), e.own(() => {
+		}, e.own(RZt(document)), e.own(() => {
 			N8(), G.cancelQueries();
 		}), e.own(TGt), e.own(BCe), e.own(G3);
 	}
 	return U$.owners += 1, U$.effects.resume(), U$;
 }
-function PQt() {
+function FQt() {
 	let [e, t] = (0, f.useState)(null);
 	(0, f.useLayoutEffect)(() => {
-		let e = U$ === null, n = NQt(), r = CGt(t);
+		let e = U$ === null, n = PQt(), r = CGt(t);
 		if (e) try {
-			fZt();
+			pZt();
 		} catch (e) {
 			throw r(), n.effects.dispose(), U$ = null, e;
 		}
 		return () => {
-			r(), --n.owners, n.owners || (n.effects.pause(), queueMicrotask(() => MQt(n)));
+			r(), --n.owners, n.owners || (n.effects.pause(), queueMicrotask(() => NQt(n)));
 		};
 	}, []);
 	let n = document.getElementById("notificationCenter");
 	return /* @__PURE__ */ (0, V.jsx)(Oqe, {
 		actions: e,
 		processing: !0,
-		background: e ? /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(JZt, {
+		background: e ? /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(YZt, {
 			openItem: e.openItem,
 			navigate: e.navigate
-		}), n instanceof HTMLButtonElement ? (0, Wa.createPortal)(/* @__PURE__ */ (0, V.jsx)(OQt, {
+		}), n instanceof HTMLButtonElement ? (0, Wa.createPortal)(/* @__PURE__ */ (0, V.jsx)(kQt, {
 			actions: e,
 			trigger: n
 		}), n) : null] }) : null
 	});
 }
 var W$ = /* @__PURE__ */ new WeakMap();
-function FQt(e) {
+function IQt(e) {
 	let t = W$.get(e);
 	if (t) return t;
 	let n = (0, Ga.createRoot)(e, kqe);
 	W$.set(e, n);
 	let r = n.unmount.bind(n);
 	return n.unmount = () => {
-		W$.get(e) === n && (W$.delete(e), r(), U$ && MQt(U$));
-	}, (0, Wa.flushSync)(() => n.render(/* @__PURE__ */ (0, V.jsx)(H1, { children: /* @__PURE__ */ (0, V.jsx)(PQt, {}) }))), n;
+		W$.get(e) === n && (W$.delete(e), r(), U$ && NQt(U$));
+	}, (0, Wa.flushSync)(() => n.render(/* @__PURE__ */ (0, V.jsx)(H1, { children: /* @__PURE__ */ (0, V.jsx)(FQt, {}) }))), n;
 }
 // src/react/components/attachment-thumb.tsx
-var IQt = {
+var LQt = {
 	square: "size-14",
 	wide: "h-14 w-28"
 };
-function LQt({ shape: e = "square", title: t, removeLabel: n, onRemove: r, removeDisabled: i, attrs: a, children: o }) {
+function RQt({ shape: e = "square", title: t, removeLabel: n, onRemove: r, removeDisabled: i, attrs: a, children: o }) {
 	return /* @__PURE__ */ (0, V.jsxs)("div", {
 		...a,
 		title: t,
-		className: B("relative shrink-0 overflow-hidden rounded-xl border border-border-button-default bg-background-secondary-default", IQt[e]),
+		className: B("relative shrink-0 overflow-hidden rounded-xl border border-border-button-default bg-background-secondary-default", LQt[e]),
 		children: [o, /* @__PURE__ */ (0, V.jsx)("div", {
 			"data-attachment-remove": "",
 			className: "absolute end-0.5 top-0.5 size-6 overflow-hidden rounded-full",
@@ -162097,13 +162122,13 @@ function LQt({ shape: e = "square", title: t, removeLabel: n, onRemove: r, remov
 	});
 }
 // src/react/feedback/capture.ts
-var RQt = "[data-peach-feedback], [data-modal-motion]:has([data-feedback-surface]), [data-copy-editor], [data-copy-bar], input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=submit], [type=reset]), textarea, [contenteditable=true], video, iframe", zQt = 4194304, G$ = 4096, BQt = "peach:feedback-capture:", VQt = "peach:feedback-capture-reply";
+var zQt = "[data-peach-feedback], [data-modal-motion]:has([data-feedback-surface]), [data-copy-editor], [data-copy-bar], input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=submit], [type=reset]), textarea, [contenteditable=true], video, iframe", BQt = 4194304, G$ = 4096, VQt = "peach:feedback-capture:", HQt = "peach:feedback-capture-reply";
 function K$() {
 	let e = window;
 	if (!e.peachDesktopFeedbackCapture) return;
 	let t = e.chrome?.webview, n = e.webkit?.messageHandlers?.peachFeedbackCapture;
 	if (!t && !n) return;
-	let r = t ?? window, i = t ? "message" : VQt;
+	let r = t ?? window, i = t ? "message" : HQt;
 	return {
 		send: (e) => (t ?? n).postMessage(e),
 		listen(e) {
@@ -162112,19 +162137,19 @@ function K$() {
 		}
 	};
 }
-function HQt(e, t, n) {
+function UQt(e, t, n) {
 	return new Promise((r) => e.toBlob(r, t, n));
 }
 async function q$(e, t) {
-	let n = t ? await HQt(e, "image/png") : null;
-	if ((!n?.size || n.size > 4194304) && (n = await HQt(e, "image/jpeg", .92)), n && n.size > 4194304 && (n = await HQt(e, "image/jpeg", .8)), !n?.size || n.size > 4194304) throw Error();
+	let n = t ? await UQt(e, "image/png") : null;
+	if ((!n?.size || n.size > 4194304) && (n = await UQt(e, "image/jpeg", .92)), n && n.size > 4194304 && (n = await UQt(e, "image/jpeg", .8)), !n?.size || n.size > 4194304) throw Error();
 	return {
 		blob: n,
 		width: e.width,
 		height: e.height
 	};
 }
-function UQt(e, t, n) {
+function WQt(e, t, n) {
 	if (!t || !n) throw Error();
 	let r = Math.min(1, G$ / Math.max(t, n)), i = document.createElement("canvas");
 	i.width = Math.max(1, Math.round(t * r)), i.height = Math.max(1, Math.round(n * r));
@@ -162132,12 +162157,12 @@ function UQt(e, t, n) {
 	if (!a) throw Error();
 	return a.fillStyle = "white", a.fillRect(0, 0, i.width, i.height), a.drawImage(e, 0, 0, i.width, i.height), i;
 }
-var WQt = class extends Error {}, GQt;
-function KQt() {
+var GQt = class extends Error {}, KQt;
+function qQt() {
 	let e = navigator.mediaDevices;
 	return typeof e?.getDisplayMedia == "function" && typeof e.setCaptureHandleConfig == "function" && typeof MediaStreamTrack < "u" && typeof MediaStreamTrack.prototype.getCaptureHandle == "function" && typeof HTMLVideoElement.prototype.requestVideoFrameCallback == "function";
 }
-async function qQt(e, t, n) {
+async function JQt(e, t, n) {
 	let r = navigator.mediaDevices, i = WC(), a = window.visualViewport, o = window.devicePixelRatio * (a?.scale ?? 1), s = (a?.width ?? innerWidth) * o, c = (a?.height ?? innerHeight) * o, l = Math.min(1, G$ / Math.max(s, c)), u = Math.round(s * l), d = Math.round(c * l), f = {
 		audio: !1,
 		video: {
@@ -162154,7 +162179,7 @@ async function qQt(e, t, n) {
 	r.setCaptureHandleConfig({
 		handle: i,
 		permittedOrigins: [location.origin]
-	}), GQt = i, e.addEventListener("abort", g, { once: !0 });
+	}), KQt = i, e.addEventListener("abort", g, { once: !0 });
 	try {
 		m = await r.getDisplayMedia(f), e.throwIfAborted();
 		let a = m.getVideoTracks()[0];
@@ -162181,28 +162206,28 @@ async function qQt(e, t, n) {
 					n = p.requestVideoFrameCallback(a);
 				});
 			});
-		}), e.throwIfAborted(), a?.getCaptureHandle?.()?.handle !== i)) throw new WQt();
-		h = UQt(p, p.videoWidth, p.videoHeight);
+		}), e.throwIfAborted(), a?.getCaptureHandle?.()?.handle !== i)) throw new GQt();
+		h = WQt(p, p.videoWidth, p.videoHeight);
 	} finally {
-		e.removeEventListener("abort", g), g(), p.pause(), p.srcObject = null, GQt === i && (r.setCaptureHandleConfig({ permittedOrigins: [] }), GQt = void 0), e.aborted || n(!1);
+		e.removeEventListener("abort", g), g(), p.pause(), p.srcObject = null, KQt === i && (r.setCaptureHandleConfig({ permittedOrigins: [] }), KQt = void 0), e.aborted || n(!1);
 	}
 	return q$(h, !0);
 }
-function JQt() {
-	!K$() && !KQt() && import("./peach-app.snapdom-Dzou_XKU.js").catch(() => {});
+function YQt() {
+	!K$() && !qQt() && import("./peach-app.snapdom-Dzou_XKU.js").catch(() => {});
 }
-async function YQt() {
+async function XQt() {
 	let { snapdom: e } = await import("./peach-app.snapdom-Dzou_XKU.js"), t = document.fullscreenElement ?? document.documentElement, n = window.visualViewport, r = Math.max(n?.width ?? window.innerWidth, n?.height ?? window.innerHeight), i = (window.devicePixelRatio || 1) * (n?.scale ?? 1), a = getComputedStyle(t).backgroundColor, o = t === document.documentElement && a === "rgba(0, 0, 0, 0)" ? getComputedStyle(document.body).backgroundColor : a;
 	return q$(await e.toCanvas(t, {
 		clip: "viewport",
 		backgroundColor: o,
-		exclude: RQt,
+		exclude: zQt,
 		dpr: Math.min(i, G$ / Math.ceil(r)),
 		fast: !1
 	}), !0);
 }
-async function XQt(e, t, n) {
-	let r = `${BQt}${WC()}`, i = `${r}:`, a = await new Promise((n, a) => {
+async function ZQt(e, t, n) {
+	let r = `${VQt}${WC()}`, i = `${r}:`, a = await new Promise((n, a) => {
 		function o() {
 			window.clearTimeout(l), window.clearTimeout(u), d();
 		}
@@ -162229,22 +162254,22 @@ async function XQt(e, t, n) {
 			blob: c,
 			width: l.width,
 			height: l.height
-		} : await q$(UQt(l, l.width, l.height), !1);
+		} : await q$(WQt(l, l.width, l.height), !1);
 	} finally {
 		l.close();
 	}
 }
-async function ZQt(e) {
+async function QQt(e) {
 	if (e.size > 20971520) throw Error();
 	let t = URL.createObjectURL(e);
 	try {
 		let n = new Image();
-		return n.src = t, await n.decode(), await q$(UQt(n, n.naturalWidth, n.naturalHeight), e.type === "image/png");
+		return n.src = t, await n.decode(), await q$(WQt(n, n.naturalWidth, n.naturalHeight), e.type === "image/png");
 	} finally {
 		URL.revokeObjectURL(t);
 	}
 }
-function QQt(e, t) {
+function $Qt(e, t) {
 	return new Promise((n, r) => {
 		let i = new FileReader();
 		i.onload = () => n(String(i.result).split(",", 2)[1]), i.onerror = () => r(i.error), t && (i.onprogress = (e) => {
@@ -162253,7 +162278,7 @@ function QQt(e, t) {
 	});
 }
 // src/react/feedback/image-edit.ts
-function $Qt(e, t) {
+function e$t(e, t) {
 	return e ? {
 		x0: Math.floor(e.x0),
 		y0: Math.floor(e.y0),
@@ -162266,7 +162291,7 @@ function $Qt(e, t) {
 		y1: t.height
 	};
 }
-function e$t(e, { tool: t, points: n }) {
+function t$t(e, { tool: t, points: n }) {
 	let r = n[0], i = n[n.length - 1], a = Math.min(r.x, i.x), o = Math.min(r.y, i.y), s = Math.abs(i.x - r.x), c = Math.abs(i.y - r.y);
 	if (t === "redact") {
 		e.fillStyle = "#000";
@@ -162283,27 +162308,27 @@ function e$t(e, { tool: t, points: n }) {
 		e.stroke();
 	}
 }
-function t$t(e, t, n, r) {
+function n$t(e, t, n, r) {
 	let i = e.getContext("2d", { alpha: !1 });
 	if (!i) throw Error("Canvas context unavailable");
 	let { x0: a, y0: o } = n, s = n.x1 - a, c = n.y1 - o;
 	i.setTransform(1, 0, 0, 1, 0, 0), i.fillStyle = "#fff", i.fillRect(0, 0, s, c), i.drawImage(t, a, o, s, c, 0, 0, s, c), i.translate(-a, -o), i.lineWidth = Math.max(3, Math.min(t.naturalWidth, t.naturalHeight) / 150), i.lineCap = "round", i.lineJoin = "round", i.strokeStyle = "#f03828";
-	for (let e of r) e.tool !== "redact" && e$t(i, e);
-	for (let e of r) e.tool === "redact" && e$t(i, e);
+	for (let e of r) e.tool !== "redact" && t$t(i, e);
+	for (let e of r) e.tool === "redact" && t$t(i, e);
 }
 // src/react/feedback/image-editor.tsx
-var n$t = [
+var r$t = [
 	["crop", d3e],
 	["arrow", B4],
 	["rectangle", F6e],
 	["pen", d3],
 	["redact", t3]
-], r$t = (e) => U(`shell:feedback.editor.${e}`), J$ = (e) => /* @__PURE__ */ (0, V.jsx)("span", {
+], i$t = (e) => U(`shell:feedback.editor.${e}`), J$ = (e) => /* @__PURE__ */ (0, V.jsx)("span", {
 	"data-copy-key": `feedback.editor.${e}`,
-	children: r$t(e)
+	children: i$t(e)
 });
-function i$t({ item: e, label: t, saving: n, onSavingChange: r, onCancel: i, onSave: a }) {
-	let [o, s] = (0, f.useState)(), [c, l] = (0, f.useState)("arrow"), [u, d] = (0, f.useState)(null), [p, m] = (0, f.useState)([]), [h, g] = (0, f.useState)(), [_, v] = (0, f.useState)(""), y = (0, f.useRef)(null), b = (0, f.useRef)(null), x = (0, f.useRef)(null), S = (0, f.useRef)(!1), C = $Qt(u, e), w = C.x1 - C.x0, T = C.y1 - C.y0, E = !!u || p.length > 0;
+function a$t({ item: e, label: t, saving: n, onSavingChange: r, onCancel: i, onSave: a }) {
+	let [o, s] = (0, f.useState)(), [c, l] = (0, f.useState)("arrow"), [u, d] = (0, f.useState)(null), [p, m] = (0, f.useState)([]), [h, g] = (0, f.useState)(), [_, v] = (0, f.useState)(""), y = (0, f.useRef)(null), b = (0, f.useRef)(null), x = (0, f.useRef)(null), S = (0, f.useRef)(!1), C = e$t(u, e), w = C.x1 - C.x0, T = C.y1 - C.y0, E = !!u || p.length > 0;
 	(0, f.useEffect)(() => {
 		let e = window.requestAnimationFrame(() => {
 			y.current?.querySelector("input[type=radio]:checked")?.focus({ preventScroll: !0 });
@@ -162320,7 +162345,7 @@ function i$t({ item: e, label: t, saving: n, onSavingChange: r, onCancel: i, onS
 			S.current = !1, URL.revokeObjectURL(t);
 		};
 	}, [e.blob]), (0, f.useLayoutEffect)(() => {
-		o && b.current && t$t(b.current, o, C, h ? [...p, h] : p);
+		o && b.current && n$t(b.current, o, C, h ? [...p, h] : p);
 	});
 	function D(e) {
 		let t = e.currentTarget.getBoundingClientRect();
@@ -162364,7 +162389,7 @@ function i$t({ item: e, label: t, saving: n, onSavingChange: r, onCancel: i, onS
 			r(!0), v("");
 			try {
 				let e = document.createElement("canvas");
-				e.width = w, e.height = T, t$t(e, o, C, p);
+				e.width = w, e.height = T, n$t(e, o, C, p);
 				let t = await q$(e, !0);
 				S.current && a(t);
 			} catch {
@@ -162407,13 +162432,13 @@ function i$t({ item: e, label: t, saving: n, onSavingChange: r, onCancel: i, onS
 					/* @__PURE__ */ (0, V.jsx)(gS, {
 						className: _S,
 						orientation: "horizontal",
-						"aria-label": r$t("tools"),
+						"aria-label": i$t("tools"),
 						value: c,
 						isDisabled: n,
 						onChange: (e) => {
 							A(), l(e);
 						},
-						children: n$t.map(([e, t]) => /* @__PURE__ */ (0, V.jsxs)(x1, {
+						children: r$t.map(([e, t]) => /* @__PURE__ */ (0, V.jsxs)(x1, {
 							value: e,
 							className: vS,
 							children: [/* @__PURE__ */ (0, V.jsx)(t, {
@@ -162431,7 +162456,7 @@ function i$t({ item: e, label: t, saving: n, onSavingChange: r, onCancel: i, onS
 							size: e,
 							box: u,
 							aspect: null,
-							label: r$t("crop"),
+							label: i$t("crop"),
 							onSize: () => {},
 							onBox: d
 						}) : /* @__PURE__ */ (0, V.jsx)("canvas", {
@@ -162534,7 +162559,7 @@ var Y$ = {
 			!1
 		]
 	]
-}, a$t = [
+}, o$t = [
 	[
 		"environmentPeach",
 		100,
@@ -162555,7 +162580,7 @@ var Y$ = {
 		32,
 		!1
 	]
-], o$t = ["bug", "feature"], s$t = "https://github.com/peach-mitao/peach/issues", c$t = "dialog:modal, [data-modal-surface], [data-settings-panel], [role=dialog][aria-modal=true]", l$t = 120, X$ = [
+], s$t = ["bug", "feature"], c$t = "https://github.com/peach-mitao/peach/issues", l$t = "dialog:modal, [data-modal-surface], [data-settings-panel], [role=dialog][aria-modal=true]", u$t = 120, X$ = [
 	"image/png",
 	"image/jpeg",
 	"image/webp"
@@ -162563,14 +162588,14 @@ var Y$ = {
 	"data-copy-key": `feedback.${e}`,
 	children: Z$(e)
 });
-function u$t(e) {
+function d$t(e) {
 	let [t, n] = (0, f.useState)("");
 	return (0, f.useEffect)(() => {
 		let t = URL.createObjectURL(e);
 		return n(t), () => URL.revokeObjectURL(t);
 	}, [e]), t;
 }
-function d$t({ image: e }) {
+function f$t({ image: e }) {
 	return /* @__PURE__ */ (0, V.jsxs)("span", {
 		className: "whitespace-nowrap text-caption-2-regular tabular-nums text-text-secondary",
 		children: [
@@ -162580,17 +162605,17 @@ function d$t({ image: e }) {
 		]
 	});
 }
-function f$t(e, t) {
+function p$t(e, t) {
 	return e.name ? e.name : e.screenshot ? Z$(e.screenshot === "tab" ? "tabScreenshot" : "screenshot") : U("shell:feedback.imageNumber", { number: t });
 }
-function p$t({ item: e, label: t, disabled: n, publishGithub: r, show: i, remove: a, selectPublic: o }) {
-	let s = u$t(e.blob);
+function m$t({ item: e, label: t, disabled: n, publishGithub: r, show: i, remove: a, selectPublic: o }) {
+	let s = d$t(e.blob);
 	return /* @__PURE__ */ (0, V.jsxs)("li", {
 		className: "flex w-28 min-w-0 shrink-0 flex-col gap-1",
 		"data-feedback-attachment": "",
 		"data-feedback-screenshot": e.screenshot,
 		children: [
-			/* @__PURE__ */ (0, V.jsx)(LQt, {
+			/* @__PURE__ */ (0, V.jsx)(RQt, {
 				shape: "wide",
 				removeLabel: U("shell:feedback.removeImage", { label: t }),
 				onRemove: a,
@@ -162615,7 +162640,7 @@ function p$t({ item: e, label: t, disabled: n, publishGithub: r, show: i, remove
 			}),
 			/* @__PURE__ */ (0, V.jsxs)("div", {
 				className: "text-center",
-				children: [/* @__PURE__ */ (0, V.jsx)(d$t, { image: e }), /* @__PURE__ */ (0, V.jsx)(UO, {
+				children: [/* @__PURE__ */ (0, V.jsx)(f$t, { image: e }), /* @__PURE__ */ (0, V.jsx)(UO, {
 					open: r,
 					children: /* @__PURE__ */ (0, V.jsx)("div", {
 						className: "pt-1",
@@ -162634,8 +162659,8 @@ function p$t({ item: e, label: t, disabled: n, publishGithub: r, show: i, remove
 		]
 	});
 }
-function m$t({ image: e, number: t }) {
-	let n = u$t(e.blob);
+function h$t({ image: e, number: t }) {
+	let n = d$t(e.blob);
 	return /* @__PURE__ */ (0, V.jsx)(yt, {
 		href: n,
 		download: `feedback-${t}.${e.blob.type === "image/png" ? "png" : "jpg"}`,
@@ -162648,7 +162673,7 @@ function m$t({ image: e, number: t }) {
 function $$(e) {
 	return e instanceof D4 && e.body?.message_code === "api.feedback.accessRequired";
 }
-function h$t({ session: e, open: t, close: n, exited: r, startTab: i }) {
+function g$t({ session: e, open: t, close: n, exited: r, startTab: i }) {
 	let [a, o] = (0, f.useState)(""), [s, c] = (0, f.useState)({}), [l, u] = (0, f.useState)(() => ({ environmentPeach: oUe()?.version })), [d, p] = (0, f.useState)("loading"), [m, h] = (0, f.useState)("bug"), [g, _] = (0, f.useState)(), [v, y] = (0, f.useState)(!0), [b, x] = (0, f.useState)(!1), [S, C] = (0, f.useState)(!1), [w, T] = (0, f.useState)(), [E, D] = (0, f.useState)([]), [O, k] = (0, f.useState)([]), [A, j] = (0, f.useState)(e.capture ? "pending" : "ready"), [M, N] = (0, f.useState)(!!e.frame), [P, F] = (0, f.useState)(!1), [I, L] = (0, f.useState)(), [R, ee] = (0, f.useState)(!1), [te, z] = (0, f.useState)(null), [ne, re] = (0, f.useState)(!1), [ie, ae] = (0, f.useState)(!1), [oe, se] = (0, f.useState)(""), [ce, le] = (0, f.useState)(""), [ue, de] = (0, f.useState)(!1), [fe, pe] = (0, f.useState)(), [me, he] = (0, f.useState)(), [ge, _e] = (0, f.useState)(!1), [ve, ye] = (0, f.useState)(!1), be = (0, f.useRef)(null), xe = (0, f.useRef)(!1), Se = (0, f.useRef)(null), Ce = (0, f.useRef)(!1), we = (0, f.useRef)(null), Te = (0, f.useRef)(!1), Ee = (0, f.useRef)(null);
 	(0, f.useEffect)(() => () => Ee.current?.abort(), []), (0, f.useEffect)(() => {
 		let e = new AbortController();
@@ -162716,7 +162741,7 @@ function h$t({ session: e, open: t, close: n, exited: r, startTab: i }) {
 	}, Oe = (e) => s[e] ?? De[e] ?? "", ke = (e, t) => c((n) => ({
 		...n,
 		[e]: t
-	})), Ae = m === "bug" ? [...Y$.bug, ...a$t] : Y$.feature, je = !ue && a.trim() !== "" && Ae.every(([e, , t]) => !t || Oe(e).trim() !== ""), Me = 4 - O.length - Number(A === "pending" || !!I && !O.some((e) => e.screenshot)), Ne = O.map((e, t) => f$t(e, t + 1 - Number(!!O[0].screenshot))), Pe = !e.capture, Fe = O.length < 4 || O.some((e) => e.screenshot);
+	})), Ae = m === "bug" ? [...Y$.bug, ...o$t] : Y$.feature, je = !ue && a.trim() !== "" && Ae.every(([e, , t]) => !t || Oe(e).trim() !== ""), Me = 4 - O.length - Number(A === "pending" || !!I && !O.some((e) => e.screenshot)), Ne = O.map((e, t) => p$t(e, t + 1 - Number(!!O[0].screenshot))), Pe = !e.capture, Fe = O.length < 4 || O.some((e) => e.screenshot);
 	function Ie() {
 		Ee.current?.abort(), n();
 	}
@@ -162726,7 +162751,7 @@ function h$t({ session: e, open: t, close: n, exited: r, startTab: i }) {
 		let n = new AbortController(), r = t ? document.title.trim() : e.tabTitle;
 		Ee.current = n;
 		try {
-			let e = await qQt(n.signal, () => L("frame"), (e) => (0, Wa.flushSync)(() => ee(e)));
+			let e = await JQt(n.signal, () => L("frame"), (e) => (0, Wa.flushSync)(() => ee(e)));
 			if (n.signal.aborted) return;
 			Te.current = !0, k((t) => [{
 				...e,
@@ -162735,7 +162760,7 @@ function h$t({ session: e, open: t, close: n, exited: r, startTab: i }) {
 			}, ...t.filter((e) => !e.screenshot)]), j("ready");
 		} catch (e) {
 			if (n.signal.aborted) return;
-			se(e instanceof WQt ? "tabCaptureWrongTab" : e instanceof DOMException && e.name === "NotAllowedError" ? "tabCaptureCancelled" : "tabCaptureFailed");
+			se(e instanceof GQt ? "tabCaptureWrongTab" : e instanceof DOMException && e.name === "NotAllowedError" ? "tabCaptureCancelled" : "tabCaptureFailed");
 		} finally {
 			Ee.current === n && (Ee.current = null), n.signal.aborted || (L(void 0), t && window.requestAnimationFrame(() => t.focus({ preventScroll: !0 })));
 		}
@@ -162782,7 +162807,7 @@ function h$t({ session: e, open: t, close: n, exited: r, startTab: i }) {
 			else {
 				xe.current = !0, F(!0), se("");
 				try {
-					let t = await e, n = t.slice(0, Me), r = await Promise.allSettled(n.map(ZQt)), i = r.flatMap((e, t) => e.status === "fulfilled" ? [{
+					let t = await e, n = t.slice(0, Me), r = await Promise.allSettled(n.map(QQt)), i = r.flatMap((e, t) => e.status === "fulfilled" ? [{
 						...e.value,
 						name: n[t].name
 					}] : []);
@@ -162798,7 +162823,7 @@ function h$t({ session: e, open: t, close: n, exited: r, startTab: i }) {
 	async function Ve(e) {
 		if (e.preventDefault(), !je || ne || xe.current || Ee.current || me || A === "pending") return;
 		let t = a.trim(), n = Y$[m].map(([e]) => e);
-		m === "bug" && n.push(...a$t.map(([e]) => e));
+		m === "bug" && n.push(...o$t.map(([e]) => e));
 		let r = Object.fromEntries(n.map((e) => [e, Oe(e).trim()])), i = m === "bug" && v ? {
 			environmentHealth: Oe("environmentHealth").trim(),
 			logs: Oe("logs").trim()
@@ -162815,7 +162840,7 @@ function h$t({ session: e, open: t, close: n, exited: r, startTab: i }) {
 				publishGithub: S,
 				githubImages: e,
 				privateDiagnostics: o,
-				images: await Promise.all(O.map((e) => QQt(e.blob)))
+				images: await Promise.all(O.map((e) => $Qt(e.blob)))
 			};
 			O.length && z({
 				loaded: 0,
@@ -162899,7 +162924,7 @@ function h$t({ session: e, open: t, close: n, exited: r, startTab: i }) {
 								w?.status === "published" && /* @__PURE__ */ (0, V.jsx)("div", {
 									className: "flex flex-wrap items-center gap-2",
 									children: /* @__PURE__ */ (0, V.jsx)(yt, {
-										href: `${s$t}/${w.number}`,
+										href: `${c$t}/${w.number}`,
 										target: "_blank",
 										rel: "noopener noreferrer",
 										variant: "secondary",
@@ -162920,7 +162945,7 @@ function h$t({ session: e, open: t, close: n, exited: r, startTab: i }) {
 										children: Q$(w?.status === "published" && w.images === "unconfirmed" ? "githubCheckImages" : "githubAddImagesManually")
 									}), /* @__PURE__ */ (0, V.jsx)("div", {
 										className: "flex flex-wrap gap-2",
-										children: E.map((e, t) => /* @__PURE__ */ (0, V.jsx)(m$t, {
+										children: E.map((e, t) => /* @__PURE__ */ (0, V.jsx)(h$t, {
 											image: e,
 											number: t + 1
 										}, t))
@@ -162939,7 +162964,7 @@ function h$t({ session: e, open: t, close: n, exited: r, startTab: i }) {
 										orientation: "horizontal",
 										children: /* @__PURE__ */ (0, V.jsx)("div", {
 											className: "flex flex-wrap gap-x-4 gap-y-2",
-											children: o$t.map((e) => /* @__PURE__ */ (0, V.jsx)(jKt, {
+											children: s$t.map((e) => /* @__PURE__ */ (0, V.jsx)(jKt, {
 												value: e,
 												size: "sm",
 												children: Q$(e)
@@ -162949,7 +162974,7 @@ function h$t({ session: e, open: t, close: n, exited: r, startTab: i }) {
 									/* @__PURE__ */ (0, V.jsx)(tS, {
 										label: Q$("issueTitle"),
 										placeholder: Z$("issueTitlePlaceholder"),
-										maxLength: l$t,
+										maxLength: u$t,
 										value: a,
 										onChange: o,
 										isDisabled: ne,
@@ -162984,7 +163009,7 @@ function h$t({ session: e, open: t, close: n, exited: r, startTab: i }) {
 										/* @__PURE__ */ (0, V.jsx)("div", {
 											"data-feedback-environment": "",
 											className: "min-w-0 gap-2",
-											children: a$t.map(([e, t, n]) => /* @__PURE__ */ (0, V.jsx)(tS, {
+											children: o$t.map(([e, t, n]) => /* @__PURE__ */ (0, V.jsx)(tS, {
 												label: Q$(e),
 												maxLength: t,
 												value: Oe(e),
@@ -163110,7 +163135,7 @@ function h$t({ session: e, open: t, close: n, exited: r, startTab: i }) {
 									O.length > 0 && /* @__PURE__ */ (0, V.jsx)("ul", {
 										className: "m-0 flex list-none flex-wrap gap-x-2 gap-y-3 p-0",
 										"aria-label": Z$("images"),
-										children: O.map((e, t) => /* @__PURE__ */ (0, V.jsx)(p$t, {
+										children: O.map((e, t) => /* @__PURE__ */ (0, V.jsx)(m$t, {
 											item: e,
 											label: Ne[t],
 											disabled: ne,
@@ -163274,7 +163299,7 @@ function h$t({ session: e, open: t, close: n, exited: r, startTab: i }) {
 				surfaceClassName: "peach-react",
 				surfaceData: { "data-feedback-surface": "" },
 				fitVisualViewport: !0,
-				children: /* @__PURE__ */ (0, V.jsx)(i$t, {
+				children: /* @__PURE__ */ (0, V.jsx)(a$t, {
 					item: me.item,
 					label: me.label,
 					saving: ve,
@@ -163292,7 +163317,7 @@ function h$t({ session: e, open: t, close: n, exited: r, startTab: i }) {
 		]
 	});
 }
-function g$t(e = K$()) {
+function _$t(e = K$()) {
 	let t = document.title.trim(), n, r = e && new Promise((e) => {
 		n = e;
 	}), i, a = new Promise((e) => {
@@ -163300,16 +163325,16 @@ function g$t(e = K$()) {
 	});
 	async function o() {
 		if (!await a) throw Error("Feedback closed");
-		return YQt();
+		return XQt();
 	}
 	return {
-		capture: e ? XQt(e, n, a).catch(() => (n(), o())) : o(),
+		capture: e ? ZQt(e, n, a).catch(() => (n(), o())) : o(),
 		frame: r,
 		formPainted: i,
 		tabTitle: t
 	};
 }
-function _$t() {
+function v$t() {
 	let e = z7(), t = (0, f.useSyncExternalStore)(e.subscribe, () => e.value.showFeedbackButton), [n, r] = (0, f.useState)(document.body), [i, a] = (0, f.useState)(), o = (0, f.useRef)(null), s = (0, f.useRef)(null), c = (0, f.useRef)(void 0), l = (0, f.useRef)(null), [u, d] = (0, f.useState)(!1);
 	(0, f.useLayoutEffect)(() => {
 		let e = o.current;
@@ -163321,7 +163346,7 @@ function _$t() {
 	]), (0, f.useEffect)(() => {
 		let e = 0, t = () => {
 			window.cancelAnimationFrame(e), e = window.requestAnimationFrame(() => {
-				let e = document.fullscreenElement, t = [...(e ?? document).querySelectorAll(c$t)].reverse().filter((e) => !e.closest("[data-feedback-surface], [hidden], [inert]") && e.getClientRects().length), n = t.find((e) => e.matches("dialog:modal"));
+				let e = document.fullscreenElement, t = [...(e ?? document).querySelectorAll(l$t)].reverse().filter((e) => !e.closest("[data-feedback-surface], [hidden], [inert]") && e.getClientRects().length), n = t.find((e) => e.matches("dialog:modal"));
 				r(t.find((e) => !n || n.contains(e)) ?? e ?? document.body);
 			});
 		}, n = new MutationObserver(t);
@@ -163345,7 +163370,7 @@ function _$t() {
 	let m = (e) => {
 		if (i) return;
 		let t = n.closest("dialog:modal, :fullscreen"), r = t?.isConnected ? P3(t) : void 0;
-		if (!K$() && KQt()) {
+		if (!K$() && qQt()) {
 			(0, Wa.flushSync)(() => {
 				a({
 					tabTitle: document.title.trim(),
@@ -163356,7 +163381,7 @@ function _$t() {
 		}
 		let o = c.current;
 		c.current = void 0, window.clearTimeout(o?.timer), e || o?.session.formPainted(!1);
-		let s = e && o?.session || g$t();
+		let s = e && o?.session || _$t();
 		a({
 			...s,
 			portal: r
@@ -163378,14 +163403,14 @@ function _$t() {
 			size: "small",
 			leadingIcon: t3e,
 			onClick: (e) => m(e.detail > 0),
-			onPointerEnter: JQt,
-			onFocus: JQt,
+			onPointerEnter: YQt,
+			onFocus: YQt,
 			onPointerDown: (e) => {
 				if (e.button !== 0 || !e.isPrimary || i) return;
 				let t = K$();
 				if (!t) return;
 				p();
-				let n = g$t(t);
+				let n = _$t(t);
 				n.capture.catch(() => {}), c.current = {
 					session: n,
 					timer: window.setTimeout(p, 450)
@@ -163397,7 +163422,7 @@ function _$t() {
 			"aria-haspopup": "dialog",
 			children: Q$("trigger")
 		})
-	}), n), i && /* @__PURE__ */ (0, V.jsx)(h$t, {
+	}), n), i && /* @__PURE__ */ (0, V.jsx)(g$t, {
 		session: i,
 		open: u,
 		startTab: l,
@@ -163409,14 +163434,14 @@ function _$t() {
 		}
 	})] });
 }
-function v$t() {
+function y$t() {
 	let e = document.createElement("div");
-	e.dataset.peachFeedback = "", document.body.append(e), (0, Ga.createRoot)(e).render(/* @__PURE__ */ (0, V.jsx)(P4, { children: /* @__PURE__ */ (0, V.jsx)(H1, { children: /* @__PURE__ */ (0, V.jsx)(_$t, {}) }) }));
+	e.dataset.peachFeedback = "", document.body.append(e), (0, Ga.createRoot)(e).render(/* @__PURE__ */ (0, V.jsx)(P4, { children: /* @__PURE__ */ (0, V.jsx)(H1, { children: /* @__PURE__ */ (0, V.jsx)(v$t, {}) }) }));
 }
-sxe(), v$t();
-var y$t = document.getElementById("appRoot");
-if (!y$t) throw Error(U("shell:errorReport.hostMissing"));
-FQt(y$t);
-export { lo as $03e8ab2d84d7657a$export$4338b53315abf666, eg as $0c4a58759813079a$export$4e328f61c538687f, ep as $121970af65029459$export$f8aeda7b10753fa1, Nf as $12a3c853105e5a70$export$ad991b66133851cf, Cp as $191c9b6d48a0a4e2$export$294aa081a6c6f55d, Mp as $1dfb119a85e764e5$export$cc77c4ff7e8673c5, h_ as $1f3c3b1a70cec653$export$ff05c3ac10437e03, Zr as $23f2114a1b82827e$export$4282f70798064fe0, $r as $23f2114a1b82827e$export$cd4e5573fbe2b576, ei as $23f2114a1b82827e$export$e58f029f0fbfdb29, Td as $2aaf608024c21ca1$export$680ea196effce5f, wd as $2aaf608024c21ca1$export$99faa760c7908e4f, Ti as $2add3ce32c6007eb$export$fedb369cb70207f1, wp as $2c9edc598a03d523$export$420e68273165f4ec, Ts as $2eb8e6d23f3d0cb0$export$43bb16f9c6d9e3f7, n_ as $2ec61d1d4f780267$export$a8a3e93435678ff9, rp as $3274bf1495747a7b$export$5add1d006293d136, Zf as $3578607fe3d4b096$export$cfa2225e87938781, za as $390e54f620492c70$export$f680877a34711e37, b_ as $3a442827418ebe87$export$eb2fcfdbd7ba97d4, y_ as $3a442827418ebe87$export$f9c6924e160136d1, Ep as $3e6197669829fe11$export$40bfa8c7b0832715, x_ as $41fb335299a4a39e$export$37fb8590cf2c088c, S_ as $41fb335299a4a39e$export$f5b8910cec6cf069, Zg as $43a3b93638fe5db9$export$75b6ee27786ba447, Qg as $43a3b93638fe5db9$export$b04be29aa201d4f5, s1 as $49319ee1285aa241$export$2ce376c2cc3355c8, gde as $49319ee1285aa241$export$4b1545b4f2016d26, a1 as $49319ee1285aa241$export$d9b273488cd8ce6f, Qc as $51a3e22a5186a962$export$c826860796309d1b, Hc as $535772f9d2c1f38d$export$2d6ec8fc375ceafa, Uc as $535772f9d2c1f38d$export$c5251b9e124bf29, F_ as $53e61d82d8b8611d$export$8b251419efc915eb, t1 as $542a13ca2fa5b484$export$5b6b19405a83ff9d, hd as $58246871e4652552$export$c9698ec7f05a07e1, ds as $600b3cf69ae46262$export$90fc3a17d93f704c, Bf as $60f33508b4cd9d3b$export$85fd5fdf27bacc79, Bg as $7230ffa83bc0c2cf$export$2881499e37b75b9a, Ug as $7230ffa83bc0c2cf$export$29f1550f4b0d4415, Vg as $7230ffa83bc0c2cf$export$4d86445c2cf5e3, Wg as $7230ffa83bc0c2cf$export$9d4c57ee4c6ffdd8, Kg as $7230ffa83bc0c2cf$export$df3a06d6289f983e, Gg as $7230ffa83bc0c2cf$export$ef03459518577ad4, Hg as $7230ffa83bc0c2cf$export$fabf2dc03a41866e, Hh as $72abaeab4d80592f$export$78efe591171d7d45, _h as $757ec6630f26125c$export$e908e06f4b8e3402, j1 as $76d00c5a4edb230a$export$76ccd210b9029917, A1 as $76d00c5a4edb230a$export$816b5d811295e6bc, N1 as $76d00c5a4edb230a$export$b59bdbef9ce70de2, F1 as $76d00c5a4edb230a$export$f6f0c3fe4ec306ea, k1 as $76d00c5a4edb230a$export$f850895b287ef28e, e_ as $7705c033048f6da7$export$353f5b6fc5456de1, D_ as $806e559d0c2c64a0$export$105594979f116971, O_ as $806e559d0c2c64a0$export$2c1b491743890dec, E_ as $806e559d0c2c64a0$export$472062a354075cee, co as $8296dad1a4c5e0dc$export$8f71654801c2f7cd, jf as $84102b64e5ca022f$export$dd0bbc9b26defe37, ip as $860f7da480e22816$export$b8473d3665f3a75a, Gs as $8e9d2fae0ecb9001$export$457c3d6518dd4c6f, Jl as $93635573935797de$export$80ee6245ec4f29ec, ks as $a747a10fe70a57da$export$c17fa47878dc55b6, ru as $ad063034c8620db8$export$461939dd4422153, uu as $ad063034c8620db8$export$aa8b41735afcabd2, iu as $ad063034c8620db8$export$d0bdf45af03a6ea3, $l as $ad063034c8620db8$export$dbc69fd56b53d5e, Fs as $b27c684a33948c64$export$2f817fcdc4b89ae0, z1 as $b4f18e3395fe64d7$export$3d96ec278d3efce4, R1 as $b4f18e3395fe64d7$export$3e41faf802a29e71, ype as $b4f18e3395fe64d7$export$b2539bed5023c21c, xpe as $b4f18e3395fe64d7$export$e51a686c67fdaa2d, W as $bbaa08b3cd72f041$export$9d1611c77c2fe928, pi as $c4867b2f328c2698$export$e5c5a5f917a5871c, g_ as $cdaed739b1139372$export$c24727297075ec6a, Rs as $cf2482eff2eeeec2$export$87b761675e8eaa10, zs as $cf2482eff2eeeec2$export$f12b703ca79dfbb1, zu as $d07e34cce18680fd$export$84c95a83c799e074, Fu as $d07e34cce18680fd$export$93522d1a439f3617, Iu as $d07e34cce18680fd$export$b21e0b124e224484, Ru as $d07e34cce18680fd$export$b4a036af3fc0b032, Lu as $d07e34cce18680fd$export$d33f79e3ffc3dc83, go as $d1116acdf220c2da$export$35a3bebf7ef2d934, oc as $d27d541f9569d26d$export$45712eceda6fad21, Rue as $e28ab3efe3e87743$export$1ff3c3f08ae963c0, fs as $e8ac3c3f5d4bae7f$export$d6875122194c7b44, ig as $e969f22b6713ca4a$export$ae780daf29e6d456, qp as $ea3928288112382f$export$439d29a4e110a164, Pp as $eb76cf4feb040f77$export$cd11ab140839f11d, Sne as $ef182bb9912241d8$export$3274cf84b703fff, r_ as $efe09c6d1c304b50$export$9afb8bc826b033ea, u1 as $f2ff30fde7b014be$export$3ddf2d174ce01153, hp as $fd2148440a13ec26$export$fc1a364ae1f3ff10, b1 as $fe21c36db05242bb$export$a98f0dcb43a68a25, x1 as $fe21c36db05242bb$export$d7b12c4107be0d61, i3 as $l, v7 as ACCENTS, bY as ACCOUNT_DASHBOARDS, xBt as AILibrarySettings, $I as AIProviderLogo, fY as AI_ASSET_TASKS, pY as AI_CONNECTIONS_KEY, NY as AI_CONNECTIONS_URL, Mct as AMANE_BRIDGE_CHECK_URL, Lct as AMANE_BRIDGE_KEY, Nct as AMANE_BRIDGE_REBUILD_URL, yrt as ASSISTANT_CHAT_BUBBLE, art as AVATAR_COLORS, irt as AVATAR_EXPRESSIONS, rrt as AVATAR_SHAPES, VT as ActionMenu, HT as ActionMenuItem, uS as ActionSpinner, Vq as ActivePoints, dS as ActivityMotion, fS as ActivityStatus, bq as AnimatedItems, fVe as AnimatedNumber, D4 as ApiError, AA as ArtSlot, grt as AssistantAvatar, Srt as AssistantFooter, _rt as AssistantMascot, vrt as AssistantSuggestInput, brt as AssistantWorkspace, LQt as AttachmentThumb, ept as BATCH_DELETE_TEXT, n3 as BC, XZt as BackgroundIssues, j3e as Bc, KT as BoardTabs, FT as Breadcrumb, IT as BreadcrumbItem, H as Button, yt as ButtonLink, m3 as Bx, wA as CATALOG_ANY_FIELDS, kzt as CHART_CARD, uY as CHART_COLORS, Ict as CHECK_ALL_KEY, uF as CLEANUP_ENTRY, lF as CLEANUP_ENTRY_GRID, kCe as CLEANUP_HASH_REDIRECTS, Hx as CLEANUP_TOOLS, Q3 as CLOUD_LOCATIONS, cdt as CLOUD_PROXY_HELP, Vxe as COLUMN_SORT, gk as CONFIGURATION_KEY, wx as CONFIGURATION_SECTIONS, mHe as CONFIGURATION_URL, Rct as COOKIE_TEXT_LIMIT, zHt as COVERAGE_LABELS, Fct as COVER_JOB_KEY, a9e as COVER_STATE_TITLE, G5e as CREDENTIAL_STATE, Cct as CUSTOM_SOURCES_KEY, Sct as CUSTOM_SOURCES_URL, AY as CUSTOM_TASKS_URL, hBt as CUSTOM_TASK_EDITOR_URL, hM as CardTags, eq as CartesianLabelListContextProvider, ZS as CastPopover, eYe as CatalogColumnFilterChips, Aj as CatalogDisplayControls, BJe as CatalogPerformerTile, VJe as CatalogStudioTile, jj as CatalogViewToggle, xRt as CategoricalChart, Izt as CategoryTick, SK as Cell, izt as ChartBackground, LRt as ChartContainer, Fjt as ChartDataContextProvider, Azt as ChartEmpty, Lzt as ChartHead, XRt as ChartLegend, KRt as ChartLegendContent, Wzt as ChartTip, iY as ChartTooltip, WRt as ChartTooltipContent, D9 as Checkbox, E9 as CheckboxGlyph, j9 as ChevronSortDown, K9 as Chip, zA as CloudDownloadDialog, AVe as CodeBlock, WO as CollapseChevron, UO as CollapseRegion, T9 as ColumnFilterAvatar, uM as ColumnFilterChips, qS as ColumnFilterPopover, YEe as ColumnFilterStudioAvatar, aM as Combo, jVe as CommandBlock, RVe as CommandSteps, LDe as ConfigurationChoice, RDe as ConfigurationInput, BDe as ConfigurationNumber, LS as CountBadge, sat as CoverQueue, Z4 as Ct, yV as Curve, lyt as DATA_ITEM_GRAPHICAL_ITEM_ID_ATTRIBUTE_NAME, cyt as DATA_ITEM_INDEX_ATTRIBUTE_NAME, hP as DEFAULT_ASSISTANT_AVATAR, oQe as DEFAULT_CATEGORY, cxe as DEFAULT_SORT, xot as DIAGNOSTICS_KEY, y$e as DIRECTORY_TEMPLATE_ERROR, AGe as DISCOVERY_METADATA_KEY, tA as DISCOVERY_SORTS, JUe as DISCOVERY_TABLE_ID, sA as DISCOVERY_TABLE_KEYS, pE as DOWNLOADS_KEY, fE as DOWNLOADS_URL, XM as DUPLICATES_KEY, DZe as DUPLICATES_URL, w6 as DURATION_TAGS, BK as DataLabelColorsContextProvider, HK as DataLabelThemeContextProvider, bBe as DataTable, HD as DataTableFooter, PD as DataTableFrame, VD as DataTableSort, JV as DefaultZIndexes, SO as DeleteIcon, ek as Disclosure, aq as Dot, Rq as Dots, KWe as DownloadsPanel, c3e as E3, nE as EDITION_TONE, cQe as ENTITY_REVIEW_KINDS, odt as ENTRY_LINKS_HELP, eI as ENTRY_LINKS_HINT, l3 as Ea, eVe as EffortFlow, SBe as EmptyFocusButton, DO as EmptyState, sgt as EntryFillDefinitions, ZO as ErrorText, _6e as Eu, sY as EvilBarChart, $O as ExternalLink, Rxe as FEEDS_KEY, yxe as FEED_SOURCE_CARD, Sxe as FEED_SOURCE_COLUMNS, xxe as FEED_SOURCE_COLUMN_LABELS, bxe as FEED_SOURCE_FOOTER, vb as FEED_SOURCE_TABLE, sF as FIELDSET_FOOT, sWt as FLOW_LABEL_X, oWt as FLOW_VIEWBOX, Ixe as FOLLOW_CHECK_KEY, oPe as FOLLOW_CHECK_TASK, Rb as FOLLOW_CREDENTIALS_KEY, Fxe as FOLLOW_CREDENTIALS_KEY$1, JGt as FOLLOW_INITIAL_RANGE_OPTIONS, Tb as FOLLOW_MANAGE_KEY, PP as FOLLOW_MANAGE_NAV, Lxe as FOLLOW_RESOLVE_KEY, VVe as Fact, BVe as FactList, E2 as Feature, xS as FieldErrorText, QO as FieldLabel, sct as Fieldset, oct as FieldsetTitle, LN as FileDropArea, btt as FileDropField, DR as FillObjectDefinition, jR as FillObjectPaint, WS as FilterActionButton, CE as FilterChoiceList, wE as FilterDropdown, BS as FilterGlassRows, RS as FilterIconButton, zS as FilterSearch, US as FilterTagStrip, HS as FilterToolbarControls, C3e as Fl, GDe as FollowSearch, YO as Footer, c6e as Gd, Q3e as Gg, m6e as HN, XO as Help, J9 as HintText, KZe as IDLE_REPAIR, zQt as IMAGE_BYTES, Un as INTERFACE_LANGUAGES, pM as Icon, PT as Icon$1, T3 as IconButton, S9 as ImageWithFallback, CS as IndexSearch, tS as Input, eS as InputBase, lct as IssueRow, Gat as ItemEditDialog, mct as ItemLibrary, kct as JAVDB_BROWSER_LOGIN_URL, gA as JAV_CATALOG_TIERS, W7 as JAV_LAYOUTS, rWe as JAV_PAGE_BODY, pA as JAV_RECOMMENDATION_GRID, UGt as JAV_SELECTION_EVENT, oWe as JAV_TAG_STRIP_SKELETON, set as JUNK_KEY, n6e as JZ, QGe as JavSectionSearch, $Ge as JavTableToolbar, IZe as KEEP_LABELS, jZe as KEPT_DUPLICATES_KEY, W4e as L1, zxe as LAYOUTS, w9 as LEGACY_AVATAR_IMG, adt as LIBRARY_FOLDER_HELP, AO as LIBRARY_PROCESSING_KEY, HQe as LINKS_KEY, UQe as LINK_CHECK_KEY, GQe as LINK_KINDS, spt as LINK_OVERVIEW_LAYOUT, WQe as LINK_PRUNE_KEY, cpt as LINK_SUMMARY_WIDTH, x6 as LOC, E6e as LR, Y9 as Label, nq as LabelList, rq as LabelListFromLabelProp, hL as Layer, ABt as LibraryAIPanel, mF as LibraryLabel, xct as LibraryProcessingCard, Oj as LibraryShortcuts, k9 as LinkButton, nZe as ListCredits, lZe as ListIdentity, GM as ListLibrary, uZe as ListPeople, RRt as LoadingIndicator, p3e as M6, sNe as MEDIA_PROCESSING_KEY, oNe as MEDIA_PROCESSING_URL, WZe as MEDIA_REPAIR_KEY, UZe as MEDIA_REPAIR_URL, j4 as MEDIA_SOURCES_KEY, $3 as MEDIA_SOURCE_ICONS, rbe as MEDIA_SOURCE_OPTIONS, F9 as MENU_ITEM, P9 as MENU_ITEMS_CONTAINER, tDe as MENU_ITEM_ACTIVE, I9 as MENU_ITEM_INTERACTIVE, N9 as MENU_POPOVER_SURFACE, QEe as MENU_POPOVER_WIDTH, ik as MarkImage, vM as MediaAvatarStack, M9 as MenuChevron, wS as MenuDialog, CM as MixCard, k3 as ModalFrame, M3 as ModalHeader, D6e as NR, cct as NameLink, YT as NavigationOrderRows, N3 as Note, DF as NumberSetting, S3 as OA, uA as ONLINE_SORTS, dA as ONLINE_STATUS, cA as ONLINE_TABLE_ID, lA as ONLINE_TABLE_KEYS, sN as ORGANIZE_KEY, Zft as ORGANIZE_PARAMETER_HINT, Xft as ORGANIZE_SCOPE_HINT, Yft as ORGANIZE_TEXT, E$e as ORPHAN_RECORDS_KEY, $ft as ORPHAN_RECORDS_TEXT, Z3e as OV, TE as ObjectOrderDialog, l6e as Od, xO as OpenDetailsIcon, g3 as Ov, q4 as P7, eet as PERFORMER_DELETE_KEY, uGe as PHASES, hHe as PICK_FOLDER_URL, TM as PLAYLISTS_KEY, ndt as POLICY_COLUMNS, idt as POLICY_COVER_NOTE, rdt as POLICY_MATRIX, tdt as POLICY_SUMMARY, R3e as Pa, wze as Pagination, dct as PathLine, kA as PerformerCredit, b3 as Pf, MOt as PolarLabelContextProvider, HOt as PolarLabelFromLabelProp, ZOt as PolarLabelListContextProvider, oVe as ProcessingMode, VO as Progress, $M as QUALITY_GOALS_KEY, OA as QueryErrorNote, Cst as QueueFilterChips, Tst as QueueIdentity, Est as QueuePicture, wst as QueueTable, W4 as R5, y3 as RB, D$e as RECORD_LABELS, WUe as RELEASE_COLUMN_VISIBILITY_KEY, UUe as RELEASE_COLUMN_WIDTHS_KEY, Kk as RELEASE_NOTICE_EVENT, YA as RELEASE_PAGE_SIZES, nA as RELEASE_SORTS, qUe as RELEASE_SORT_COLUMNS, got as REPAIRS_KEY, Xst as REPAIR_CARD_TEXT, Ex as REPAIR_CENTER_PATH, GZe as REPAIR_LIBRARIES_KEY, R$e as RESOURCE_APPLY_KEY, L$e as RESOURCE_SCAN_KEY, Qft as RESOURCE_SYNC_TEXT, rct as RESULT_PANEL, ict as RESULT_SECTION, aQe as REVIEW_CATEGORIES, aet as REVIEW_COUNTS_KEY, uQe as REVIEW_DECISION_LABELS, tN as REVIEW_KEY, nN as REVIEW_LABELS, rN as REVIEW_QUEUES, lQe as REVIEW_QUEUE_LABELS, _Pe as RUNNING_POLL_MS, AKt as RadioDot, ZZ as RadioGroup, ALt as RechartsStoreProvider, xq as RegisterGraphicalItemId, NLt as ReportChartProps, PLt as ReportEventSettings, MLt as ReportMainChartProps, cM as RetryNote, w6e as Rf, FVe as Rows, Q4 as Rt, pNe as SCHEDULES, Oct as SCRAPING_CHECK_ALL_URL, Dct as SCRAPING_CHECK_URL, Act as SCRAPING_COVER_URL, Pct as SCRAPING_KEY, Ect as SCRAPING_SETTINGS_URL, vS as SEGMENT, _S as SEGMENTED_TRACK, OT as SETTINGS_KEY, TT as SETTINGS_URL, k6e as SF, fb as SORT_DEFAULT_DIR, db as SORT_OPTIONS, abe as SOURCE_LABELS, RHt as STATS_KEY, Wst as STAT_STRIP, Kst as STAT_STRIP_FIVE, Gst as STAT_STRIP_SIX, ok as ScrapeSourceLabel, xrt as SearchComposer, sS as SearchField, jrt as SearchResultSkeleton, Crt as SearchWelcome, Art as SearchWorks, qO as Section, act as SectionHeading, IVe as SectionSkeleton, $pt as SectionToc, U6t as Sector, Jzt as SegmentBar, aO as SegmentedControl, oO as SegmentedControlItem, gS as SegmentedRadioGroup, FDe as SegmentedTabList, oM as Segments, RD as Select, FD as Select$1, pOe as SelectAllButton, EF as SelectField, LD as SelectItem, ID as SelectItem$1, bO as SelectItemsIcon, Hze as SelectionActions, G5 as SelectionDock, Uze as SelectionPopover, tAt as SetPolarGraphicalItem, Okt as SetPolarLegendPayload, pq as SetTooltipEntrySettings, MVe as SettingsCard, PVe as SettingsRow, lq as Shape, Cj as ShellActionsContext, sM as Shuffle, JVe as SiteIcon, YVe as SiteLabel, ak as SiteMark, Eze as SortDirectionIcon, Uj as SortKeys, ZT as SortableBoardTabs, C9 as SourceAvatar, sk as SourceLabel, nk as SourceMark, JO as Stack, fQt as StartupCapture, Jst as StatButton, IS as StatusLabel, j0 as SubscriptionManager, HP as Switch, fPe as TASKS_KEY, RUt as TASTE_REFRESH_KEY, XUt as TASTE_REFRESH_TASK, zUt as TASTE_WINDOWS, aNe as THUMBNAIL_JOBS_KEY, Bzt as TIP_SURFACE, Hzt as TIP_SWATCH, uet as TRASH_KEY, DPe as TRIGGER_LABELS, TD as Table, tO as TableColumnControls, KS as TableColumnFilter, gO as TableColumnRange, nO as TableColumnResizer, cO as TableDateBound, _O as TableRangeFields, rO as TableSelectionHeader, iO as TableToolbar, zVe as TaskCenterLink, mQt as TaskIcon, HO as TaskProgress, SVe as TaskStage, IK as Text, Z9 as TextField, FN as Textarea, Vzt as TipRow, dM as Tooltip, fM as TooltipTrigger, S6e as UB, V3e as Un, IN as UploadProgress, O6e as Uz, VA as WANTS_KEY, OVt as WantMagnets, $4 as Wt, M3e as Xc, x3 as Xf, r3 as Xl, e3 as Xt, t3 as Yt, hK as ZIndexLayer, Y4 as _8, o as __commonJSMin, s as __exportAll, l as __toESM, _3 as _p, Y4e as a2, b6e as aB, zO as activityKind, FR as adaptEventsOfChild, y5e as addAlias, ckt as addAngleAxis, d2 as addDomEvent, Ive as addPointerInfo, okt as addRadiusAxis, v5e as addSource, ove as addToScope, she as addUniqueItem, V0e as addValueToWillChange, HA as addWant, Yzt as aiConnectionModelOptions, nBt as aiMethodLabel, _Y as aiModelLabel, xY as aiProviderId, mY as aiSearchModelsKey, Cv as analyseComplexValue, K as apiGet, q as apiSend, z7 as appSettingsStore, X$e as applyConfirmText, RK as applyLabelTheme, Q$e as applyLeftovers, Y$e as applyPlanText, Qat as applySavedItem, $$e as applyText, U7 as applyTheme, bK as arrayTooltipSearcher, u2 as asNumber, yP as assistantCopy, crt as assistantLanguage, k$e as attachOrphan, t5e as authorAvatar, r5e as authorGroups, Ob as authorInitial, Db as authorName, e5e as authorPortrait, c8 as avatarInner, q4e as b1, oUt as bandRows, b$e as baseName, HZe as batchOperate, KAe as beginPlayerGuidePreview, n2 as bindToScope, R4e as bodyFieldErrors, wv as buildTransformer, zZe as bulkCloudPreferences, xr as busyProps, s3e as c3, Q4e as c4, y6e as cB, CVt as cachedMagnetStates, X0 as calcGeneratorDuration, yQe as canApprove, av as cancelFrame, P$e as candidateText, QD as cardClass, Q7 as cardRatio, YS as castPersonName, BHt as catalogHref, $k as catalogListSkeletonCellHtml, Fzt as categoryAxisWidth, c3 as cc, fUe as checkClientUpdates, H5e as checkEvidenceGap, V5e as checkFailures, j5e as checkFeeds, e$e as checkLine, z5e as checkReceipt, B5e as checkSummary, Wct as checkText, bot as checkText$1, U5e as checkedText, xhe as circOut, T0 as clamp, WI as cleanupToolSkeletonHtml, ED as clickedBlank, kQ as closeDrawerAfterNav, Xqe as cloudLocations, Tdt as cloudProxySkeleton, aL as clsx, $J as cn, B3e as cn$1, w4 as codedText, YE as columnOrderingFeature, L9 as columnRangeKinds, sBe as columnRangeSummary, H9 as columnValueSelected, $E as columnVisibilityFeature, jjt as combineAllBarPositions, Q9t as combineAppliedValues, _G as combineAxisDomain, SG as combineAxisDomainWithNiceTicks, nCt as combineAxisTicks, Njt as combineBarPosition, Tjt as combineBarSizeList, TG as combineCategoricalDomain, _8t as combineCheckedDomain, IW as combineConfiguredScale, QW as combineDisplayedData, cH as combineDisplayedStackedData, mG as combineDomainOfAllAppliedNumericalValuesIncludingErrorValues, lG as combineDomainOfStackGroups, iCt as combineGraphicalItemTicks, ZW as combineGraphicalItemsData, YW as combineGraphicalItemsSettings, bG as combineNiceTicks, gG as combineNumericalDomain, oG as combineStackGroups, OSt as combineStackOffsetTypeOfAxis, Mjt as combineStackedData, _Qe as commonReviewSources, cS as composingKey, x_e as compositorLayers, xCe as configurationDescriptionKey, SCe as configurationSection, UUt as configureTasteBrowser, lr as confirmModal, NGe as controlDiscoveryMetadata, GGe as controlReleaseMetadata, CPe as controlTask, Dve as convertBoundingBoxToBox, Ove as convertBoxToBoundingBox, tC as copyTextToClipboard, DGe as coverArrived, wGe as coverFetching, o9e as coverFetchingHtml, i9e as coverReason, O8 as coverStateAction, r8 as coverUrl, HHt as coverageRoute, r2 as createBox, qE as createColumnHelper, lve as createDelta, HRe as createPaginatedRowModel, QYe as createPlaylist, Z as createSelector, CD as createSortedRowModel, K5e as credentialDone, xdt as credentialsSkeleton, NQe as currentReviewRow, B as cx, m3e as d6, p3 as dZ, kQe as decisionPayload, AQe as decisionReceipt, OQe as defaultChoice, YV as defaultPolarAngleAxisProps, XV as defaultPolarRadiusAxisProps, S6t as degreeToRadian, ret as deletePerformerVideos, eXe as deletePlaylist, zdt as devicesSkeleton, X8e as diagnosticHeaders, edt as diagnosticsSkeleton, KGe as discoveryArtwork, XS as discoveryCast, YUe as discoveryColumns, OGe as discoveryKey, rA as discoveryOrder, PUe as discoveryScore, c$ as disposeStage, JS as dmmPerformerName, L5e as dropSources, g6e as du, BZe as duplicateVictims, Qdt as duplicatesSkeleton, H4 as e0, z2 as earlyPress, tPe as editionName, JPe as elapsedText, QQt as encodeFile, YD as enterPageSelection, p4 as entityDisplayName, s8 as entityFaceImg, u6 as entityPath, f4 as entityWriting, Xxe as errorHeadline, O4 as errorMessage, Y as esc, XD as exitPageSelection, h2 as extractEventInfo, I4 as f1, Z4e as f2, Yxe as feedIntervalText, mft as feedSourcesSkeleton, Hct as fetchAmaneBridge, Vct as fetchCheckAllJob, d5e as fetchCheckJob, _k as fetchConfiguration, Bct as fetchCoverJob, TGe as fetchCoverNow, u5e as fetchCredentials, wct as fetchCustomSources, tet as fetchDeletePerformers, net as fetchDeletePlan, Sot as fetchDiagnostics, kGe as fetchDiscoveries, MGe as fetchDiscoveryMetadata, QM as fetchDuplicates, O5e as fetchFeeds, l5e as fetchFollow, f9 as fetchItem, pet as fetchJunkSummary, NZe as fetchKeptDuplicates, MO as fetchLibraryProcessing, JQe as fetchLinkCheck, XQe as fetchLinkPrune, qQe as fetchLinkStats, cNe as fetchMediaProcessing, qZe as fetchMediaRepair, M4 as fetchMediaSources, f$e as fetchOrganize, d$e as fetchOrganizeExample, O$e as fetchOrphanRecords, tXe as fetchPlaylist, EM as fetchPlaylists, eN as fetchQualityGoals, WGe as fetchReleaseColumn, HGe as fetchReleases, JZe as fetchRepairLibraries, vot as fetchRepairs, f5e as fetchResolveJob, V$e as fetchResourceApply, z$e as fetchResourceScan, jQe as fetchReview, fet as fetchReviewCounts, kT as fetchSettings, zct as fetchSources, WHt as fetchStats, p5e as fetchSuggestions, SPe as fetchTasks, WUt as fetchTaste, GUt as fetchTasteJob, dNe as fetchThumbnailJobs, met as fetchTrashSummary, dGe as fetchWants, pC as fileDropHandlers, kM as fillPlaylistCovers, pOt as filledShapeLabelColors, hQe as filterReviewRows, _kt as findAllByType, b6 as firstGrapheme, Pzt as fitLabel, EE as flexRender, dWt as flowGraph, fWt as flowLabel, KHt as fmtCount, h6 as fmtDur, _6 as fmtSize, gPe as foldByKind, RPe as foldRoutine, P5e as followFeedPages, _ft as followListSurfaceSkeleton, qPe as followupDetail, hPe as followupTally, iv as frame, H0 as frameData, ige as frameSteps, U4 as g4, x6e as gB, SL as get, Mq as getActiveStyleOverrides, QV as getAxisTypeBasedOnLayout, MB as getBandSizeOfAxis, $vt as getBaseValueOfBar, jB as getCateCoordinateOfBar, dkt as getClassNameFromUnknown, Qht as getColorGraphicalItems, rY as getColorsCount, i8t as getDataKeyOnAxis, Pq as getDotSymbol, xAt as getEntryColor, kR as getEntryFillId, lgt as getEntryFillObject, Aq as getEntryShapeColors, Oq as getEntryStyleOverrides, wR as getFillUrl, ugt as getIndexedEntryFillObject, Fq as getLegendPayloadDot, w6t as getMaxRadius, kB as getNormalizedStackId, U0e as getOptimisedAppearId, vAt as getOwnStyles, jL as getPercentValue, ER as getSeriesFillId, $he as getSpringOptions, NB as getTooltipNameProp, DB as getValueByDataKey, Yy as getValueTransition, Xy as getVariableValue, Pjt as getZIndexFromUnknown, Z7 as gridLayout, SY as groupAIProviders, n5e as groupByAuthor, LPe as groupFollowups, PZe as groupKey, mQe as groupReviewRows, u3e as h8, G$e as hasChanges, cgt as hasEntryFillObjects, Tq as hasOwnColors, U$e as hasResourceRoots, gE as hasResultProblems, jD as hasSelectionModifier, QUt as historySpan, o3 as hs, R4 as i2, d6e as iE, r_t as identity, YUt as importTasteExport, Sdt as indexersSkeleton, WJ as initialEventSettingsState, $9 as inputFieldClassName, $n as interfaceLanguage, ML as interpolate, WA as invalidateWants, hY as isAIConnectionUnconfigured, BPe as isActive, HR as isArrayLike, Jxe as isBroken, sv as isCSSVariableToken, OB as isCategoricalAxis, cL as isDataAttribute, ort as isDefaultAssistantAvatar, g2 as isDragging, Hxe as isLayout, PL as isNullish, OL as isNumber, m2 as isPrimaryPointer, C_e as isRepainting, sQe as isReviewCategory, zPe as isRoutine, ave as isSVGElement, lH as isStackedGraphicalItem, sL as isSvgElementPropKey, qW as itemAxisPredicate, c9 as itemKey, Y_t as iteratee, Cdt as javBrowserSkeleton, mA as javContentSkeleton, aE as javDisplayName, _A as javFacetTiersHtml, q7 as javLayout, y9 as javSubscriptionPath, yk as javTab, aWe as javTagPlaceholdersHtml, oE as javTitleHtml, T6e as jf, T4 as jobText, ir as joinList, _et as junkBreakdown, OZe as keepGroup, kZe as keepGroups, rXe as keepPlaylist, r0 as keepPreviousData, o5e as keepSelected, FX as known, E3e as ks, U4e as l1, $4e as l5, bGe as lastSearchNote, IPe as latestOfKind, k3e as lc, y6 as leadingGraphemes, Bdt as ledgerBackupsSkeleton, sUt as lengthRows, LA as librarySuggest, n6 as linkLabel, _b as localTime, _ot as localizeRepairs, gHe as localizedFact, o8 as logoUrl, M5e as lookupFeedActor, K4 as m7, $3e as mM, hbe as mapLimit, E5e as markAllPending, _q as matchAnimationItems, Fkt as matchAppend, hq as matchByIndex, Zzt as matchesAIModel, TL as mathSign, Ave as measureViewportBox, iUt as mediumRows, jGe as metadataInterval, l2 as microtask, N0 as millisecondsToSeconds, RQe as mirrorText, QZe as missingToolText, Ov as mixNumber, RZe as mixedCloudPreferences, fBt as modelIsVisible, bE as momentText, Z2 as motion, qy as motionValue, LL as noop, k0 as noop$1, i_e as notifyLayoutAnimationStart, uH as numberDomainEqualityCheck, B4 as o2, mjt as omit, SAt as omitEntrySvgProps, tJe as onLibraries, sWe as onlineCatalogCardsHtml, QUe as onlineColumns, eWe as onlineSorting, tWe as onlineStatus, xft as openWithCardCover, C$e as organizeOutcome, hO as outsideTableDateBound, P3 as overlayHost, F4 as p, G4e as p1, t6e as pZ, Uxe as pageSizeOf, a5e as pageWindow, S4 as partsLabel, I5e as patchSource, d5 as peachHistory, d5 as peachHistory$1, DQe as pendingGenres, yv as percent, JHt as percentText, RWe as performerProfileHref, oH as pickAxisId, aH as pickAxisType, h$e as pickOrganizeFolder, t$e as pickServerFolder, A0 as pipe, S$e as planSummary, YHt as playedFor, ZYe as playlistFlipImages, XYe as playlistPoster, DV as polarToCartesian, yPe as pollInterval, hb as pollUntil, qbe as popCount, gY as preferredAIConnection, cJe as previewLibraryColor, m$e as previewOrganize, tQe as previewUrl, PPe as problemDestination, jO as processingActive, fhe as progress, WPe as progressLabel, vE as progressText, qVe as providerIcon, $Qe as pruneText, Pj as publishedLibraries, lN as purgeCount, A$e as purgeOrphan, h3 as pv, bv as px, n3e as q9, v3 as qE, $dt as qualityGoalsSkeleton, G as queryClient, ar as quoted, i6e as qx, z4 as r2, aWt as radarRows, tUt as radialArc, nUt as radialBarSize, eUt as radialCeiling, $Ht as radialSlices, Gj as radioGroupKeys, Wj as radioKey, WC as randomId, nWt as rankDetail, rWt as rankShares, ZHt as reachedShare, uBt as readAIModelVisibility, srt as readAssistantProfile, U9 as readColumnFilters, OR as readEntryFill, yE as readableErrorHeadline, vH as rechartsScaleFactory, FUe as recommendationScore, PQe as recordGenre, M$e as recordsText, iXe as recreatePlaylist, DM as refreshPlaylists, D8 as relayoutCovers, IGe as releaseColumnSelection, LGe as releaseColumnValues, oA as releaseColumns, UGe as releaseDateQuery, PGe as releaseFilters, zGe as releaseKey, R5e as reloadFollowManage, LQe as reloadReview, eje as rememberPageSize, ddt as rememberShape, _$e as rememberTemplates, hw as rememberedPageSize, tI as rememberedShape, a8 as remoteCoverUrl, b5e as removeAlias, lkt as removeAngleAxis, A5e as removeFeed, che as removeItem, skt as removeRadiusAxis, _5e as removeSource, JUt as removeTasteSource, UA as removeWants, x5e as renameAliasGroup, $Ye as renamePlaylist, nXe as reorderPlaylist, eft as repairCenterPanelSkeleton, lUt as replayRows, nr as repositoryDocument, _t as require_jsx_runtime, d as require_react, Sr as require_react_dom, gGe as resetWants, IR as resolveDefaultProps, uxe as resolveFollowSort, Mve as resolveMotionValue, RA as resourceSourceKey, IBe as restartEffectText, _Ge as restoreWants, YYe as resumeAssetId, pQe as reviewGroupingOptions, iN as reviewQueueData, dQe as reviewQueueOf, get as reviewSummary, gQe as reviewWindow, Nve as rootProjectionNode, wL as roundTemplateLiteral, TQe as rowEvidence, CQe as rowFieldName, oD as rowPaginationFeature, vD as rowSelectionFeature, CO as rowSelectionOperation, SD as rowSortingFeature, bQe as rowSubject, EQe as rowTags, wQe as rowTitle, U5 as runBulkAction, GPe as runError, G4 as s7, S5e as saveCredential, jve as scaleCorrectors, K$e as scanLine, _Ne as schedulePollInterval, yGe as searchNote, M0 as secondsToMilliseconds, bCe as sectionTitle, rK as selectActiveTooltipDataKey, wwt as selectActiveTooltipGraphicalItemId, nK as selectActiveTooltipIndex, cG as selectAllErrorBarSettings, eH as selectAngleAxis, Lbt as selectAngleAxisRangeWithReversed, HV as selectBarCategoryGap, wbt as selectBarGap, GW as selectBaseAxis, NV as selectChartDataAndAlwaysIgnoreIndexes, Y6t as selectChartDataSliceIgnoringIndexes, MV as selectChartDataWithIndexes, $B as selectChartLayout, BB as selectChartOffsetInternal, dG as selectDomainDefinition, fG as selectDomainFromUserPreference, AG as selectDuplicateDomain, iH as selectPolarViewBox, tH as selectRadiusAxis, zbt as selectRadiusAxisRangeWithReversed, MD as selectRange, yG as selectRealScaleType, KW as selectRenderableAxisSettings, WV as selectReverseStackOrder, vQe as selectReviewRange, Tbt as selectRootBarSize, VV as selectRootMaxBarSize, UV as selectStackOffsetType, iG as selectTooltipAxis, s5e as selectionState, sze as selectionSummary, b4 as serverLabel, C4 as serverLabelList, E4 as serverText, k5e as setFeedEnabled, RGe as setReleaseColumn, g5e as setSourceEnabled, wPe as setTaskSpeed, kx as settingsPath, IQe as settleReviewRows, f5 as shellNavigate, PGt as showToast, BT as showToast$1, f6 as siteMarkUrl, zzt as sliceConfig, Rzt as sliceKey, Trt as snapshotSearchResult, ht as sortCx, Gxe as sortLabel, obe as sourceDefaultCost, Ab as sourceIconUrl, Z$e as sourceMeta, TR as splitFill, ev as spring, D3 as spriteGlyph, x4 as stageText, m5e as startCheck, YQe as startLinkCheck, ZQe as startLinkPrune, g$e as startOrganize, h5e as startResolve, H$e as startResourceApply, B$e as startResourceScan, qUt as startTasteRefresh, k0e as startValueAnimation, qst as statHostClass, dF as statSkeletonHtml, UHt as statsItemsQuery, VHt as statsPath, Ydt as statsSkeleton, kPe as statusLabel, ZZe as statusLine, qxe as statusText, WTe as storeJavLayout, MQe as submitDecision, N5e as suggestFeedActors, rFe as summaryItems, DD as suppressShiftTextSelection, dL as svgPropertiesAndEvents, lL as svgPropertiesNoEvents, uL as svgPropertiesNoEventsFromUnknown, U as t, o3e as t3, JE as tableFeatures, i5e as tableRows, F8 as tagLabel, GGt as takeJavSelection, MPe as taskIssues, _E as taskName, yft as taskRunSectionsSkeleton, FPe as taskSubject, ZUt as tasteDate, eWt as tasteDimensions, $Ut as tasteHours, LUt as tasteKey, Xdt as tasteMetricsSkeleton, VUt as tasteRefetchInterval, Zdt as tasteSkeleton, HUt as tasteTime, tE as textLang, K3e as th, aA as tierPlaceholdersHtml, W0 as time, x3e as tl, TC as toast, rDe as toggleColumnValue, c5e as toggleGroup, dY as tone, iWt as topScores, Gv as transformGroups, zv as transformProps, LVe as translateWithNodes, Yvt as truncateByDomain, A3e as uc, wrt as uniqueLibraryWorks, D5e as unmarkItems, P3e as uo, n5 as updateManagedRoute, uLt as updatePolarOptions, Xzt as useAIConnectionModels, dBt as useAIModelVisibility, tBt as useAccountUsage, b9 as useAction, yq as useAnimationCallbacks, vq as useAnimationStartSnapshot, tz as useAppDispatch, rz as useAppSelector, Cit as useBackgroundJob, LR as useBackwardsCompatibleTheme, cZe as useCatalogArtworkWindow, OS as useCatalogView, dUe as useClientUpdates, gBt as useCustomTasks, yOt as useDataLabelThemeResolver, TS as useDatalistSuggest, gM as useDense, Wq as useEffectiveDataKey, o9 as useEntityNames, fgt as useFillPaint, VS as useFilterScope, Hq as useGraphicalItemIdentity, Uq as useGraphicalItemThemeFill, hS as useHorizontalScroller, bOt as useIndexedLabelThemeResolver, HB as useIsPanorama, KA as useJavAddress, Bj as useLibraryFilterOptions, zj as useLibraryTints, fq as useMouseClickItemDispatch, uq as useMouseEnterItemDispatch, dq as useMouseLeaveItemDispatch, y0 as useMutation, rhe as useMutationState, qT as useNavigationOrder, hct as useOrderedLibraries, tb as useOverlayScrollbar, ZD as usePageSelection, Yyt as usePolarChartLayout, _0 as useQueries, v0 as useQuery, U1 as useQueryClient, Mst as useQueueSort, yR as useRechartsTheme, ND as useRectangleSelection, G2 as useReducedMotion, gw as useRememberedPageSize, tje as useRememberedPagination, TO as useRowWorkContext, gNe as useRunSchedule, mNe as useSaveSchedule, AT as useSaveSettings, vNe as useSaveThumbnailMode, VK as useSeriesDataLabelColors, UK as useSeriesLabelThemeResolver, wD as useTable, vO as useTableFilters, eO as useTablePreferences, Rze as useTableSelection, oS as useTemplateCopy, $ht as useThemeFillObject, dgt as useThemeFillObjects, jq as useThemedActiveStyles, Dq as useUnthemedColors, ES as useViewGlide, wO as useWorkContextMenu, gb as utcDate, V9 as validRange, VZe as victimBytes, pBt as visibleAIModels, vGe as wantName, fGe as wantsInterval, QHt as watchNote, XHt as watchedShare, g3e as we, U6 as wireHorizontalScroller, mb as withBackoff, ogt as withEntryFillColor, SR as withFillColor, v$e as withOrganizeJob, nDe as withinColumnRange, Eq as withoutColors, xP as workTitle, eC as writeClipboardText, W9 as writeColumnFilters, GA as writeJavQuery, U3e as xm, s3 as xs, u3 as ya, l3e as z3, J3e as zH };
+sxe(), y$t();
+var b$t = document.getElementById("appRoot");
+if (!b$t) throw Error(U("shell:errorReport.hostMissing"));
+IQt(b$t);
+export { lo as $03e8ab2d84d7657a$export$4338b53315abf666, eg as $0c4a58759813079a$export$4e328f61c538687f, ep as $121970af65029459$export$f8aeda7b10753fa1, Nf as $12a3c853105e5a70$export$ad991b66133851cf, Cp as $191c9b6d48a0a4e2$export$294aa081a6c6f55d, Mp as $1dfb119a85e764e5$export$cc77c4ff7e8673c5, h_ as $1f3c3b1a70cec653$export$ff05c3ac10437e03, Zr as $23f2114a1b82827e$export$4282f70798064fe0, $r as $23f2114a1b82827e$export$cd4e5573fbe2b576, ei as $23f2114a1b82827e$export$e58f029f0fbfdb29, Td as $2aaf608024c21ca1$export$680ea196effce5f, wd as $2aaf608024c21ca1$export$99faa760c7908e4f, Ti as $2add3ce32c6007eb$export$fedb369cb70207f1, wp as $2c9edc598a03d523$export$420e68273165f4ec, Ts as $2eb8e6d23f3d0cb0$export$43bb16f9c6d9e3f7, n_ as $2ec61d1d4f780267$export$a8a3e93435678ff9, rp as $3274bf1495747a7b$export$5add1d006293d136, Zf as $3578607fe3d4b096$export$cfa2225e87938781, za as $390e54f620492c70$export$f680877a34711e37, b_ as $3a442827418ebe87$export$eb2fcfdbd7ba97d4, y_ as $3a442827418ebe87$export$f9c6924e160136d1, Ep as $3e6197669829fe11$export$40bfa8c7b0832715, x_ as $41fb335299a4a39e$export$37fb8590cf2c088c, S_ as $41fb335299a4a39e$export$f5b8910cec6cf069, Zg as $43a3b93638fe5db9$export$75b6ee27786ba447, Qg as $43a3b93638fe5db9$export$b04be29aa201d4f5, s1 as $49319ee1285aa241$export$2ce376c2cc3355c8, gde as $49319ee1285aa241$export$4b1545b4f2016d26, a1 as $49319ee1285aa241$export$d9b273488cd8ce6f, Qc as $51a3e22a5186a962$export$c826860796309d1b, Hc as $535772f9d2c1f38d$export$2d6ec8fc375ceafa, Uc as $535772f9d2c1f38d$export$c5251b9e124bf29, F_ as $53e61d82d8b8611d$export$8b251419efc915eb, t1 as $542a13ca2fa5b484$export$5b6b19405a83ff9d, hd as $58246871e4652552$export$c9698ec7f05a07e1, ds as $600b3cf69ae46262$export$90fc3a17d93f704c, Bf as $60f33508b4cd9d3b$export$85fd5fdf27bacc79, Bg as $7230ffa83bc0c2cf$export$2881499e37b75b9a, Ug as $7230ffa83bc0c2cf$export$29f1550f4b0d4415, Vg as $7230ffa83bc0c2cf$export$4d86445c2cf5e3, Wg as $7230ffa83bc0c2cf$export$9d4c57ee4c6ffdd8, Kg as $7230ffa83bc0c2cf$export$df3a06d6289f983e, Gg as $7230ffa83bc0c2cf$export$ef03459518577ad4, Hg as $7230ffa83bc0c2cf$export$fabf2dc03a41866e, Hh as $72abaeab4d80592f$export$78efe591171d7d45, _h as $757ec6630f26125c$export$e908e06f4b8e3402, j1 as $76d00c5a4edb230a$export$76ccd210b9029917, A1 as $76d00c5a4edb230a$export$816b5d811295e6bc, N1 as $76d00c5a4edb230a$export$b59bdbef9ce70de2, F1 as $76d00c5a4edb230a$export$f6f0c3fe4ec306ea, k1 as $76d00c5a4edb230a$export$f850895b287ef28e, e_ as $7705c033048f6da7$export$353f5b6fc5456de1, D_ as $806e559d0c2c64a0$export$105594979f116971, O_ as $806e559d0c2c64a0$export$2c1b491743890dec, E_ as $806e559d0c2c64a0$export$472062a354075cee, co as $8296dad1a4c5e0dc$export$8f71654801c2f7cd, jf as $84102b64e5ca022f$export$dd0bbc9b26defe37, ip as $860f7da480e22816$export$b8473d3665f3a75a, Gs as $8e9d2fae0ecb9001$export$457c3d6518dd4c6f, Jl as $93635573935797de$export$80ee6245ec4f29ec, ks as $a747a10fe70a57da$export$c17fa47878dc55b6, ru as $ad063034c8620db8$export$461939dd4422153, uu as $ad063034c8620db8$export$aa8b41735afcabd2, iu as $ad063034c8620db8$export$d0bdf45af03a6ea3, $l as $ad063034c8620db8$export$dbc69fd56b53d5e, Fs as $b27c684a33948c64$export$2f817fcdc4b89ae0, z1 as $b4f18e3395fe64d7$export$3d96ec278d3efce4, R1 as $b4f18e3395fe64d7$export$3e41faf802a29e71, ype as $b4f18e3395fe64d7$export$b2539bed5023c21c, xpe as $b4f18e3395fe64d7$export$e51a686c67fdaa2d, W as $bbaa08b3cd72f041$export$9d1611c77c2fe928, pi as $c4867b2f328c2698$export$e5c5a5f917a5871c, g_ as $cdaed739b1139372$export$c24727297075ec6a, Rs as $cf2482eff2eeeec2$export$87b761675e8eaa10, zs as $cf2482eff2eeeec2$export$f12b703ca79dfbb1, zu as $d07e34cce18680fd$export$84c95a83c799e074, Fu as $d07e34cce18680fd$export$93522d1a439f3617, Iu as $d07e34cce18680fd$export$b21e0b124e224484, Ru as $d07e34cce18680fd$export$b4a036af3fc0b032, Lu as $d07e34cce18680fd$export$d33f79e3ffc3dc83, go as $d1116acdf220c2da$export$35a3bebf7ef2d934, oc as $d27d541f9569d26d$export$45712eceda6fad21, Rue as $e28ab3efe3e87743$export$1ff3c3f08ae963c0, fs as $e8ac3c3f5d4bae7f$export$d6875122194c7b44, ig as $e969f22b6713ca4a$export$ae780daf29e6d456, qp as $ea3928288112382f$export$439d29a4e110a164, Pp as $eb76cf4feb040f77$export$cd11ab140839f11d, Sne as $ef182bb9912241d8$export$3274cf84b703fff, r_ as $efe09c6d1c304b50$export$9afb8bc826b033ea, u1 as $f2ff30fde7b014be$export$3ddf2d174ce01153, hp as $fd2148440a13ec26$export$fc1a364ae1f3ff10, b1 as $fe21c36db05242bb$export$a98f0dcb43a68a25, x1 as $fe21c36db05242bb$export$d7b12c4107be0d61, i3 as $l, v7 as ACCENTS, bY as ACCOUNT_DASHBOARDS, xBt as AILibrarySettings, $I as AIProviderLogo, fY as AI_ASSET_TASKS, pY as AI_CONNECTIONS_KEY, NY as AI_CONNECTIONS_URL, Mct as AMANE_BRIDGE_CHECK_URL, Lct as AMANE_BRIDGE_KEY, Nct as AMANE_BRIDGE_REBUILD_URL, yrt as ASSISTANT_CHAT_BUBBLE, art as AVATAR_COLORS, irt as AVATAR_EXPRESSIONS, rrt as AVATAR_SHAPES, VT as ActionMenu, HT as ActionMenuItem, uS as ActionSpinner, Vq as ActivePoints, dS as ActivityMotion, fS as ActivityStatus, bq as AnimatedItems, fVe as AnimatedNumber, D4 as ApiError, AA as ArtSlot, grt as AssistantAvatar, Srt as AssistantFooter, _rt as AssistantMascot, vrt as AssistantSuggestInput, brt as AssistantWorkspace, RQt as AttachmentThumb, ept as BATCH_DELETE_TEXT, n3 as BC, ZZt as BackgroundIssues, j3e as Bc, KT as BoardTabs, FT as Breadcrumb, IT as BreadcrumbItem, H as Button, yt as ButtonLink, m3 as Bx, wA as CATALOG_ANY_FIELDS, kzt as CHART_CARD, uY as CHART_COLORS, Ict as CHECK_ALL_KEY, uF as CLEANUP_ENTRY, lF as CLEANUP_ENTRY_GRID, kCe as CLEANUP_HASH_REDIRECTS, Hx as CLEANUP_TOOLS, Q3 as CLOUD_LOCATIONS, cdt as CLOUD_PROXY_HELP, Vxe as COLUMN_SORT, gk as CONFIGURATION_KEY, wx as CONFIGURATION_SECTIONS, mHe as CONFIGURATION_URL, Rct as COOKIE_TEXT_LIMIT, zHt as COVERAGE_LABELS, Fct as COVER_JOB_KEY, a9e as COVER_STATE_TITLE, G5e as CREDENTIAL_STATE, Cct as CUSTOM_SOURCES_KEY, Sct as CUSTOM_SOURCES_URL, AY as CUSTOM_TASKS_URL, hBt as CUSTOM_TASK_EDITOR_URL, hM as CardTags, eq as CartesianLabelListContextProvider, ZS as CastPopover, eYe as CatalogColumnFilterChips, Aj as CatalogDisplayControls, BJe as CatalogPerformerTile, VJe as CatalogStudioTile, jj as CatalogViewToggle, xRt as CategoricalChart, Izt as CategoryTick, SK as Cell, izt as ChartBackground, LRt as ChartContainer, Fjt as ChartDataContextProvider, Azt as ChartEmpty, Lzt as ChartHead, XRt as ChartLegend, KRt as ChartLegendContent, Wzt as ChartTip, iY as ChartTooltip, WRt as ChartTooltipContent, D9 as Checkbox, E9 as CheckboxGlyph, j9 as ChevronSortDown, K9 as Chip, zA as CloudDownloadDialog, AVe as CodeBlock, WO as CollapseChevron, UO as CollapseRegion, T9 as ColumnFilterAvatar, uM as ColumnFilterChips, qS as ColumnFilterPopover, YEe as ColumnFilterStudioAvatar, aM as Combo, jVe as CommandBlock, RVe as CommandSteps, LDe as ConfigurationChoice, RDe as ConfigurationInput, BDe as ConfigurationNumber, LS as CountBadge, sat as CoverQueue, Z4 as Ct, yV as Curve, lyt as DATA_ITEM_GRAPHICAL_ITEM_ID_ATTRIBUTE_NAME, cyt as DATA_ITEM_INDEX_ATTRIBUTE_NAME, hP as DEFAULT_ASSISTANT_AVATAR, oQe as DEFAULT_CATEGORY, cxe as DEFAULT_SORT, xot as DIAGNOSTICS_KEY, y$e as DIRECTORY_TEMPLATE_ERROR, AGe as DISCOVERY_METADATA_KEY, tA as DISCOVERY_SORTS, JUe as DISCOVERY_TABLE_ID, sA as DISCOVERY_TABLE_KEYS, pE as DOWNLOADS_KEY, fE as DOWNLOADS_URL, XM as DUPLICATES_KEY, DZe as DUPLICATES_URL, w6 as DURATION_TAGS, BK as DataLabelColorsContextProvider, HK as DataLabelThemeContextProvider, bBe as DataTable, HD as DataTableFooter, PD as DataTableFrame, VD as DataTableSort, JV as DefaultZIndexes, SO as DeleteIcon, ek as Disclosure, aq as Dot, Rq as Dots, KWe as DownloadsPanel, c3e as E3, nE as EDITION_TONE, cQe as ENTITY_REVIEW_KINDS, odt as ENTRY_LINKS_HELP, eI as ENTRY_LINKS_HINT, l3 as Ea, eVe as EffortFlow, SBe as EmptyFocusButton, DO as EmptyState, sgt as EntryFillDefinitions, ZO as ErrorText, _6e as Eu, sY as EvilBarChart, $O as ExternalLink, Rxe as FEEDS_KEY, yxe as FEED_SOURCE_CARD, Sxe as FEED_SOURCE_COLUMNS, xxe as FEED_SOURCE_COLUMN_LABELS, bxe as FEED_SOURCE_FOOTER, vb as FEED_SOURCE_TABLE, sF as FIELDSET_FOOT, sWt as FLOW_LABEL_X, oWt as FLOW_VIEWBOX, Ixe as FOLLOW_CHECK_KEY, oPe as FOLLOW_CHECK_TASK, Rb as FOLLOW_CREDENTIALS_KEY, Fxe as FOLLOW_CREDENTIALS_KEY$1, JGt as FOLLOW_INITIAL_RANGE_OPTIONS, Tb as FOLLOW_MANAGE_KEY, PP as FOLLOW_MANAGE_NAV, Lxe as FOLLOW_RESOLVE_KEY, VVe as Fact, BVe as FactList, E2 as Feature, xS as FieldErrorText, QO as FieldLabel, sct as Fieldset, oct as FieldsetTitle, LN as FileDropArea, btt as FileDropField, DR as FillObjectDefinition, jR as FillObjectPaint, WS as FilterActionButton, CE as FilterChoiceList, wE as FilterDropdown, BS as FilterGlassRows, RS as FilterIconButton, zS as FilterSearch, US as FilterTagStrip, HS as FilterToolbarControls, C3e as Fl, GDe as FollowSearch, YO as Footer, c6e as Gd, Q3e as Gg, m6e as HN, XO as Help, J9 as HintText, KZe as IDLE_REPAIR, BQt as IMAGE_BYTES, Un as INTERFACE_LANGUAGES, pM as Icon, PT as Icon$1, T3 as IconButton, S9 as ImageWithFallback, CS as IndexSearch, tS as Input, eS as InputBase, lct as IssueRow, Gat as ItemEditDialog, mct as ItemLibrary, kct as JAVDB_BROWSER_LOGIN_URL, gA as JAV_CATALOG_TIERS, W7 as JAV_LAYOUTS, rWe as JAV_PAGE_BODY, pA as JAV_RECOMMENDATION_GRID, UGt as JAV_SELECTION_EVENT, oWe as JAV_TAG_STRIP_SKELETON, set as JUNK_KEY, n6e as JZ, QGe as JavSectionSearch, $Ge as JavTableToolbar, IZe as KEEP_LABELS, jZe as KEPT_DUPLICATES_KEY, W4e as L1, zxe as LAYOUTS, w9 as LEGACY_AVATAR_IMG, adt as LIBRARY_FOLDER_HELP, AO as LIBRARY_PROCESSING_KEY, HQe as LINKS_KEY, UQe as LINK_CHECK_KEY, GQe as LINK_KINDS, spt as LINK_OVERVIEW_LAYOUT, WQe as LINK_PRUNE_KEY, cpt as LINK_SUMMARY_WIDTH, x6 as LOC, E6e as LR, Y9 as Label, nq as LabelList, rq as LabelListFromLabelProp, hL as Layer, ABt as LibraryAIPanel, mF as LibraryLabel, xct as LibraryProcessingCard, Oj as LibraryShortcuts, k9 as LinkButton, nZe as ListCredits, lZe as ListIdentity, GM as ListLibrary, uZe as ListPeople, RRt as LoadingIndicator, p3e as M6, sNe as MEDIA_PROCESSING_KEY, oNe as MEDIA_PROCESSING_URL, WZe as MEDIA_REPAIR_KEY, UZe as MEDIA_REPAIR_URL, j4 as MEDIA_SOURCES_KEY, $3 as MEDIA_SOURCE_ICONS, rbe as MEDIA_SOURCE_OPTIONS, F9 as MENU_ITEM, P9 as MENU_ITEMS_CONTAINER, tDe as MENU_ITEM_ACTIVE, I9 as MENU_ITEM_INTERACTIVE, N9 as MENU_POPOVER_SURFACE, QEe as MENU_POPOVER_WIDTH, ik as MarkImage, vM as MediaAvatarStack, M9 as MenuChevron, wS as MenuDialog, CM as MixCard, k3 as ModalFrame, M3 as ModalHeader, D6e as NR, cct as NameLink, YT as NavigationOrderRows, N3 as Note, DF as NumberSetting, S3 as OA, uA as ONLINE_SORTS, dA as ONLINE_STATUS, cA as ONLINE_TABLE_ID, lA as ONLINE_TABLE_KEYS, sN as ORGANIZE_KEY, Zft as ORGANIZE_PARAMETER_HINT, Xft as ORGANIZE_SCOPE_HINT, Yft as ORGANIZE_TEXT, E$e as ORPHAN_RECORDS_KEY, $ft as ORPHAN_RECORDS_TEXT, Z3e as OV, TE as ObjectOrderDialog, l6e as Od, xO as OpenDetailsIcon, g3 as Ov, q4 as P7, eet as PERFORMER_DELETE_KEY, uGe as PHASES, hHe as PICK_FOLDER_URL, TM as PLAYLISTS_KEY, ndt as POLICY_COLUMNS, idt as POLICY_COVER_NOTE, rdt as POLICY_MATRIX, tdt as POLICY_SUMMARY, R3e as Pa, wze as Pagination, dct as PathLine, kA as PerformerCredit, b3 as Pf, MOt as PolarLabelContextProvider, HOt as PolarLabelFromLabelProp, ZOt as PolarLabelListContextProvider, oVe as ProcessingMode, VO as Progress, $M as QUALITY_GOALS_KEY, OA as QueryErrorNote, Cst as QueueFilterChips, Tst as QueueIdentity, Est as QueuePicture, wst as QueueTable, W4 as R5, y3 as RB, D$e as RECORD_LABELS, WUe as RELEASE_COLUMN_VISIBILITY_KEY, UUe as RELEASE_COLUMN_WIDTHS_KEY, Kk as RELEASE_NOTICE_EVENT, YA as RELEASE_PAGE_SIZES, nA as RELEASE_SORTS, qUe as RELEASE_SORT_COLUMNS, got as REPAIRS_KEY, Xst as REPAIR_CARD_TEXT, Ex as REPAIR_CENTER_PATH, GZe as REPAIR_LIBRARIES_KEY, R$e as RESOURCE_APPLY_KEY, L$e as RESOURCE_SCAN_KEY, Qft as RESOURCE_SYNC_TEXT, rct as RESULT_PANEL, ict as RESULT_SECTION, aQe as REVIEW_CATEGORIES, aet as REVIEW_COUNTS_KEY, uQe as REVIEW_DECISION_LABELS, tN as REVIEW_KEY, nN as REVIEW_LABELS, rN as REVIEW_QUEUES, lQe as REVIEW_QUEUE_LABELS, _Pe as RUNNING_POLL_MS, AKt as RadioDot, ZZ as RadioGroup, ALt as RechartsStoreProvider, xq as RegisterGraphicalItemId, NLt as ReportChartProps, PLt as ReportEventSettings, MLt as ReportMainChartProps, cM as RetryNote, w6e as Rf, FVe as Rows, Q4 as Rt, pNe as SCHEDULES, Oct as SCRAPING_CHECK_ALL_URL, Dct as SCRAPING_CHECK_URL, Act as SCRAPING_COVER_URL, Pct as SCRAPING_KEY, Ect as SCRAPING_SETTINGS_URL, vS as SEGMENT, _S as SEGMENTED_TRACK, OT as SETTINGS_KEY, TT as SETTINGS_URL, k6e as SF, fb as SORT_DEFAULT_DIR, db as SORT_OPTIONS, abe as SOURCE_LABELS, RHt as STATS_KEY, Wst as STAT_STRIP, Kst as STAT_STRIP_FIVE, Gst as STAT_STRIP_SIX, ok as ScrapeSourceLabel, xrt as SearchComposer, sS as SearchField, jrt as SearchResultSkeleton, Crt as SearchWelcome, Art as SearchWorks, qO as Section, act as SectionHeading, IVe as SectionSkeleton, $pt as SectionToc, U6t as Sector, Jzt as SegmentBar, aO as SegmentedControl, oO as SegmentedControlItem, gS as SegmentedRadioGroup, FDe as SegmentedTabList, oM as Segments, RD as Select, FD as Select$1, pOe as SelectAllButton, EF as SelectField, LD as SelectItem, ID as SelectItem$1, bO as SelectItemsIcon, Hze as SelectionActions, G5 as SelectionDock, Uze as SelectionPopover, tAt as SetPolarGraphicalItem, Okt as SetPolarLegendPayload, pq as SetTooltipEntrySettings, MVe as SettingsCard, PVe as SettingsRow, lq as Shape, Cj as ShellActionsContext, sM as Shuffle, JVe as SiteIcon, YVe as SiteLabel, ak as SiteMark, Eze as SortDirectionIcon, Uj as SortKeys, ZT as SortableBoardTabs, C9 as SourceAvatar, sk as SourceLabel, nk as SourceMark, JO as Stack, pQt as StartupCapture, Jst as StatButton, IS as StatusLabel, j0 as SubscriptionManager, HP as Switch, fPe as TASKS_KEY, RUt as TASTE_REFRESH_KEY, XUt as TASTE_REFRESH_TASK, zUt as TASTE_WINDOWS, aNe as THUMBNAIL_JOBS_KEY, Bzt as TIP_SURFACE, Hzt as TIP_SWATCH, uet as TRASH_KEY, DPe as TRIGGER_LABELS, TD as Table, tO as TableColumnControls, KS as TableColumnFilter, gO as TableColumnRange, nO as TableColumnResizer, cO as TableDateBound, _O as TableRangeFields, rO as TableSelectionHeader, iO as TableToolbar, zVe as TaskCenterLink, hQt as TaskIcon, HO as TaskProgress, SVe as TaskStage, IK as Text, Z9 as TextField, FN as Textarea, Vzt as TipRow, dM as Tooltip, fM as TooltipTrigger, S6e as UB, V3e as Un, IN as UploadProgress, O6e as Uz, VA as WANTS_KEY, OVt as WantMagnets, $4 as Wt, M3e as Xc, x3 as Xf, r3 as Xl, e3 as Xt, t3 as Yt, hK as ZIndexLayer, Y4 as _8, o as __commonJSMin, s as __exportAll, l as __toESM, _3 as _p, Y4e as a2, b6e as aB, zO as activityKind, FR as adaptEventsOfChild, y5e as addAlias, ckt as addAngleAxis, d2 as addDomEvent, Ive as addPointerInfo, okt as addRadiusAxis, v5e as addSource, ove as addToScope, she as addUniqueItem, V0e as addValueToWillChange, HA as addWant, Yzt as aiConnectionModelOptions, nBt as aiMethodLabel, _Y as aiModelLabel, xY as aiProviderId, mY as aiSearchModelsKey, Cv as analyseComplexValue, K as apiGet, q as apiSend, z7 as appSettingsStore, X$e as applyConfirmText, RK as applyLabelTheme, Q$e as applyLeftovers, Y$e as applyPlanText, Qat as applySavedItem, $$e as applyText, U7 as applyTheme, bK as arrayTooltipSearcher, u2 as asNumber, yP as assistantCopy, crt as assistantLanguage, k$e as attachOrphan, t5e as authorAvatar, r5e as authorGroups, Ob as authorInitial, Db as authorName, e5e as authorPortrait, c8 as avatarInner, q4e as b1, oUt as bandRows, b$e as baseName, HZe as batchOperate, KAe as beginPlayerGuidePreview, n2 as bindToScope, R4e as bodyFieldErrors, wv as buildTransformer, zZe as bulkCloudPreferences, xr as busyProps, s3e as c3, Q4e as c4, y6e as cB, CVt as cachedMagnetStates, X0 as calcGeneratorDuration, yQe as canApprove, av as cancelFrame, P$e as candidateText, QD as cardClass, Q7 as cardRatio, YS as castPersonName, BHt as catalogHref, $k as catalogListSkeletonCellHtml, Fzt as categoryAxisWidth, c3 as cc, fUe as checkClientUpdates, H5e as checkEvidenceGap, V5e as checkFailures, j5e as checkFeeds, e$e as checkLine, z5e as checkReceipt, B5e as checkSummary, Wct as checkText, bot as checkText$1, U5e as checkedText, xhe as circOut, T0 as clamp, WI as cleanupToolSkeletonHtml, ED as clickedBlank, kQ as closeDrawerAfterNav, Xqe as cloudLocations, Tdt as cloudProxySkeleton, aL as clsx, $J as cn, B3e as cn$1, w4 as codedText, YE as columnOrderingFeature, L9 as columnRangeKinds, sBe as columnRangeSummary, H9 as columnValueSelected, $E as columnVisibilityFeature, jjt as combineAllBarPositions, Q9t as combineAppliedValues, _G as combineAxisDomain, SG as combineAxisDomainWithNiceTicks, nCt as combineAxisTicks, Njt as combineBarPosition, Tjt as combineBarSizeList, TG as combineCategoricalDomain, _8t as combineCheckedDomain, IW as combineConfiguredScale, QW as combineDisplayedData, cH as combineDisplayedStackedData, mG as combineDomainOfAllAppliedNumericalValuesIncludingErrorValues, lG as combineDomainOfStackGroups, iCt as combineGraphicalItemTicks, ZW as combineGraphicalItemsData, YW as combineGraphicalItemsSettings, bG as combineNiceTicks, gG as combineNumericalDomain, oG as combineStackGroups, OSt as combineStackOffsetTypeOfAxis, Mjt as combineStackedData, _Qe as commonReviewSources, cS as composingKey, x_e as compositorLayers, xCe as configurationDescriptionKey, SCe as configurationSection, UUt as configureTasteBrowser, lr as confirmModal, NGe as controlDiscoveryMetadata, GGe as controlReleaseMetadata, CPe as controlTask, Dve as convertBoundingBoxToBox, Ove as convertBoxToBoundingBox, tC as copyTextToClipboard, DGe as coverArrived, wGe as coverFetching, o9e as coverFetchingHtml, i9e as coverReason, O8 as coverStateAction, r8 as coverUrl, HHt as coverageRoute, r2 as createBox, qE as createColumnHelper, lve as createDelta, HRe as createPaginatedRowModel, QYe as createPlaylist, Z as createSelector, CD as createSortedRowModel, K5e as credentialDone, xdt as credentialsSkeleton, NQe as currentReviewRow, B as cx, m3e as d6, p3 as dZ, kQe as decisionPayload, AQe as decisionReceipt, OQe as defaultChoice, YV as defaultPolarAngleAxisProps, XV as defaultPolarRadiusAxisProps, S6t as degreeToRadian, ret as deletePerformerVideos, eXe as deletePlaylist, zdt as devicesSkeleton, X8e as diagnosticHeaders, edt as diagnosticsSkeleton, KGe as discoveryArtwork, XS as discoveryCast, YUe as discoveryColumns, OGe as discoveryKey, rA as discoveryOrder, PUe as discoveryScore, s$ as disposeStage, JS as dmmPerformerName, L5e as dropSources, g6e as du, BZe as duplicateVictims, Qdt as duplicatesSkeleton, H4 as e0, z2 as earlyPress, tPe as editionName, JPe as elapsedText, $Qt as encodeFile, YD as enterPageSelection, p4 as entityDisplayName, s8 as entityFaceImg, u6 as entityPath, f4 as entityWriting, Xxe as errorHeadline, O4 as errorMessage, Y as esc, XD as exitPageSelection, h2 as extractEventInfo, I4 as f1, Z4e as f2, Yxe as feedIntervalText, mft as feedSourcesSkeleton, Hct as fetchAmaneBridge, Vct as fetchCheckAllJob, d5e as fetchCheckJob, _k as fetchConfiguration, Bct as fetchCoverJob, TGe as fetchCoverNow, u5e as fetchCredentials, wct as fetchCustomSources, tet as fetchDeletePerformers, net as fetchDeletePlan, Sot as fetchDiagnostics, kGe as fetchDiscoveries, MGe as fetchDiscoveryMetadata, QM as fetchDuplicates, O5e as fetchFeeds, l5e as fetchFollow, f9 as fetchItem, pet as fetchJunkSummary, NZe as fetchKeptDuplicates, MO as fetchLibraryProcessing, JQe as fetchLinkCheck, XQe as fetchLinkPrune, qQe as fetchLinkStats, cNe as fetchMediaProcessing, qZe as fetchMediaRepair, M4 as fetchMediaSources, f$e as fetchOrganize, d$e as fetchOrganizeExample, O$e as fetchOrphanRecords, tXe as fetchPlaylist, EM as fetchPlaylists, eN as fetchQualityGoals, WGe as fetchReleaseColumn, HGe as fetchReleases, JZe as fetchRepairLibraries, vot as fetchRepairs, f5e as fetchResolveJob, V$e as fetchResourceApply, z$e as fetchResourceScan, jQe as fetchReview, fet as fetchReviewCounts, kT as fetchSettings, zct as fetchSources, WHt as fetchStats, p5e as fetchSuggestions, SPe as fetchTasks, WUt as fetchTaste, GUt as fetchTasteJob, dNe as fetchThumbnailJobs, met as fetchTrashSummary, dGe as fetchWants, pC as fileDropHandlers, kM as fillPlaylistCovers, pOt as filledShapeLabelColors, hQe as filterReviewRows, _kt as findAllByType, b6 as firstGrapheme, Pzt as fitLabel, EE as flexRender, dWt as flowGraph, fWt as flowLabel, KHt as fmtCount, h6 as fmtDur, _6 as fmtSize, gPe as foldByKind, RPe as foldRoutine, P5e as followFeedPages, _ft as followListSurfaceSkeleton, qPe as followupDetail, hPe as followupTally, iv as frame, H0 as frameData, ige as frameSteps, U4 as g4, x6e as gB, SL as get, Mq as getActiveStyleOverrides, QV as getAxisTypeBasedOnLayout, MB as getBandSizeOfAxis, $vt as getBaseValueOfBar, jB as getCateCoordinateOfBar, dkt as getClassNameFromUnknown, Qht as getColorGraphicalItems, rY as getColorsCount, i8t as getDataKeyOnAxis, Pq as getDotSymbol, xAt as getEntryColor, kR as getEntryFillId, lgt as getEntryFillObject, Aq as getEntryShapeColors, Oq as getEntryStyleOverrides, wR as getFillUrl, ugt as getIndexedEntryFillObject, Fq as getLegendPayloadDot, w6t as getMaxRadius, kB as getNormalizedStackId, U0e as getOptimisedAppearId, vAt as getOwnStyles, jL as getPercentValue, ER as getSeriesFillId, $he as getSpringOptions, NB as getTooltipNameProp, DB as getValueByDataKey, Yy as getValueTransition, Xy as getVariableValue, Pjt as getZIndexFromUnknown, Z7 as gridLayout, SY as groupAIProviders, n5e as groupByAuthor, LPe as groupFollowups, PZe as groupKey, mQe as groupReviewRows, u3e as h8, G$e as hasChanges, cgt as hasEntryFillObjects, Tq as hasOwnColors, U$e as hasResourceRoots, gE as hasResultProblems, jD as hasSelectionModifier, QUt as historySpan, o3 as hs, R4 as i2, d6e as iE, r_t as identity, YUt as importTasteExport, Sdt as indexersSkeleton, WJ as initialEventSettingsState, $9 as inputFieldClassName, $n as interfaceLanguage, ML as interpolate, WA as invalidateWants, hY as isAIConnectionUnconfigured, BPe as isActive, HR as isArrayLike, Jxe as isBroken, sv as isCSSVariableToken, OB as isCategoricalAxis, cL as isDataAttribute, ort as isDefaultAssistantAvatar, g2 as isDragging, Hxe as isLayout, PL as isNullish, OL as isNumber, m2 as isPrimaryPointer, C_e as isRepainting, sQe as isReviewCategory, zPe as isRoutine, ave as isSVGElement, lH as isStackedGraphicalItem, sL as isSvgElementPropKey, qW as itemAxisPredicate, c9 as itemKey, Y_t as iteratee, Cdt as javBrowserSkeleton, mA as javContentSkeleton, aE as javDisplayName, _A as javFacetTiersHtml, q7 as javLayout, y9 as javSubscriptionPath, yk as javTab, aWe as javTagPlaceholdersHtml, oE as javTitleHtml, T6e as jf, T4 as jobText, ir as joinList, _et as junkBreakdown, OZe as keepGroup, kZe as keepGroups, rXe as keepPlaylist, r0 as keepPreviousData, o5e as keepSelected, FX as known, E3e as ks, U4e as l1, $4e as l5, bGe as lastSearchNote, IPe as latestOfKind, k3e as lc, y6 as leadingGraphemes, Bdt as ledgerBackupsSkeleton, sUt as lengthRows, LA as librarySuggest, n6 as linkLabel, _b as localTime, _ot as localizeRepairs, gHe as localizedFact, o8 as logoUrl, M5e as lookupFeedActor, K4 as m7, $3e as mM, hbe as mapLimit, E5e as markAllPending, _q as matchAnimationItems, Fkt as matchAppend, hq as matchByIndex, Zzt as matchesAIModel, TL as mathSign, Ave as measureViewportBox, iUt as mediumRows, jGe as metadataInterval, l2 as microtask, N0 as millisecondsToSeconds, RQe as mirrorText, QZe as missingToolText, Ov as mixNumber, RZe as mixedCloudPreferences, fBt as modelIsVisible, bE as momentText, Z2 as motion, qy as motionValue, LL as noop, k0 as noop$1, i_e as notifyLayoutAnimationStart, uH as numberDomainEqualityCheck, B4 as o2, mjt as omit, SAt as omitEntrySvgProps, tJe as onLibraries, sWe as onlineCatalogCardsHtml, QUe as onlineColumns, eWe as onlineSorting, tWe as onlineStatus, xft as openWithCardCover, C$e as organizeOutcome, hO as outsideTableDateBound, P3 as overlayHost, F4 as p, G4e as p1, t6e as pZ, Uxe as pageSizeOf, a5e as pageWindow, S4 as partsLabel, I5e as patchSource, d5 as peachHistory, d5 as peachHistory$1, DQe as pendingGenres, yv as percent, JHt as percentText, RWe as performerProfileHref, oH as pickAxisId, aH as pickAxisType, h$e as pickOrganizeFolder, t$e as pickServerFolder, A0 as pipe, S$e as planSummary, YHt as playedFor, ZYe as playlistFlipImages, XYe as playlistPoster, DV as polarToCartesian, yPe as pollInterval, hb as pollUntil, qbe as popCount, gY as preferredAIConnection, cJe as previewLibraryColor, m$e as previewOrganize, tQe as previewUrl, PPe as problemDestination, jO as processingActive, fhe as progress, WPe as progressLabel, vE as progressText, qVe as providerIcon, $Qe as pruneText, Pj as publishedLibraries, lN as purgeCount, A$e as purgeOrphan, h3 as pv, bv as px, n3e as q9, v3 as qE, $dt as qualityGoalsSkeleton, G as queryClient, ar as quoted, i6e as qx, z4 as r2, aWt as radarRows, tUt as radialArc, nUt as radialBarSize, eUt as radialCeiling, $Ht as radialSlices, Gj as radioGroupKeys, Wj as radioKey, WC as randomId, nWt as rankDetail, rWt as rankShares, ZHt as reachedShare, uBt as readAIModelVisibility, srt as readAssistantProfile, U9 as readColumnFilters, OR as readEntryFill, yE as readableErrorHeadline, vH as rechartsScaleFactory, FUe as recommendationScore, PQe as recordGenre, M$e as recordsText, iXe as recreatePlaylist, DM as refreshPlaylists, D8 as relayoutCovers, IGe as releaseColumnSelection, LGe as releaseColumnValues, oA as releaseColumns, UGe as releaseDateQuery, PGe as releaseFilters, zGe as releaseKey, R5e as reloadFollowManage, LQe as reloadReview, eje as rememberPageSize, ddt as rememberShape, _$e as rememberTemplates, hw as rememberedPageSize, tI as rememberedShape, a8 as remoteCoverUrl, b5e as removeAlias, lkt as removeAngleAxis, A5e as removeFeed, che as removeItem, skt as removeRadiusAxis, _5e as removeSource, JUt as removeTasteSource, UA as removeWants, x5e as renameAliasGroup, $Ye as renamePlaylist, nXe as reorderPlaylist, eft as repairCenterPanelSkeleton, lUt as replayRows, nr as repositoryDocument, _t as require_jsx_runtime, d as require_react, Sr as require_react_dom, gGe as resetWants, IR as resolveDefaultProps, uxe as resolveFollowSort, Mve as resolveMotionValue, RA as resourceSourceKey, IBe as restartEffectText, _Ge as restoreWants, YYe as resumeAssetId, pQe as reviewGroupingOptions, iN as reviewQueueData, dQe as reviewQueueOf, get as reviewSummary, gQe as reviewWindow, Nve as rootProjectionNode, wL as roundTemplateLiteral, TQe as rowEvidence, CQe as rowFieldName, oD as rowPaginationFeature, vD as rowSelectionFeature, CO as rowSelectionOperation, SD as rowSortingFeature, bQe as rowSubject, EQe as rowTags, wQe as rowTitle, U5 as runBulkAction, GPe as runError, G4 as s7, S5e as saveCredential, jve as scaleCorrectors, K$e as scanLine, _Ne as schedulePollInterval, yGe as searchNote, M0 as secondsToMilliseconds, bCe as sectionTitle, rK as selectActiveTooltipDataKey, wwt as selectActiveTooltipGraphicalItemId, nK as selectActiveTooltipIndex, cG as selectAllErrorBarSettings, eH as selectAngleAxis, Lbt as selectAngleAxisRangeWithReversed, HV as selectBarCategoryGap, wbt as selectBarGap, GW as selectBaseAxis, NV as selectChartDataAndAlwaysIgnoreIndexes, Y6t as selectChartDataSliceIgnoringIndexes, MV as selectChartDataWithIndexes, $B as selectChartLayout, BB as selectChartOffsetInternal, dG as selectDomainDefinition, fG as selectDomainFromUserPreference, AG as selectDuplicateDomain, iH as selectPolarViewBox, tH as selectRadiusAxis, zbt as selectRadiusAxisRangeWithReversed, MD as selectRange, yG as selectRealScaleType, KW as selectRenderableAxisSettings, WV as selectReverseStackOrder, vQe as selectReviewRange, Tbt as selectRootBarSize, VV as selectRootMaxBarSize, UV as selectStackOffsetType, iG as selectTooltipAxis, s5e as selectionState, sze as selectionSummary, b4 as serverLabel, C4 as serverLabelList, E4 as serverText, k5e as setFeedEnabled, RGe as setReleaseColumn, g5e as setSourceEnabled, wPe as setTaskSpeed, kx as settingsPath, IQe as settleReviewRows, f5 as shellNavigate, PGt as showToast, BT as showToast$1, f6 as siteMarkUrl, zzt as sliceConfig, Rzt as sliceKey, Trt as snapshotSearchResult, ht as sortCx, Gxe as sortLabel, obe as sourceDefaultCost, Ab as sourceIconUrl, Z$e as sourceMeta, TR as splitFill, ev as spring, D3 as spriteGlyph, x4 as stageText, m5e as startCheck, YQe as startLinkCheck, ZQe as startLinkPrune, g$e as startOrganize, h5e as startResolve, H$e as startResourceApply, B$e as startResourceScan, qUt as startTasteRefresh, k0e as startValueAnimation, qst as statHostClass, dF as statSkeletonHtml, UHt as statsItemsQuery, VHt as statsPath, Ydt as statsSkeleton, kPe as statusLabel, ZZe as statusLine, qxe as statusText, WTe as storeJavLayout, MQe as submitDecision, N5e as suggestFeedActors, rFe as summaryItems, DD as suppressShiftTextSelection, dL as svgPropertiesAndEvents, lL as svgPropertiesNoEvents, uL as svgPropertiesNoEventsFromUnknown, U as t, o3e as t3, JE as tableFeatures, i5e as tableRows, F8 as tagLabel, GGt as takeJavSelection, MPe as taskIssues, _E as taskName, yft as taskRunSectionsSkeleton, FPe as taskSubject, ZUt as tasteDate, eWt as tasteDimensions, $Ut as tasteHours, LUt as tasteKey, Xdt as tasteMetricsSkeleton, VUt as tasteRefetchInterval, Zdt as tasteSkeleton, HUt as tasteTime, tE as textLang, K3e as th, aA as tierPlaceholdersHtml, W0 as time, x3e as tl, TC as toast, rDe as toggleColumnValue, c5e as toggleGroup, dY as tone, iWt as topScores, Gv as transformGroups, zv as transformProps, LVe as translateWithNodes, Yvt as truncateByDomain, A3e as uc, wrt as uniqueLibraryWorks, D5e as unmarkItems, P3e as uo, n5 as updateManagedRoute, uLt as updatePolarOptions, Xzt as useAIConnectionModels, dBt as useAIModelVisibility, tBt as useAccountUsage, b9 as useAction, yq as useAnimationCallbacks, vq as useAnimationStartSnapshot, tz as useAppDispatch, rz as useAppSelector, Cit as useBackgroundJob, LR as useBackwardsCompatibleTheme, cZe as useCatalogArtworkWindow, OS as useCatalogView, dUe as useClientUpdates, gBt as useCustomTasks, yOt as useDataLabelThemeResolver, TS as useDatalistSuggest, gM as useDense, Wq as useEffectiveDataKey, o9 as useEntityNames, fgt as useFillPaint, VS as useFilterScope, Hq as useGraphicalItemIdentity, Uq as useGraphicalItemThemeFill, hS as useHorizontalScroller, bOt as useIndexedLabelThemeResolver, HB as useIsPanorama, KA as useJavAddress, Bj as useLibraryFilterOptions, zj as useLibraryTints, fq as useMouseClickItemDispatch, uq as useMouseEnterItemDispatch, dq as useMouseLeaveItemDispatch, y0 as useMutation, rhe as useMutationState, qT as useNavigationOrder, hct as useOrderedLibraries, tb as useOverlayScrollbar, ZD as usePageSelection, Yyt as usePolarChartLayout, _0 as useQueries, v0 as useQuery, U1 as useQueryClient, Mst as useQueueSort, yR as useRechartsTheme, ND as useRectangleSelection, G2 as useReducedMotion, gw as useRememberedPageSize, tje as useRememberedPagination, TO as useRowWorkContext, gNe as useRunSchedule, mNe as useSaveSchedule, AT as useSaveSettings, vNe as useSaveThumbnailMode, VK as useSeriesDataLabelColors, UK as useSeriesLabelThemeResolver, wD as useTable, vO as useTableFilters, eO as useTablePreferences, Rze as useTableSelection, oS as useTemplateCopy, $ht as useThemeFillObject, dgt as useThemeFillObjects, jq as useThemedActiveStyles, Dq as useUnthemedColors, ES as useViewGlide, wO as useWorkContextMenu, gb as utcDate, V9 as validRange, VZe as victimBytes, pBt as visibleAIModels, vGe as wantName, fGe as wantsInterval, QHt as watchNote, XHt as watchedShare, g3e as we, U6 as wireHorizontalScroller, mb as withBackoff, ogt as withEntryFillColor, SR as withFillColor, v$e as withOrganizeJob, nDe as withinColumnRange, Eq as withoutColors, xP as workTitle, eC as writeClipboardText, W9 as writeColumnFilters, GA as writeJavQuery, U3e as xm, s3 as xs, u3 as ya, l3e as z3, J3e as zH };
 
-//# debugId=7f35a8a0-c80b-4c44-8b4c-bd220e760322
+//# debugId=29b7964e-7b70-41fe-99c7-0c29d4857c46
