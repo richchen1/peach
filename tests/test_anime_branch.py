@@ -522,5 +522,118 @@ class AnimeAutoCompleteAndPlaylistCoversTests(unittest.TestCase):
         self.assertEqual(playlists[0]["name"], "魔法少女小圆")
 
 
+class AnimeTorznabIndexerTests(unittest.TestCase):
+    def test_indexer_mode_matching(self):
+        from peach import web_anime
+
+        jackett_all = {"key": "jackett_all", "name": "Jackett (All)"}
+        self.assertTrue(web_anime._indexer_matches_mode(jackett_all, "anime", True))
+        self.assertTrue(web_anime._indexer_matches_mode(jackett_all, "hentai", True))
+
+        for adult in (
+            {"key": "0magnet", "name": "0Magnet"},
+            {"key": "u3c3", "name": "U3C3"},
+            {"key": "sukebei", "name": "sukebei.nyaa.si"},
+        ):
+            self.assertFalse(web_anime._indexer_matches_mode(adult, "anime", True))
+            self.assertTrue(web_anime._indexer_matches_mode(adult, "hentai", True))
+
+        for sfw in (
+            {"key": "anibt", "name": "Anibt"},
+            {"key": "mikan", "name": "Mikan"},
+            {"key": "acgrip", "name": "ACG.RIP"},
+            {"key": "nyaasi", "name": "Nyaa.si"},
+        ):
+            self.assertTrue(web_anime._indexer_matches_mode(sfw, "anime", True))
+            self.assertFalse(web_anime._indexer_matches_mode(sfw, "hentai", True))
+
+        dmhy = {"key": "dmhy", "name": "dmhy"}
+        self.assertTrue(web_anime._indexer_matches_mode(dmhy, "anime", True))
+        self.assertTrue(web_anime._indexer_matches_mode(dmhy, "hentai", True))
+
+        tpb = {"key": "thepiratebay", "name": "The Pirate Bay"}
+        self.assertFalse(web_anime._indexer_matches_mode(tpb, "anime", True))
+        self.assertFalse(web_anime._indexer_matches_mode(tpb, "hentai", True))
+        self.assertTrue(web_anime._indexer_matches_mode(tpb, "anime", False))
+        self.assertTrue(web_anime._indexer_matches_mode(tpb, "hentai", False))
+
+    def test_torznab_entry_strips_proxy_url_and_resolves_proxy_only_entries(self):
+        from types import SimpleNamespace
+        from peach import resource_search, web_anime
+
+        row = {
+            "key": "jackett_all",
+            "name": "Jackett (All)",
+            "url": "http://127.0.0.1:9117/api/v2.0/indexers/all/results/torznab/",
+            "api_key": "secret-key",
+        }
+        u3c3_entry = SimpleNamespace(
+            title="U3C3 Test",
+            magnet_url="magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
+            link="http://127.0.0.1:9117/dl/u3c3/?jackett_apikey=secret-key&path=abc",
+            infohash="0123456789abcdef0123456789abcdef01234567",
+            size=1024,
+            seeders=2,
+            pub_date="",
+        )
+        item = web_anime._torznab_entry_to_item(row, "Jackett (All)", u3c3_entry)
+        self.assertIsNotNone(item)
+        self.assertEqual(item["torrent_url"], "")
+        self.assertTrue(item["magnet"].startswith("magnet:?xt=urn:btih:0123456789abcdef"))
+
+        proxy_entries = [
+            SimpleNamespace(
+                title=f"0Magnet-{i}",
+                magnet_url="",
+                link=f"http://127.0.0.1:9117/dl/0magnet/?jackett_apikey=secret-key&path={i}",
+                infohash="",
+                size=2048,
+                seeders=1,
+                pub_date="",
+            )
+            for i in range(resource_search.MAX_TORRENTS + 2)
+        ]
+        # Fail resolution on index 1, succeed on others up to MAX_TORRENTS.
+        hashes = iter([
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            None,
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "cccccccccccccccccccccccccccccccccccccccc",
+            "dddddddddddddddddddddddddddddddddddddddd",
+            "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        ])
+
+        class _DummyClient:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def get(self, *_args, **_kwargs):
+                return SimpleNamespace(content=b"<rss/>", raise_for_status=lambda: None)
+
+        with patch.object(web_anime.peach_proxy, "http_client", return_value=_DummyClient()), \
+             patch.object(resource_search, "_torrent_hash", side_effect=lambda *_args, **_kwargs: next(hashes)):
+            items, warn = web_anime._query_torznab_indexer(
+                row, "鬼父", "hentai", lambda _content: proxy_entries,
+            )
+
+        self.assertEqual(warn, "")
+        self.assertEqual(len(items), resource_search.MAX_TORRENTS - 1)
+        self.assertTrue(all(it["torrent_url"] == "" for it in items))
+        self.assertTrue(all(it["magnet"].startswith("magnet:?xt=urn:btih:") for it in items))
+
+        # When magnet_url/infohash already exist, _torrent_hash must not be called.
+        with patch.object(web_anime.peach_proxy, "http_client", return_value=_DummyClient()), \
+             patch.object(resource_search, "_torrent_hash", side_effect=AssertionError("should not fetch")):
+            fast_items, fast_warn = web_anime._query_torznab_indexer(
+                row, "鬼父", "hentai", lambda _content: [u3c3_entry],
+            )
+        self.assertEqual(fast_warn, "")
+        self.assertEqual(len(fast_items), 1)
+        self.assertEqual(fast_items[0]["torrent_url"], "")
+
+
 if __name__ == "__main__":
     unittest.main()
