@@ -118,7 +118,7 @@ web = [
     "test_ai_inference.py", "test_ai_library.py", "test_ai_openai_oauth.py",
     "test_web_media_directory.py",
     "test_frontend_build.py", "test_frontend_preflight.py", "test_web_ui.py", "test_web_js.py",
-    "test_web_e2e.py", "test_tag_management.py", "test_subtitle_search.py", "test_subtitle_memory.py",
+    "test_web_e2e.py", "test_tag_management.py", "test_subtitle_search.py", "test_subtitle_translate.py", "test_subtitle_memory.py",
     "test_legacy_shell_routes.py", "test_web_perf.py", "test_copy_final_state.py", "test_agency_entity.py",
     "test_label_maker.py", "test_dependency_policy.py", "test_desktop_settings.py", "test_dev_copy.py",
     "test_fastapi_api.py", "test_follow_assets.py", "test_follow_web.py", "test_metadata_library.py",

@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "6d355506-be6b-4103-8482-a9d53ec4853a", e._sentryDebugIdIdentifier = "sentry-dbid-6d355506-be6b-4103-8482-a9d53ec4853a");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "cafad626-bc7e-442f-9ec0-9cdf9b6a59e9", e._sentryDebugIdIdentifier = "sentry-dbid-cafad626-bc7e-442f-9ec0-9cdf9b6a59e9");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -1559,7 +1559,7 @@ var We = "peach.settings.v1", Ge = {
 		removeWant: "Remove",
 		clearWants: "Clear all",
 		releasesEmpty: "No recent movies available",
-		searchPlaceholder: "Search movie title, original title, or keyword",
+		searchPlaceholder: "Search film title, original title, or keyword",
 		search: "Search",
 		noResultsTitle: "No matching movies found",
 		noResultsDescription: "Try a different keyword or retry later.",
@@ -63836,4 +63836,4 @@ Rt(), CR();
 var TR = document.getElementById("peach-page"), ER = TR ? wR[TR.dataset.page ?? ""] : void 0;
 TR && ER && (0, qt.createRoot)(TR).render(/* @__PURE__ */ (0, G.jsx)(Q8, { children: /* @__PURE__ */ (0, G.jsx)(ER, { data: { ...TR.dataset } }) }));
 
-//# debugId=6d355506-be6b-4103-8482-a9d53ec4853a
+//# debugId=cafad626-bc7e-442f-9ec0-9cdf9b6a59e9
