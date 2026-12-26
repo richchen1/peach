@@ -21,7 +21,7 @@ from typing import Any
 
 import httpx
 
-from . import anime_metadata, peach_proxy, settings_file
+from . import anime_lookup, anime_metadata, peach_proxy, settings_file
 from .anime_lookup import (
     lookup_bangumi_cn_title as lookup_bangumi_cn_title,
     resolve_bilingual_anime_title as resolve_bilingual_anime_title,
@@ -30,6 +30,8 @@ from .anime_words import ANIME_CHINESE_SUB_PATTERN, HENTAI_RECENT_DAY_LABELS
 from .user_messages import UserValueError
 
 USER_AGENT = anime_metadata.USER_AGENT
+CACHE_LOCK = anime_lookup.CACHE_LOCK
+_CACHE = anime_lookup._CACHE
 WANTS_LOCK = threading.Lock()
 
 

@@ -326,8 +326,8 @@ class AnimeAutoCompleteAndPlaylistCoversTests(unittest.TestCase):
         with patch.object(anime_metadata, "fetch_cover_jpeg", return_value=(jpeg, (320, 440))):
             self.assertFalse(anime_metadata.install_anime_cover(self.cover_root, aid, None, found, overwrite=True))
 
-    def test_remote_session_collects_anime_metadata_and_cover(self):
-        from peach import anime_metadata, library_processing
+    def test_remote_session_skips_anime_external_collection(self):
+        from peach import library_processing
         from peach.repository import LedgerDatabase
 
         ep = self.anime_dir / "[Sub] 葬送的芙莉莲 - 01.mp4"
@@ -340,37 +340,17 @@ class AnimeAutoCompleteAndPlaylistCoversTests(unittest.TestCase):
             conn.row_factory = sqlite3.Row
             row = dict(conn.execute("SELECT * FROM asset").fetchone())
 
-        match = anime_metadata.AnimeMatch(
-            mode="anime",
-            provider="bangumi",
-            subject_id=428735,
-            title="葬送的芙莉莲",
-            original_title="葬送のフリーレン",
-            air_date="2023-09-29",
-            cover_url="https://lain.bgm.tv/pic/cover/l/12/34/428735.jpg",
-            tags=("奇幻",),
-            url="https://bgm.tv/subject/428735",
-            tier="exact",
-            confidence=1.0,
-        )
         db = LedgerDatabase(self.db_path)
         session = library_processing._RemoteSession(
             self.config, None, library_processing._MissCache(self.root / "misses.json"),
             retrying=False, database=db,
         )
-        self.assertTrue(session.asks(row, None, ["title", "original_title"], self.cover_root, fetch_cover=True))
-        with patch.object(anime_metadata, "resolve_anime_match", return_value=match), \
-             patch.object(anime_metadata, "fetch_cover_jpeg", return_value=(_sample_jpeg_bytes(), (320, 440))):
-            entries, covers = session.collect(
-                row, None, ["title", "original_title", "release_date", "series"],
-                self.cover_root, update=lambda **_: None, issue=lambda *_, **__: None, fetch_cover=True,
-            )
-        self.assertEqual(entries, [])
-        self.assertEqual(covers, 1)
-        self.assertTrue((self.cover_root / f"ASSET-ID-{row['id']}.jpg").is_file())
-        with closing(sqlite3.connect(self.db_path)) as conn:
-            saved = conn.execute("SELECT catalog_title, original_title, series FROM asset WHERE id=?", (row["id"],)).fetchone()
-            self.assertEqual(tuple(saved), ("葬送的芙莉莲 - 01", "葬送のフリーレン", "葬送的芙莉莲"))
+        self.assertFalse(session.asks(row, None, ["title", "original_title"], self.cover_root, fetch_cover=True))
+        entries, covers = session.collect(
+            row, None, ["title", "original_title", "release_date", "series"],
+            self.cover_root, update=lambda **_: None, issue=lambda *_, **__: None, fetch_cover=True,
+        )
+        self.assertEqual((entries, covers), ([], 0))
 
     def test_web_anime_auto_complete_and_playlist_fill_covers(self):
         from peach import anime_metadata, web_anime_complete, web_playlists

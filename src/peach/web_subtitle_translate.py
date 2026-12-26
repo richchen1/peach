@@ -43,7 +43,7 @@ _HALLUCINATION_RE = re.compile(
         bytes.fromhex("e38194e8a696e881b4e38182e3828ae3818ce381a8e38186e38194e38196e38184e381bee38197e3819f").decode("utf-8"),
         r"thank(?:s| you) for watching.*",
         r"subtitles? by .*",
-    ]) + r")[!?.、\s]*$",
+    ]) + r")[!?.。！？、\s]*$",
     re.I,
 )
 
