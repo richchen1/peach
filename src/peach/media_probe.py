@@ -115,6 +115,46 @@ def probe_file(ffprobe: str, path: str, timeout: float = TIMEOUT_SECONDS) -> tup
     )
 
 
+def probe_has_chinese_subtitle(ffprobe: str, path: str, timeout: float = TIMEOUT_SECONDS) -> bool | None:
+    """只读探测视频内封字幕轨，判断是否存在中文轨道。
+
+    返回 `True`（含中文轨）、`False`（无中文轨）或 `None`（跳过/探测失败）。"""
+    import re
+    from .anime_words import ZH_SUBTITLE_STREAM_PATTERN
+    from .task_control import run as run_task_process
+    from .task_resources import media_input
+    from .smb_media import input_url
+
+    if not ffprobe or not path or skip_background_read(path):
+        return None
+    try:
+        media_input(path)
+        result = run_task_process(
+            [
+                ffprobe, "-v", "error", "-rw_timeout", "8000000",
+                "-select_streams", "s", "-show_entries",
+                "stream=codec_name:stream_tags=language,title",
+                "-of", "json", input_url(path),
+            ],
+            capture_output=True,
+            timeout=timeout,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+        )
+        if result.returncode:
+            return None
+        payload = json.loads(result.stdout or b"{}")
+    except (OSError, subprocess.SubprocessError, ValueError, UserValueError):
+        return None
+    pattern = re.compile(ZH_SUBTITLE_STREAM_PATTERN, re.I)
+    for stream in payload.get("streams") or ():
+        tags = stream.get("tags") or {}
+        for field in ("language", "title"):
+            value = str(tags.get(field) or "").strip()
+            if value and pattern.search(value):
+                return True
+    return False
+
+
 def measure(ffprobe: str, asset_id: int, path: str, timeout: float = TIMEOUT_SECONDS) -> tuple:
     """这一行的 `UPDATE` 参数。探不出来的一律是 -1 那一行，不抛。"""
     try:

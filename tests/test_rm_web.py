@@ -2117,6 +2117,7 @@ class WebDataTests(unittest.TestCase):
             "/api/jav/discoveries/metadata", "/api/jav/catalog",
             "/api/anime/series", "/api/anime/calendar", "/api/anime/discover",
             "/api/anime/online", "/api/anime/wants", "/api/anime/resources",
+            "/api/anime/auto-complete",
             "/api/result-updates",
             "/api/taste/signals",
         })

@@ -50,6 +50,15 @@ const SOURCE_LABELS: Record<string, string> = {
   indexer: 'Indexer',
 };
 
+export function buildAnimeDownloadTitle(subject: AnimeSubject): string {
+  const title = subject.title.trim();
+  const original = subject.original_title?.trim() ?? '';
+  if (subject.source === 'bangumi' && original && original !== title) {
+    return `${title} / ${original}`;
+  }
+  return subject.title;
+}
+
 const RECEIPTS: Partial<Record<DownloadSubmitResult['outcome'], string>> = {
   submitted: t('manage:cloudDownloadDialog.submitted'),
   adopted: t('manage:cloudDownloadDialog.adopted'),
@@ -244,7 +253,7 @@ function AnimeSubmitForm({
       provider,
       target: target.trim(),
       code: '',
-      title: subject.title,
+      title: buildAnimeDownloadTitle(subject),
       origin: `${subject.source === 'anilist' ? 'hentai' : 'anime'}:${subject.id}`,
     };
     setFailure('');
@@ -453,6 +462,46 @@ function AnimeSubmitForm({
               className="text-caption-2-medium text-text-secondary hover:text-text-primary underline"
             >
               zimuku.org ↗
+            </a>
+            <a
+              href={`https://www.subtitlecat.com/index.php?search=${encodedSubQuery}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-caption-2-medium text-text-secondary hover:text-text-primary underline"
+            >
+              SubtitleCat ↗
+            </a>
+            <a
+              href={`https://www.opensubtitles.org/zh/search2/sublanguageid-chi,zht,zhe/moviename-${encodedSubQuery}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-caption-2-medium text-text-secondary hover:text-text-primary underline"
+            >
+              OpenSubtitles ↗
+            </a>
+            <a
+              href={`https://www.a4k.net/search?term=${encodedSubQuery}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-caption-2-medium text-text-secondary hover:text-text-primary underline"
+            >
+              a4k.net ↗
+            </a>
+            <a
+              href={`https://jimaku.cc/?q=${encodedSubQuery}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-caption-2-medium text-text-secondary hover:text-text-primary underline"
+            >
+              Jimaku.cc ↗
+            </a>
+            <a
+              href={`https://kitsunekko.net/dirlist.php?dir=subtitles%2Fjapanese%2F`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-caption-2-medium text-text-secondary hover:text-text-primary underline"
+            >
+              Kitsunekko ↗
             </a>
           </div>
 

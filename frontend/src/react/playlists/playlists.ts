@@ -86,6 +86,7 @@ export interface FillPlaylistCoversResult {
   ok: boolean;
   filled: number;
   playlists_updated: number[];
+  renamed?: Array<{ id: number; old_name: string; new_name: string }>;
   missing: string[];
 }
 

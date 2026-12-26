@@ -180,17 +180,28 @@ export function PlaylistsPage({ openPlaylist, openEntity, canFlip, toast, revisi
   const items = data?.items ?? [];
   /* 名字筛选在本页做：清单一次取全。 */
   const [query, setQuery] = useState('');
+  const [selectedPlaylistId, setSelectedPlaylistId] = useState<string>('');
   const shown = query ? items.filter(row => row.name.toLocaleLowerCase().includes(query.toLocaleLowerCase())) : items;
   const hasUncovered = items.some(row => row.item_count > 0 && !row.has_cover);
+  const targetPlaylistId = selectedPlaylistId && items.some(row => String(row.id) === selectedPlaylistId)
+    ? Number(selectedPlaylistId)
+    : (items[0]?.id ?? undefined);
 
   const fillCovers = useMutation({
     mutationFn: (id?: number) => fillPlaylistCovers(id === undefined ? {} : { id }),
     onSuccess: (res) => {
       void refreshPlaylists();
       void queryClient.invalidateQueries({ queryKey: ['catalog-grid'] });
-      toast(res.filled > 0
-        ? t('catalog:playlistsPage.coversFilled', { count: res.filled })
-        : t('catalog:playlistsPage.coversNoneFound'));
+      const renamedCount = res.renamed?.length ?? 0;
+      if (res.filled > 0 && renamedCount > 0) {
+        toast(t('catalog:playlistsPage.coversFilledAndRenamed', { count: res.filled, renamed: renamedCount }));
+      } else if (res.filled > 0) {
+        toast(t('catalog:playlistsPage.coversFilled', { count: res.filled }));
+      } else if (renamedCount > 0) {
+        toast(t('catalog:playlistsPage.renamedToChinese', { count: renamedCount }));
+      } else {
+        toast(t('catalog:playlistsPage.coversNoneFound'));
+      }
     },
     onError: (cause) => toast(errorMessage(cause) || t('catalog:shared.actionFailed')),
   });
@@ -229,6 +240,32 @@ export function PlaylistsPage({ openPlaylist, openEntity, canFlip, toast, revisi
         ? (<>
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <IndexSearch label={t('catalog:playlistsPage.search')} value={query} onQuery={setQuery} />
+            {items.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <select
+                  aria-label={t('catalog:playlistsPage.selectTargetPlaylist')}
+                  value={targetPlaylistId ?? ''}
+                  onChange={(event) => setSelectedPlaylistId(event.target.value)}
+                  className="h-8 max-w-56 rounded-2lg border border-border-default bg-background-primary-default px-2 text-caption-1-regular text-text-primary outline-none focus:border-border-focus-ring"
+                >
+                  {items.map((row) => (
+                    <option key={row.id} value={row.id}>
+                      {row.name.trim() || t('catalog:playlistsPage.untitled')}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  size="small"
+                  variant="secondary"
+                  disabled={fillCovers.isPending || targetPlaylistId === undefined}
+                  onClick={() => targetPlaylistId !== undefined && fillCovers.mutate(targetPlaylistId)}
+                >
+                  {fillCovers.isPending
+                    ? t('catalog:playlistsPage.fillingCovers')
+                    : t('catalog:playlistsPage.completeSelectedPlaylist')}
+                </Button>
+              </div>
+            ) : null}
             {hasUncovered ? (
               <Button size="small" variant="secondary" disabled={fillCovers.isPending} onClick={() => fillCovers.mutate(undefined)}>
                 {fillCovers.isPending ? t('catalog:playlistsPage.fillingCovers') : t('catalog:playlistsPage.fillAllCovers')}

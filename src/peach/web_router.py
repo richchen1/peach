@@ -24,7 +24,7 @@ from .web_activity import (
     w_watch_later,
 )
 from .web_anime_classify import w_anime_auto_classify
-from .web_anime_complete import w_anime_auto_complete
+from .web_anime_complete import q_anime_auto_complete, w_anime_auto_complete
 from .web_anime import (
     q_anime_calendar,
     q_anime_discover,
@@ -32,6 +32,16 @@ from .web_anime import (
     q_anime_resources,
     q_anime_wants,
     w_anime_wants,
+)
+from .web_movie import (
+    q_movie_config,
+    q_movie_discover,
+    q_movie_online,
+    q_movie_releases,
+    q_movie_series,
+    q_movie_wants,
+    w_movie_config,
+    w_movie_wants,
 )
 from .web_batch import q_ads, q_duplicates, w_ads_dispose_all, w_ads_restore_all, w_batch, w_empty_trash
 from .web_entity_batch import q_entity_batch_plan, w_entity_batch
@@ -481,6 +491,13 @@ GET_HANDLERS = {
     "/api/anime/online": q_anime_online,
     "/api/anime/resources": q_anime_resources,
     "/api/anime/wants": q_anime_wants,
+    "/api/anime/auto-complete": q_anime_auto_complete,
+    "/api/movie/series": q_movie_series,
+    "/api/movie/releases": q_movie_releases,
+    "/api/movie/discover": q_movie_discover,
+    "/api/movie/online": q_movie_online,
+    "/api/movie/wants": q_movie_wants,
+    "/api/movie/config": q_movie_config,
     "/api/tops": _get_tops,
     "/api/ads": _get_ads,
     "/api/related": _get_related,
@@ -549,6 +566,8 @@ POST_HANDLERS = {
     "/api/anime/wants": w_anime_wants,
     "/api/anime/auto-classify": w_anime_auto_classify,
     "/api/anime/auto-complete": w_anime_auto_complete,
+    "/api/movie/wants": w_movie_wants,
+    "/api/movie/config": w_movie_config,
     "/api/playlists/fill-covers": w_playlist_fill_covers,
     "/api/item-tag": w_item_tag,
     "/api/item-edit": w_item_edit,
@@ -608,6 +627,9 @@ READ_ONLY_POST_ROUTES = frozenset({
     "/api/face-models",
     # 动漫「想要」清单存于 state/anime-wants.json，不碰 ledger.db。
     "/api/anime/wants",
+    # 电影「想要」清单与配置存于 state/movie-*.json，不碰 ledger.db。
+    "/api/movie/wants",
+    "/api/movie/config",
 })
 # `/api/resource-sync/apply` 不在上面：它永久删除文件已不在盘上的账本行，走的是
 # `purge_assets`。检查那一步只读盘，候选留在进程内存里；它在任务中心的那一行

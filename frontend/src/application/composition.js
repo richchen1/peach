@@ -24,6 +24,7 @@ import { isPreferencePath, preferenceSection } from './../history/settings-route
 import { scrollToAnchor } from '../ui-kit/anchor-scroll';
 import { loadRouter, settingsPanelApi } from '../react/application-residents';
 import { mountAnimeHeader } from '../react/anime/anime-header-mount';
+import { mountMovieHeader } from '../react/movie/movie-header-mount';
 import { applicationEffects } from './effects';
 export const compositionState = { shellActions: undefined, routing: undefined };
 
@@ -42,17 +43,18 @@ renderInitialSurfaceLoading();
 /* 首页标题随首屏骨架一起出现：等路由打开目录后再显示，会把骨架整页往下推一跳。其余状态页的标题仍由 `paintListTitle` 定。 */
 if(location.pathname==='/'){
   const query=new URLSearchParams(location.search);
-  if(!query.has('state')&&query.get('jav')!=='1'&&query.get('anime')!=='1'&&query.get('anime')!=='hentai'){
+  if(!query.has('state')&&query.get('jav')!=='1'&&query.get('anime')!=='1'&&query.get('anime')!=='hentai'&&query.get('movie')!=='1'){
     $('#catalogPageHeading').hidden=false;paintCatalogPageTitle($('#catalogPageHeading'),query.get('q'));
   }
 }
 /* 没有上次的布局记录时，提前确认新作那一行是否需要留位；动漫/里番馆藏不挂 JAV 新作横条。 */
-if(isFeedNewPath(decodeURIComponent(location.pathname))&&new URLSearchParams(location.search).get('anime')!=='1'&&new URLSearchParams(location.search).get('anime')!=='hentai'){
+if(isFeedNewPath(decodeURIComponent(location.pathname))&&new URLSearchParams(location.search).get('anime')!=='1'&&new URLSearchParams(location.search).get('anime')!=='hentai'&&new URLSearchParams(location.search).get('movie')!=='1'){
   if(catalogState.homeHasFeed===null)loadingState.entityShapesReady=loadEntityShapes();
   prepareHomeFeed($('#feedNew'));
 }
 mountSidebar();
 mountAnimeHeader(path => compositionState.shellActions.navigate(path), () => { void reloadAfterWrite(); });
+mountMovieHeader(path => compositionState.shellActions.navigate(path), () => { void reloadAfterWrite(); });
 compositionState.shellActions = {
   openSettings:(section,anchor)=>openSettings(section,true,anchor),
   closeSettings:()=>settingsPanelApi()?.close(false),

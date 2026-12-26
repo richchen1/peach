@@ -433,6 +433,94 @@ class AnimeAutoCompleteAndPlaylistCoversTests(unittest.TestCase):
         self.assertIn(f"/cover?code=ASSET-ID-{ids[0]}&thumb=2", after_lists[0]["cover_url"])
         self.assertTrue(any(f"/cover?code=ASSET-ID-{ids[0]}&thumb=2" in u for u in after_lists[0]["preview_urls"]))
 
+    def test_async_anime_auto_complete_reports_progress(self):
+        import time
+        from peach import anime_metadata, web_anime_complete
+
+        ep = self.anime_dir / "[ANi] 葬送的芙莉莲 - 01.mp4"
+        ep.write_bytes(b"v1")
+        with closing(sqlite3.connect(self.db_path)) as conn, conn:
+            conn.execute(
+                "INSERT INTO asset(location,path,name,medium) VALUES('local',?,?,'video')",
+                (str(ep), ep.name),
+            )
+        match = anime_metadata.AnimeMatch(
+            mode="anime",
+            provider="bangumi",
+            subject_id=428735,
+            title="葬送的芙莉莲",
+            original_title="葬送のフリーレン",
+            air_date="2023-09-29",
+            cover_url="https://lain.bgm.tv/pic/cover/l/12/34/428735.jpg",
+            tags=("奇幻",),
+            url="https://bgm.tv/subject/428735",
+            tier="exact",
+            confidence=1.0,
+        )
+        with patch.object(settings_file, "active", return_value=self.config), \
+             patch.object(anime_metadata, "resolve_anime_match", return_value=match):
+            started = web_anime_complete.w_anime_auto_complete(
+                self.contract, {"async": True, "apply": False, "mode": "anime"},
+            )
+            self.assertTrue(started["ok"])
+            self.assertTrue(started["started"])
+            deadline = time.monotonic() + 5.0
+            snap = web_anime_complete.q_anime_auto_complete(self.contract)
+            while snap["status"] == "running" and time.monotonic() < deadline:
+                time.sleep(0.05)
+                snap = web_anime_complete.q_anime_auto_complete(self.contract)
+        self.assertEqual(snap["status"], "complete")
+        self.assertEqual(snap["matched"], 1)
+        self.assertEqual(snap["total"], 1)
+        self.assertEqual(snap["checked"], 1)
+
+    def test_playlist_fill_covers_renames_non_chinese_playlist_to_chinese(self):
+        from peach import anime_metadata, web_playlists
+
+        ep = self.anime_dir / "Puella Magi Madoka Magica - 01.mp4"
+        ep.write_bytes(b"v1")
+        with closing(sqlite3.connect(self.db_path)) as conn, conn:
+            cur = conn.execute(
+                "INSERT INTO asset(location,path,name,medium) VALUES('local',?,?,'video')",
+                (str(ep), ep.name),
+            )
+            aid = int(cur.lastrowid)
+            cur = conn.execute(
+                "INSERT INTO playlist(profile_id,name,source_kind,current_asset_id,created_at,updated_at) "
+                "VALUES(?,'Puella Magi Madoka Magica Beginnings & Eternal TV Edition','manual',?,'2026-12-20T00:00:00Z','2026-12-20T00:00:00Z')",
+                (web_playlists.DEFAULT_PROFILE_ID, aid),
+            )
+            pid = int(cur.lastrowid)
+            conn.execute(
+                "INSERT INTO playlist_item(playlist_id,asset_id,position,added_at) VALUES(?,?,0,'2026-12-20T00:00:00Z')",
+                (pid, aid),
+            )
+
+        match = anime_metadata.AnimeMatch(
+            mode="anime",
+            provider="bangumi",
+            subject_id=9717,
+            title="魔法少女小圆",
+            title_cn="魔法少女小圆",
+            original_title="魔法少女まどか☆マギカ",
+            air_date="2011-01-06",
+            cover_url="https://lain.bgm.tv/pic/cover/l/cb/57/9717_sAVag.jpg",
+            tags=("奇幻",),
+            url="https://bgm.tv/subject/9717",
+            tier="exact",
+            confidence=1.0,
+        )
+        with patch.object(settings_file, "active", return_value=self.config), \
+             patch.object(anime_metadata, "resolve_anime_match", return_value=match), \
+             patch.object(anime_metadata, "fetch_cover_jpeg", return_value=(_sample_jpeg_bytes(), (320, 440))):
+            res = web_playlists.w_playlist_fill_covers(self.contract, {"id": pid, "mode": "anime"})
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["filled"], 1)
+        self.assertEqual(len(res["renamed"]), 1)
+        self.assertEqual(res["renamed"][0]["new_name"], "魔法少女小圆")
+        playlists = web_playlists.q_playlists(self.contract)["items"]
+        self.assertEqual(playlists[0]["name"], "魔法少女小圆")
+
 
 if __name__ == "__main__":
     unittest.main()

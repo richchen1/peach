@@ -535,6 +535,11 @@ def _anime_and_jav_filters(contract: WebContract, args, *, trash: bool):
         hentai_clause, hentai_par = media_libraries.hentai_predicate()
         where.append(hentai_clause)
         par.extend(hentai_par)
+    if args.get("movie") == "1":
+        from .web_movie import movie_predicate
+        movie_clause, movie_par = movie_predicate(settings_file.active())
+        where.append(movie_clause)
+        par.extend(movie_par)
     if args.get("jav") == "1":
         from .web_settings import anime_keywords
         where.append(JAV_ASSET_PREDICATE)
@@ -2093,7 +2098,7 @@ def write_item_tag(c, aid: int, operation: str, raw: str, *, ai_review: dict | N
 
 
 def q_anime_series(contract: WebContract, args):
-    """动漫专区的系列列表：聚合动漫媒体库以及命中动漫关键词规则的可见视频。"""
+    """动漫专区的系列列表：按 mode（anime / hentai / 空）区分常规动漫与里番。"""
     from .web_settings import anime_keywords
     config = settings_file.active()
     keywords = anime_keywords(contract)
@@ -2101,7 +2106,18 @@ def q_anime_series(contract: WebContract, args):
     configured = has_library or bool(keywords)
     if not configured:
         return {"configured": False, "has_library": False, "keywords": list(keywords), "items": []}
-    clause, params = media_libraries.anime_predicate(config, keywords=keywords)
+    raw_mode = args.get("mode")
+    mode = (raw_mode[0] if isinstance(raw_mode, list) else raw_mode) or ""
+    mode = str(mode).strip().lower()
+    if mode == "hentai":
+        clause, params = media_libraries.hentai_predicate()
+    elif mode == "anime":
+        anime_clause, anime_par = media_libraries.anime_predicate(config, keywords=keywords)
+        not_hentai_clause, not_hentai_par = media_libraries.hentai_predicate(negate=True)
+        clause = f"({anime_clause}) AND ({not_hentai_clause})"
+        params = [*anime_par, *not_hentai_par]
+    else:
+        clause, params = media_libraries.anime_predicate(config, keywords=keywords)
     with contract.read_connection() as c:
         rows = c.execute(
             f"""

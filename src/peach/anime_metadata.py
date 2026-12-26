@@ -50,6 +50,16 @@ _CACHE: dict[str, tuple[float, Any]] = {}
 _NON_ALNUM_RE = re.compile(r"[\s\-—–_·.,:;!?/\\()（）\[\]【】'\"「」『』]+")
 _JAV_CODE_RE = re.compile(r"^[A-Z]{2,6}-\d{2,5}$", re.I)
 _AIR_DATE_RE = re.compile(r"^\d{4}(?:-\d{2}(?:-\d{2})?)?$")
+_CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+_KANA_RE = re.compile(r"[\u3040-\u30ff]")
+_RELEASE_NOISE_RE = re.compile(
+    r"(?:^[\s]*[\[\【]|(?:\b(?:1080p|720p|2160p|4k|bdrip|web-?dl|webrip|dvdrip|tv\s+edition|bd\s+edition|complete\s+series|batch)\b))",
+    re.I,
+)
+_EDITION_SUFFIX_RE = re.compile(
+    r"\s*(?:\b(?:tv|bd|dvd|special|complete|uncensored)\s+edition\b|\bcomplete\s+series\b|\bbatch\b)\s*$",
+    re.I,
+)
 
 _ANILIST_SEARCH_QUERY = """
 query ($page: Int, $perPage: Int, $search: String, $sort: [MediaSort], $statusIn: [MediaStatus]) {
@@ -102,6 +112,7 @@ class AnimeMatch:
     url: str
     tier: str
     confidence: float
+    title_cn: str = ""
 
 
 def normalize_title_token(text: str | None) -> str:
@@ -172,6 +183,7 @@ def normalize_bangumi_subject(raw: dict[str, Any]) -> dict[str, Any]:
         "id": subject_id,
         "source": "bangumi",
         "title": name_cn or name,
+        "title_cn": name_cn,
         "original_title": name,
         "alt_titles": alt_titles,
         "air_date": str(raw.get("date") or raw.get("air_date") or "").strip(),
@@ -453,6 +465,7 @@ def _match_from_item(item: dict[str, Any], *, mode: str, provider: str, tier: st
         url=str(item.get("url") or "").strip(),
         tier=tier,
         confidence=confidence,
+        title_cn=str(item.get("title_cn") or "").strip(),
     )
 
 
@@ -510,6 +523,21 @@ def _search_by_mode(query: str, *, mode: str, mode_hint: str | None) -> AnimeMat
     return None
 
 
+def _clean_fallback_query(fallback_query: str) -> list[str]:
+    text = str(fallback_query or "").strip()
+    if not text:
+        return []
+    parsed = parse_anime_filename(text)
+    cleaned = parsed.series or parsed.title or text
+    stripped = _EDITION_SUFFIX_RE.sub("", cleaned).strip(" -—–_")
+    out = [text]
+    if cleaned and cleaned != text:
+        out.append(cleaned)
+    if stripped and stripped not in out:
+        out.append(stripped)
+    return out
+
+
 def _query_candidates(
     row: Mapping[str, Any],
     *,
@@ -517,7 +545,7 @@ def _query_candidates(
     library_roots: Sequence[str],
 ) -> list[str]:
     info = parse_anime_filename(row.get("name"), path=row.get("path"), library_roots=tuple(library_roots))
-    raw_list = [info.series or info.title, row.get("series"), row.get("catalog_title"), fallback_query]
+    raw_list = [info.series or info.title, row.get("series"), row.get("catalog_title"), *_clean_fallback_query(fallback_query)]
     seen: set[str] = set()
     out: list[str] = []
     for raw in raw_list:
@@ -691,3 +719,53 @@ def apply_anime_metadata(
             (int(asset_id), tag, float(match.confidence), owner),
         )
     return written
+
+
+def is_clean_chinese_title(text: str | None) -> bool:
+    """判断标题是否已经是干净的中文名称（含汉字、不含假名与常见压制/版本后缀）。"""
+    value = str(text or "").strip()
+    if not value:
+        return False
+    return bool(_CJK_RE.search(value)) and not _KANA_RE.search(value) and not _RELEASE_NOISE_RE.search(value)
+
+
+def needs_chinese_rename(current_name: str | None, chinese_title: str | None) -> bool:
+    """当前合辑名非中文或带压制噪声、且已取得干净中文标题时返回 True。"""
+    current = str(current_name or "").strip()
+    target = str(chinese_title or "").strip()
+    if not target or len(target) > 80 or target == current:
+        return False
+    if not (_CJK_RE.search(target) and not _KANA_RE.search(target)):
+        return False
+    return not is_clean_chinese_title(current)
+
+
+def resolve_chinese_title(
+    match: AnimeMatch,
+    *,
+    cache: dict[str, str] | None = None,
+) -> str:
+    """为已匹配的作品取得权威中文标题：优先 Bangumi `name_cn`，否则用原名向 Bangumi 补查。"""
+    if match.title_cn and _CJK_RE.search(match.title_cn) and not _KANA_RE.search(match.title_cn):
+        return match.title_cn
+    if match.provider == "bangumi" and match.title and _CJK_RE.search(match.title) and not _KANA_RE.search(match.title):
+        return match.title
+    query = match.original_title or match.title
+    norm_q = normalize_title_token(query)
+    if not norm_q:
+        return ""
+    shared = cache if cache is not None else {}
+    if norm_q in shared:
+        return shared[norm_q]
+    found = ""
+    bgm = search_bangumi_subjects(query, sort="match", limit=5, offset=0, mode=match.mode)
+    hit = _pick_best_subject(norm_q, bgm.get("items") or [], mode=match.mode, provider="bangumi")
+    if hit is None and match.mode == "hentai":
+        bgm_all = search_bangumi_subjects(query, sort="match", limit=5, offset=0, mode="anime")
+        hit = _pick_best_subject(norm_q, bgm_all.get("items") or [], mode="anime", provider="bangumi")
+    if hit is not None:
+        candidate = hit.title_cn or hit.title
+        if candidate and _CJK_RE.search(candidate) and not _KANA_RE.search(candidate):
+            found = candidate
+    shared[norm_q] = found
+    return found
