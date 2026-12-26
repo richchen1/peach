@@ -104,6 +104,10 @@ const ANIME_TABS: readonly { value: AnimeTab; labelKey: string }[] = [
   { value: 'online', labelKey: 'catalog:anime.online' },
 ];
 
+export function animeLibraryPath(mode: AnimeMode): string {
+  return mode === 'hentai' ? '/?anime=hentai' : '/?anime=1';
+}
+
 export function animeMode(search: string): AnimeMode {
   const params = new URLSearchParams(search);
   return params.get('mode') === 'hentai' || params.get('anime') === 'hentai' ? 'hentai' : 'anime';
@@ -282,7 +286,7 @@ export function AnimePageHeader({
   const switchMode = (nextMode: AnimeMode) => {
     if (nextMode === currentMode) return;
     if (tab === 'library') {
-      navigate(nextMode === 'hentai' ? '/?anime=hentai' : '/?anime=1');
+      navigate(animeLibraryPath(nextMode));
       return;
     }
     navigate(nextMode === 'hentai' ? `/anime?tab=${tab}&mode=hentai` : `/anime?tab=${tab}`);
@@ -291,7 +295,7 @@ export function AnimePageHeader({
   const switchTab = (next: AnimeTab) => {
     setTab(next);
     if (next === 'library') {
-      navigate(currentMode === 'hentai' ? '/?anime=hentai' : '/?anime=1');
+      navigate(animeLibraryPath(currentMode));
       return;
     }
     navigate(currentMode === 'hentai' ? `/anime?tab=${next}&mode=hentai` : `/anime?tab=${next}`);
@@ -610,9 +614,9 @@ export function AnimePage({ navigate }: { navigate(path: string): void }) {
 
   useEffect(() => {
     if (location.pathname === '/anime' && new URLSearchParams(location.search).get('tab') === 'library') {
-      navigate('/?anime=1');
+      navigate(animeLibraryPath(mode));
     }
-  }, [navigate, tab]);
+  }, [mode, navigate, tab]);
 
   const seriesQuery = useQuery({
     queryKey: ['anime-series', mode],
