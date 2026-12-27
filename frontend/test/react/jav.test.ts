@@ -28,14 +28,15 @@ it('发现查询隔离排序缓存且只读，资料读取用 POST 起停、进�
   }));
   try {
     const signal = new AbortController().signal;
-    await fetchDiscoveries('external', signal, { sort: 'source_score', direction: 'asc' });
-    expect(Object.fromEntries(requests[0]!.url.searchParams)).toEqual({ scope: 'external', limit: '100', sort: 'source_score', direction: 'asc' });
+    await fetchDiscoveries('external', signal, { sort: 'source_score', direction: 'asc', q: 'SSIS-001' });
+    expect(Object.fromEntries(requests[0]!.url.searchParams)).toEqual({ scope: 'external', limit: '100', sort: 'source_score', direction: 'asc', q: 'SSIS-001' });
     await fetchDiscoveryMetadata(signal);
     expect([requests[1]!.method, requests[1]!.url.pathname]).toEqual(['GET', '/api/jav/discoveries/metadata']);
     await controlDiscoveryMetadata('cancel', { sort: 'duration', jobId: 'current' }, signal);
     expect([requests[2]!.method, requests[2]!.url.pathname]).toEqual(['POST', '/api/jav/discoveries/metadata']);
     expect(requests[2]!.body).toMatchObject({ action: 'cancel', sort: 'duration', direction: 'desc', job_id: 'current' });
     expect(discoveryKey('external', 'taste')).not.toEqual(discoveryKey('external', 'duration'));
+    expect(discoveryKey('external', 'taste', 'desc', '', 'SSIS')).not.toEqual(discoveryKey('external', 'taste'));
   } finally { vi.unstubAllGlobals() }
 });
 

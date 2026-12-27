@@ -151,8 +151,8 @@ function Discover({ readOnly, receipt, resource, query, navigate, clearText }: {
   const direction = ascending ? 'asc' : 'desc';
   /* 推荐列表只读，自己不轮询。资料读取进行中时进度单独轮询；读到的标签与评分由全站那一处的
      `discoveries` 版本作废列表带上来，读完再取一次。 */
-  const discoveries = useQuery({ queryKey: discoveryKey(scope, sort, direction, seed), retry: false, refetchOnWindowFocus: false,
-    queryFn: ({ signal }) => fetchDiscoveries(scope, signal, { sort, direction, seed }),
+  const discoveries = useQuery({ queryKey: discoveryKey(scope, sort, direction, seed, query), retry: false, refetchOnWindowFocus: false,
+    queryFn: ({ signal }) => fetchDiscoveries(scope, signal, { sort, direction, seed, q: query }),
   });
   const listedJob = discoveries.data?.metadata_job;
   const listedRunning = useRef(false);
