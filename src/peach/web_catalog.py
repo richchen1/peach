@@ -537,7 +537,10 @@ def _anime_and_jav_filters(contract: WebContract, args, *, trash: bool):
         par.extend(hentai_par)
     if args.get("movie") == "1":
         from .web_movie import movie_predicate
-        movie_clause, movie_par = movie_predicate(settings_file.active())
+        from .web_settings import anime_keywords
+        movie_clause, movie_par = movie_predicate(
+            settings_file.active(), anime_keywords=anime_keywords(contract)
+        )
         where.append(movie_clause)
         par.extend(movie_par)
     if args.get("jav") == "1":
