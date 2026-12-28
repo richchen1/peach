@@ -26,7 +26,7 @@ from .anime_lookup import (
     lookup_bangumi_cn_title as lookup_bangumi_cn_title,
     resolve_bilingual_anime_title as resolve_bilingual_anime_title,
 )
-from .anime_words import ANIME_CHINESE_SUB_PATTERN, HENTAI_RECENT_DAY_LABELS
+from .anime_words import ANIME_CHINESE_SUB_PATTERN, ANIME_COLLECTION_PATTERN, HENTAI_RECENT_DAY_LABELS
 from .user_messages import UserValueError
 
 USER_AGENT = anime_metadata.USER_AGENT
@@ -305,15 +305,21 @@ _MAGNET_HASH_RE = re.compile(r"btih:([0-9a-fA-F]{32,40})")
 _MIKAN_SIZE_RE = re.compile(r"(\d+(?:\.\d+)?\s*(?:TB|GB|MB|KB|GiB|MiB|KiB))", re.I)
 _CHINESE_SUB_RE = re.compile(ANIME_CHINESE_SUB_PATTERN, re.I)
 _CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+_COLLECTION_RE = re.compile(ANIME_COLLECTION_PATTERN, re.I)
+
+
+def _is_collection_title(title: str) -> bool:
+    return bool(_COLLECTION_RE.search(title))
 
 
 _ZH_SOURCES = frozenset({"mikan", "dmhy"})
 
 
-def _chinese_priority(item: dict[str, Any]) -> tuple[int, int, int]:
-    """中文资源优先排序键（越大越靠前）：(中文/字幕组权重, 是否来自中文源, 做种数)。"""
+def _chinese_priority(item: dict[str, Any]) -> tuple[int, int, int, int]:
+    """动画资源排序键（越大越靠前）：(是否合集, 中文/字幕组权重, 是否来自中文源, 做种数)。"""
     title = str(item.get("title") or "")
     source = str(item.get("source") or "")
+    is_collection = _is_collection_title(title)
     has_zh_tag = bool(_CHINESE_SUB_RE.search(title))
     from_zh_source = source in _ZH_SOURCES
     has_cjk = bool(_CJK_RE.search(title))
@@ -326,7 +332,7 @@ def _chinese_priority(item: dict[str, Any]) -> tuple[int, int, int]:
     else:
         tier = 0
     seeders = item.get("seeders") if isinstance(item.get("seeders"), int) else -1
-    return (tier, 1 if from_zh_source else 0, seeders)
+    return (1 if is_collection else 0, tier, 1 if from_zh_source else 0, seeders)
 
 
 def _format_bytes(raw: str | int | None) -> str:
@@ -772,6 +778,7 @@ def q_anime_resources(contract, args):
             if h in seen_hashes:
                 continue
             seen_hashes.add(h)
+        item["collection"] = _is_collection_title(str(item.get("title") or ""))
         deduped.append(item)
     return {
         "query": query,

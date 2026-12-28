@@ -159,6 +159,7 @@
     "autoClassifyTierOrigin": "下载来源",
     "autoClassifyTierOnline": "在线识别",
     "chineseBadge": "中字",
+    "collectionBadge": "合集",
     "sourceIndexer": "Prowlarr / 索引器",
     "indexerHint": "未配置 Prowlarr / Jackett？前往「设置 → 下载」添加后即可在此自动聚合数十个站点。",
     "searchWithZh": "加搜中字",

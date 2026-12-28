@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "cafad626-bc7e-442f-9ec0-9cdf9b6a59e9", e._sentryDebugIdIdentifier = "sentry-dbid-cafad626-bc7e-442f-9ec0-9cdf9b6a59e9");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "305e5c0a-7aaa-42f2-a4c8-4f48d4e607dc", e._sentryDebugIdIdentifier = "sentry-dbid-305e5c0a-7aaa-42f2-a4c8-4f48d4e607dc");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -1681,6 +1681,7 @@ var We = "peach.settings.v1", Ge = {
 		autoClassifyTierOrigin: "Origin",
 		autoClassifyTierOnline: "Online",
 		chineseBadge: "ZH Sub",
+		collectionBadge: "Batch",
 		sourceIndexer: "Prowlarr / Indexer",
 		indexerHint: "No Prowlarr / Jackett configured yet. Add one in Settings → Downloads to aggregate dozens of sites here.",
 		searchWithZh: "+ ZH Sub",
@@ -4506,8 +4507,12 @@ var We = "peach.settings.v1", Ge = {
 		closePanel: "Close torrent search",
 		deferred: "The cloud drive isn't responding. Peach will resubmit automatically; track it in Tasks.",
 		downloadTo: "Download to",
+		extraMagnetHint: "You can also paste one more magnet link",
 		failed: "Submission failed.",
+		failedMany_one: "{{count, number}} download failed: {{reason}}",
+		failedMany_other: "{{count, number}} downloads failed: {{reason}}",
 		failedReason: "Submission failed: {{reason}}",
+		failedSome: "Submitted {{succeeded, number}}, {{failed, number}} failed: {{reason}}",
 		magnetLink: "Magnet link",
 		minutes_one: "{{count, number}} min",
 		minutes_other: "{{count, number}} min",
@@ -4518,8 +4523,15 @@ var We = "peach.settings.v1", Ge = {
 		primaryOnly: "Downloads are only available on the primary computer.",
 		quotaHint: "Each submission, including resubmissions, uses one offline download from your quota.",
 		refused: "This torrent was flagged as prohibited and won't be submitted.",
+		selectedMagnets: "Selected torrents ({{count, number}})",
 		submit: "Submit download",
+		submitCount_one: "Submit {{count, number}} download",
+		submitCount_other: "Submit {{count, number}} downloads",
 		submitted: "Download submitted. Track it in Tasks.",
+		submittedMany_one: "Submitted {{count, number}} download. Track it in Tasks.",
+		submittedMany_other: "Submitted {{count, number}} downloads. Track them in Tasks.",
+		submittedPartial: "Processed {{total, number}}: {{submitted, number}} submitted, {{skipped, number}} existing or queued.",
+		submittingProgress: "Submitting {{current, number}} of {{total, number}}…",
 		targetDirectory: "Target directory",
 		targetPlaceholder: "/Cloud downloads"
 	},
@@ -4966,6 +4978,7 @@ var We = "peach.settings.v1", Ge = {
 		openIndexers: "Open indexer settings",
 		noResultsFromAvailable: "The sources that responded returned no matching results.",
 		byCode: "Search torrents by code",
+		clearSelected: "Clear selection",
 		goal: "Edition goal: {{reason}}. You can adjust search priorities. Check each result for completeness and watermarks.",
 		hd: "HD",
 		magnetFilled: "Magnet link filled in",
@@ -4974,11 +4987,16 @@ var We = "peach.settings.v1", Ge = {
 		noResults: "No matching torrents.",
 		placeholder: "Enter a code and press Enter",
 		prefer: "Prefer",
+		removeSelected: "Remove",
 		searchTorrents: "Search torrents",
 		searching: "Searching torrents",
 		seedersNotFound: "Seeders not found",
 		seeders_one: "{{count, number}} seeder",
 		seeders_other: "{{count, number}} seeders",
+		selectAll: "Select all",
+		selected: "Selected",
+		selectedCount_one: "{{count, number}} torrent selected",
+		selectedCount_other: "{{count, number}} torrents selected",
 		sizeNotFound: "Size not found",
 		useTorrent: "Use this torrent"
 	},
@@ -10787,6 +10805,7 @@ var We = "peach.settings.v1", Ge = {
 		autoClassifyTierOrigin: "下载来源",
 		autoClassifyTierOnline: "在线识别",
 		chineseBadge: "中字",
+		collectionBadge: "合集",
 		sourceIndexer: "Prowlarr / 索引器",
 		indexerHint: "未配置 Prowlarr / Jackett？前往「设置 → 下载」添加后即可在此自动聚合数十个站点。",
 		searchWithZh: "加搜中字",
@@ -13349,8 +13368,11 @@ var We = "peach.settings.v1", Ge = {
 		closePanel: "关闭资源面板",
 		deferred: "网盘暂时没有响应，Peach 会自动重新提交，进度在任务中心",
 		downloadTo: "下载到",
+		extraMagnetHint: "还可手动粘贴一条磁力链接",
 		failed: "提交没有成功。",
+		failedMany: "有 {{count, number}} 个下载提交失败：{{reason}}",
 		failedReason: "提交没有成功：{{reason}}",
+		failedSome: "已提交 {{succeeded, number}} 个，{{failed, number}} 个失败：{{reason}}",
 		magnetLink: "磁力链接",
 		minutes: "{{count, number}} 分钟",
 		noMetadata: "馆藏中没有这部作品的资料",
@@ -13360,9 +13382,14 @@ var We = "peach.settings.v1", Ge = {
 		primaryOnly: "下载只在允许修改数据库的设备上可用。",
 		quotaHint: "每提交一次扣一条离线配额，重新提交也算。",
 		refused: "这个资源被判为违规，不再提交。",
+		selectedMagnets: "已选资源（{{count, number}}）",
 		settingsLoadFailed: "下载设置读取失败",
 		submit: "提交下载",
+		submitCount: "提交 {{count, number}} 个下载",
 		submitted: "已提交下载，进度在任务中心",
+		submittedMany: "已提交 {{count, number}} 个下载，进度在任务中心",
+		submittedPartial: "已处理 {{total, number}} 个：{{submitted, number}} 个已提交，{{skipped, number}} 个已存在或排队中",
+		submittingProgress: "正在提交第 {{current, number}} / {{total, number}} 个下载…",
 		targetDirectory: "目标目录",
 		targetPlaceholder: "/云下载"
 	},
@@ -13779,6 +13806,7 @@ var We = "peach.settings.v1", Ge = {
 		openIndexers: "打开索引器设置",
 		noResultsFromAvailable: "已成功查询的来源中没有符合条件的结果。",
 		byCode: "按番号查找资源",
+		clearSelected: "清空已选",
 		goal: "版本目标：{{reason}}。可调整搜索优先项。完整度和水印需逐条核对。",
 		hd: "高清",
 		magnetFilled: "已填入磁力",
@@ -13787,10 +13815,14 @@ var We = "peach.settings.v1", Ge = {
 		noResults: "没有符合条件的资源。",
 		placeholder: "输入番号，按回车搜索",
 		prefer: "优先寻找",
+		removeSelected: "移除",
 		searchTorrents: "查找资源",
 		searching: "正在搜索资源",
 		seeders: "{{count, number}} 个做种",
 		seedersNotFound: "做种数未知",
+		selectAll: "全选",
+		selected: "已选用",
+		selectedCount: "已选 {{count, number}} 个资源",
 		sizeNotFound: "体积未知",
 		useTorrent: "选用此资源"
 	},
@@ -63836,4 +63868,4 @@ Rt(), CR();
 var TR = document.getElementById("peach-page"), ER = TR ? wR[TR.dataset.page ?? ""] : void 0;
 TR && ER && (0, qt.createRoot)(TR).render(/* @__PURE__ */ (0, G.jsx)(Q8, { children: /* @__PURE__ */ (0, G.jsx)(ER, { data: { ...TR.dataset } }) }));
 
-//# debugId=cafad626-bc7e-442f-9ec0-9cdf9b6a59e9
+//# debugId=305e5c0a-7aaa-42f2-a4c8-4f48d4e607dc
