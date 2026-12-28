@@ -24,6 +24,7 @@ from .web_activity import (
     w_watch_later,
 )
 from .web_anime_classify import w_anime_auto_classify
+from .web_anime_complete import q_anime_auto_complete, w_anime_auto_complete
 from .web_anime import (
     q_anime_calendar,
     q_anime_discover,
@@ -31,6 +32,16 @@ from .web_anime import (
     q_anime_resources,
     q_anime_wants,
     w_anime_wants,
+)
+from .web_movie import (
+    q_movie_config,
+    q_movie_discover,
+    q_movie_online,
+    q_movie_releases,
+    q_movie_series,
+    q_movie_wants,
+    w_movie_config,
+    w_movie_wants,
 )
 from .web_batch import q_ads, q_duplicates, w_ads_dispose_all, w_ads_restore_all, w_batch, w_empty_trash
 from .web_entity_batch import q_entity_batch_plan, w_entity_batch
@@ -127,7 +138,7 @@ from .web_organize import (
     q_organize, q_organize_example, w_organize_apply, w_organize_preview, w_organize_rollback,
 )
 from .web_orphan_records import q_orphan_records, w_orphan_attach
-from .web_playlists import q_playlist, q_playlists, w_playlist
+from .web_playlists import q_playlist, q_playlists, w_playlist, w_playlist_fill_covers
 from .web_custom_metadata import q_custom_metadata, w_custom_metadata
 from .web_resource_sync import w_purge_missing, w_resource_sync_apply, w_resource_sync_scan
 from .web_review import REVIEW_TABLES, q_review, q_review_counts, w_review_decision, w_review_genre
@@ -480,6 +491,13 @@ GET_HANDLERS = {
     "/api/anime/online": q_anime_online,
     "/api/anime/resources": q_anime_resources,
     "/api/anime/wants": q_anime_wants,
+    "/api/anime/auto-complete": q_anime_auto_complete,
+    "/api/movie/series": q_movie_series,
+    "/api/movie/releases": q_movie_releases,
+    "/api/movie/discover": q_movie_discover,
+    "/api/movie/online": q_movie_online,
+    "/api/movie/wants": q_movie_wants,
+    "/api/movie/config": q_movie_config,
     "/api/tops": _get_tops,
     "/api/ads": _get_ads,
     "/api/related": _get_related,
@@ -547,6 +565,10 @@ POST_HANDLERS = {
     "/api/wants": w_wants,
     "/api/anime/wants": w_anime_wants,
     "/api/anime/auto-classify": w_anime_auto_classify,
+    "/api/anime/auto-complete": w_anime_auto_complete,
+    "/api/movie/wants": w_movie_wants,
+    "/api/movie/config": w_movie_config,
+    "/api/playlists/fill-covers": w_playlist_fill_covers,
     "/api/item-tag": w_item_tag,
     "/api/item-edit": w_item_edit,
     "/api/catalog-membership": w_catalog_membership,
@@ -605,6 +627,9 @@ READ_ONLY_POST_ROUTES = frozenset({
     "/api/face-models",
     # 动漫「想要」清单存于 state/anime-wants.json，不碰 ledger.db。
     "/api/anime/wants",
+    # 电影「想要」清单与配置存于 state/movie-*.json，不碰 ledger.db。
+    "/api/movie/wants",
+    "/api/movie/config",
 })
 # `/api/resource-sync/apply` 不在上面：它永久删除文件已不在盘上的账本行，走的是
 # `purge_assets`。检查那一步只读盘，候选留在进程内存里；它在任务中心的那一行

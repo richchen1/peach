@@ -15,6 +15,7 @@ CONTENT_TYPES = ("default", "anime")
 #: 处理步骤：读取视频信息、联网补资料、联网补封面、联网补人物图片、生成九宫格预览。
 STAGES = ("probe", "metadata", "cover", "people", "preview")
 _LOCAL_STAGES = frozenset({"probe", "preview"})
+_ANIME_AUTO_STAGES = frozenset({"probe", "metadata", "cover", "preview"})
 #: 来源色取界面强调色的键名；具体色值由界面按键名取，这里只校验写法。
 _COLOR = re.compile(r"[a-z]{2,16}")
 
@@ -37,14 +38,14 @@ def content_types_by_root(config):
 
 
 def library_stages(library):
-    """一个媒体库在处理时要做的步骤。动漫库仅本地整理；其余按自动补全、仅使用本地资料或自定义。"""
-    if library_content_type(library) == "anime":
-        return _LOCAL_STAGES
+    """一个媒体库在处理时要做的步骤。动漫库默认自动补全（跳过 JAV 人物头像），其余按自动补全、仅使用本地资料或自定义。"""
     policy = library.get("policy") or "auto"
     if policy == "local":
         return _LOCAL_STAGES
     if policy == "custom":
         return frozenset(stage for stage in library.get("stages", "").split(",") if stage in STAGES)
+    if library_content_type(library) == "anime":
+        return _ANIME_AUTO_STAGES
     return frozenset(STAGES)
 
 
@@ -207,9 +208,7 @@ def _library_value(row, known, name):
         value["color"] = color
     if content_type and content_type != "default":
         value["content_type"] = content_type
-    if content_type == "anime":
-        value["policy"] = "local"
-    elif policy and policy != "auto":
+    if policy and policy != "auto":
         value["policy"] = policy
     if value.get("policy") == "custom":
         chosen = str(row.get("library_stages", known.get("stages", ""))).split(",")

@@ -27,7 +27,7 @@ from PIL import Image
 from .catalog_rules import (JAPAN_REGION, compile_code_patterns, is_jav_code, is_local_extra, normalise_code_key,
                             release_code_from_filename, same_release_code, scrapes_as_jav)
 from .catalog_vocabulary import PERFORMER_TAG_PREFIX
-from .field_owners import SCAN_FILENAME, write_owned_fields
+from .field_owners import SCAN_FILENAME, owner_of, write_owned_fields
 from .profiles import read_settings
 from .images import measure_image_file
 from .jav_cover_fetch import MIN_WIDTH, DeadlineExceeded, NotFound
@@ -40,7 +40,8 @@ from .metadata import (candidate_text_is_valid, source_text_is_valid,
                        extract_catalog_evidence, extract_peach_fields, relay_args,
                        validate_provider_code)
 from . import media_libraries, metadata_routes
-from .anime_rules import parse_anime_filename
+from .anime_rules import (folder_series_name, format_anime_episode_title,
+                          is_anime_extra_filename, parse_anime_filename)
 from .entities import upsert_asset_entity
 from . import media_identity
 from . import western_artwork
@@ -3542,26 +3543,57 @@ def _queue_companion_poster(config, row, video, code, cover_root, payload, poste
 
 
 def _record_anime_filename_metadata(config, db_path, row, state):
-    """动漫视频按文件名提取标题与系列并写入空字段。"""
+    """动漫视频按目录名与文件名提取系列名和展示标题，仅写入空字段或 `scan:filename` 归属字段。"""
     roots = tuple(root for paths in config.locations.values() for root in paths)
-    info = parse_anime_filename(row.get('name'), path=row.get('path'), library_roots=roots)
-    anime_fields = {}
-    if info.title and not row.get('catalog_title'):
-        anime_fields['catalog_title'] = info.title
-    if info.series and not row.get('series'):
-        anime_fields['series'] = info.series
-    if not anime_fields:
-        return
+    path = row.get('path')
+    name = row.get('name')
+    info = parse_anime_filename(name, path=path, library_roots=roots)
+    folder_series = folder_series_name(path, roots)
+    series = folder_series or info.series
     with closing(sqlite3.connect(db_path, timeout=30)) as connection, connection:
-        write_owned_fields(connection, [row['id']], anime_fields, SCAN_FILENAME, require_empty=True)
+        current = connection.execute(
+            "SELECT location, catalog_title, series, field_owners FROM asset WHERE id=?",
+            (row['id'],),
+        ).fetchone()
+        if current is None:
+            return
+        location, cur_title, cur_series, owners_raw = current
+        folder = str(path or '').rpartition('\\')[0]
+        is_single = True
+        if folder:
+            escaped = folder.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+            siblings = connection.execute(
+                "SELECT id, name, path FROM asset WHERE location=? AND disposal IS NULL "
+                "AND medium='video' AND path LIKE ? ESCAPE '\\'",
+                (location, escaped + '\\\\%'),
+            ).fetchall()
+            main_count = sum(
+                1 for sid, sname, spath in siblings
+                if str(spath or '').rpartition('\\')[0].casefold() == folder.casefold()
+                and not is_anime_extra_filename(sname or spath)
+            )
+            is_single = main_count <= 1
+        catalog_title = (
+            format_anime_episode_title(series, name or path, is_single_video=is_single)
+            if series else info.title
+        )
+        anime_fields = {}
+        if catalog_title and (not str(cur_title or '').strip() or owner_of(owners_raw, 'catalog_title') == SCAN_FILENAME):
+            anime_fields['catalog_title'] = catalog_title
+        if series and (not str(cur_series or '').strip() or owner_of(owners_raw, 'series') == SCAN_FILENAME):
+            anime_fields['series'] = series
+        if not anime_fields:
+            return
+        result = write_owned_fields(connection, [row['id']], anime_fields, SCAN_FILENAME, require_empty=False)
         if 'series' in anime_fields:
             saved = connection.execute("SELECT series FROM asset WHERE id=?", (row['id'],)).fetchone()
-            if saved and saved[0] == info.series:
+            if saved and saved[0] == series:
                 upsert_asset_entity(
-                    connection, kind='series', name=info.series, asset_id=row['id'],
+                    connection, kind='series', name=series, asset_id=row['id'],
                     role='series', source=SCAN_FILENAME,
                 )
-    state['identified'] += 1
+        if result.written:
+            state['identified'] += 1
 
 
 def _read_local_metadata(config, db_path, row, cover_root, listing, state, update, issue, poster_jobs,

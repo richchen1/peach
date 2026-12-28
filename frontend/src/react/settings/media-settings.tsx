@@ -291,24 +291,21 @@ function MediaForm({ data, receipt, active }: ConfigurationGroupProps & { active
                   <ContentTypeSelect name={name} value={library.library_content_type}
                     onChange={(library_content_type) => editLibrary(first, {
                       library_content_type,
-                      library_policy: library_content_type === 'anime' ? 'local' : library.library_policy,
-                      library_stages: library_content_type === 'anime' ? '' : library.library_stages,
                     })} />
-                  {/* 动漫库固定仅本地整理；常规库第一次切到自定义时先勾上全部步骤，用户再去掉不要的。 */}
-                  {library.library_content_type !== 'anime' ? (
-                    <PresetSelect name={name} value={preset}
-                      onChange={(value) => editLibrary(first, {
-                        library_policy: value,
-                        library_stages: value !== 'custom' ? '' : library.library_stages || AUTO_STAGES.join(','),
-                      })} />
-                  ) : null}
+                  {/* 第一次切到自定义时先勾上全部步骤，用户再去掉不要的。 */}
+                  <PresetSelect name={name} value={preset}
+                    onChange={(value) => editLibrary(first, {
+                      library_policy: value,
+                      library_stages: value !== 'custom' ? '' : library.library_stages || AUTO_STAGES.join(','),
+                    })} />
                 </div>
                 {library.library_content_type === 'anime'
                   ? <Help>{t('settings:libraryContentType.animeNote')}</Help>
-                  : preset === 'custom'
-                    ? <StageChooser name={name} value={stagesOf(library)} previewsOff={previewsOff}
-                      onChange={(value) => editLibrary(first, { library_stages: AUTO_STAGES.filter(stage => value.includes(stage)).join(',') })} />
-                    : null}
+                  : null}
+                {preset === 'custom'
+                  ? <StageChooser name={name} value={stagesOf(library)} previewsOff={previewsOff}
+                    onChange={(value) => editLibrary(first, { library_stages: AUTO_STAGES.filter(stage => value.includes(stage)).join(',') })} />
+                  : null}
                 <div data-library-folders="" role="group" aria-label={t('settings:mediaLibraries.directoriesLabel', { name })}>
                 {members.map(({ row, index }) => {
                   const login = savedSmbLogin(row);

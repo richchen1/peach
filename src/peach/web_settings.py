@@ -32,6 +32,9 @@ from .profiles import DEFAULT_PROFILE_ID
 
 #: 默认侧栏顺序。首页和 AI 助手是跨馆藏入口。
 DEFAULT_SIDEBAR_ORDER = (
+    "", "ai", "follow", "jav", "anime", "movie", "performers", "tags", "studios", "flagged", "manage",
+)
+_SIDEBAR_ORDER_BEFORE_MOVIE = (
     "", "ai", "follow", "jav", "anime", "performers", "tags", "studios", "flagged", "manage",
 )
 _SIDEBAR_ORDER_BEFORE_ANIME = (
@@ -390,6 +393,8 @@ def q_settings(contract: SettingsContract, _args=None) -> dict:
         sidebar_order = None
     elif sidebar_order == list(_SIDEBAR_ORDER_BEFORE_ANIME) and payload.get("sidebarAnimeHidden") is not True:
         sidebar_order = None
+    elif sidebar_order == list(_SIDEBAR_ORDER_BEFORE_MOVIE) and payload.get("sidebarMovieHidden") is not True:
+        sidebar_order = None
     cadence = wants.cadence_from(payload)
     return {
         "sidebarOrder": normalise_sidebar_order(sidebar_order),
@@ -535,6 +540,8 @@ def w_settings(contract: SettingsContract, body) -> dict:
         patch["sidebarAiHidden"] = True
     if patch.get("sidebarOrder") == list(_SIDEBAR_ORDER_BEFORE_ANIME):
         patch["sidebarAnimeHidden"] = True
+    if patch.get("sidebarOrder") == list(_SIDEBAR_ORDER_BEFORE_MOVIE):
+        patch["sidebarMovieHidden"] = True
     _write_settings(contract, patch)
     return {"ok": True, **q_settings(contract)}
 

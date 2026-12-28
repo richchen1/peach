@@ -27,7 +27,7 @@ import { FilterGlassRows, FilterIconButton, FilterActionButton, FilterTagStrip, 
 import { ColumnFilterAvatar, ColumnFilterStudioAvatar } from '../components/column-filter-avatar';
 import { FilterDropdown } from '../components/filter-dropdown';
 import { LibraryShortcuts } from '../library-shortcuts/shortcut-controls';
-import { Segments, SortKeys } from '../entity-filter/entity-filter-page';
+import { Segments, Shuffle, SortKeys } from '../entity-filter/entity-filter-page';
 import { outsideTableDateBound, TableRangeFields } from '../components/table-column-range';
 import { useViewGlide } from '../components/use-view-glide';
 import { radioGroupKeys, radioKey } from '../components/radio-keys';
@@ -97,6 +97,7 @@ function Discover({ readOnly, receipt, resource, query, navigate, clearText }: {
   const [ranges, setRanges] = useState<ColumnFilters>(() => readColumnFilters(params.get('column_filters') || undefined));
   const [sort, changeSort] = useState(() => discoveryOrder(params).sort);
   const [ascending, changeAscending] = useState(() => discoveryOrder(params).direction === 'asc');
+  const [seed, changeSeed] = useState(() => discoveryOrder(params).seed);
   const resetFacets = (patch: Record<string, string> = {}) => {
     changeTag(''); changePerformer(''); changeStudio(''); changeCode(''); setRanges({});
     writeJavQuery({ tag: '', performer: '', studio: '', code: '', column_filters: '', ...patch });
@@ -118,7 +119,16 @@ function Discover({ readOnly, receipt, resource, query, navigate, clearText }: {
   const setSort = (value: DiscoverySort, dir: 'asc' | 'desc') => {
     changeSort(value);
     changeAscending(dir === 'asc');
-    writeJavQuery({ sort: value === 'taste' ? '' : value, dir: dir === 'asc' ? dir : '' });
+    changeSeed('');
+    writeJavQuery({ sort: value === 'taste' ? '' : value, dir: dir === 'asc' ? dir : '', seed: '' });
+  };
+  /* 换一批：不受关注与口味过滤影响，从全部候选里按新种子随机抽一批。 */
+  const reshuffle = () => {
+    const next = Math.random().toString(36).slice(2, 10);
+    changeSort('random');
+    changeAscending(false);
+    changeSeed(next);
+    writeJavQuery({ sort: 'random', dir: '', seed: next });
   };
   const scopePane = useRef<HTMLSpanElement>(null);
   const scopeRow = useRef<HTMLDivElement>(null);
@@ -141,8 +151,8 @@ function Discover({ readOnly, receipt, resource, query, navigate, clearText }: {
   const direction = ascending ? 'asc' : 'desc';
   /* 推荐列表只读，自己不轮询。资料读取进行中时进度单独轮询；读到的标签与评分由全站那一处的
      `discoveries` 版本作废列表带上来，读完再取一次。 */
-  const discoveries = useQuery({ queryKey: discoveryKey(scope, sort, direction), retry: false, refetchOnWindowFocus: false,
-    queryFn: ({ signal }) => fetchDiscoveries(scope, signal, { sort, direction }),
+  const discoveries = useQuery({ queryKey: discoveryKey(scope, sort, direction, seed), retry: false, refetchOnWindowFocus: false,
+    queryFn: ({ signal }) => fetchDiscoveries(scope, signal, { sort, direction, seed }),
   });
   const listedJob = discoveries.data?.metadata_job;
   const listedRunning = useRef(false);
@@ -170,7 +180,7 @@ function Discover({ readOnly, receipt, resource, query, navigate, clearText }: {
   const metadataAction = useAction();
   const metadataCommand = useRef<'start' | 'stop' | 'update' | 'retry'>('start');
   const control = async (kind: 'start' | 'refresh' | 'cancel', signal?: AbortSignal) => {
-    const result = await controlDiscoveryMetadata(kind, { sort, direction, jobId: metadata?.job_id }, signal);
+    const result = await controlDiscoveryMetadata(kind, { sort, direction, seed, jobId: metadata?.job_id }, signal);
     if (kind !== 'start') await discoveries.refetch({ cancelRefetch: true, throwOnError: true });
     // 起停之前发出的进度请求晚回来会盖掉这份回执（比如挂载时那次），先取消。
     await queryClient.cancelQueries({ queryKey: DISCOVERY_METADATA_KEY });
@@ -294,6 +304,7 @@ function Discover({ readOnly, receipt, resource, query, navigate, clearText }: {
         {view !== 'list' && <JavSectionSearch tab="discover" />}
         {filtered ? <FilterActionButton onPress={clearFilters}>{t('catalog:shared.clearFilters')}</FilterActionButton> : null}
         <FilterToolbarControls tools={<>
+        <Shuffle onPress={reshuffle} busy={sort === 'random' && discoveries.isFetching} />
         {scope === 'external' ? <FilterIconButton data-entity-batch="" data-jav-metadata-update=""
           label={metadata?.status === 'running' ? t('catalog:javDiscover.stopUpdating') : t('catalog:javDiscover.updateMetadata')}
           disabled={waiting} data-skeleton-action={waiting ? '' : undefined} busy={!!metadataAction.busy}
