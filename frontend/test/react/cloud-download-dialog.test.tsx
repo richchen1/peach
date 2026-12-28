@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { CloudDownloadDialog, type DownloadPrefill } from '../../src/react/activity/cloud-download-dialog';
 import type { DownloadsSnapshot, DownloadSubmitResult, DownloadTask } from '../../src/react/bundle';
 import { queryClient } from '../../src/react/query';
-import { buttonNamed, choose, mount, section, settle, submit, type } from './render';
+import { buttonNamed, choose, click, mount, section, settle, submit, type } from './render';
 
 afterEach(() => queryClient.clear());
 
@@ -199,4 +199,71 @@ it('只读端可查找资源，提交下载禁用', async () => {
   expect(page.textContent).toContain('下载只在允许修改数据库的设备上可用');
   expect(section(page, '查找资源')).not.toBeNull();
   expect(buttonNamed('提交下载', page)?.disabled).toBe(true);
+});
+
+it('多选搜索结果可同时提交多个下载，全部成功后汇总回执并关闭弹层', async () => {
+  const magnetA = 'magnet:?xt=urn:btih:' + 'a'.repeat(40);
+  const magnetB = 'magnet:?xt=urn:btih:' + 'b'.repeat(40);
+  const posts: { magnet: string; code: string }[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      const body = JSON.parse(String(init.body)) as { magnet: string; code: string };
+      posts.push(body);
+      return { ok: true, status: 200, json: async () => ({ ok: true, outcome: 'submitted', task: task({ id: posts.length }) }) };
+    }
+    return { ok: true, status: 200, json: async () => url.startsWith('/api/items')
+      ? { items: [] }
+      : url.startsWith('/api/resources')
+        ? { state: 'ready', warnings: [], error: '', items: [
+          { id: 'a', uri: magnetA, name: 'ABC-123 4K', size: 1024 ** 3, seeders: 3, origins: ['JavBus'], resolution: 2160, codec: 'HEVC', chinese: false, uncensored: false },
+          { id: 'b', uri: magnetB, name: 'ABC-123 中字', size: 2 * 1024 ** 3, seeders: 5, origins: ['sukebei'], resolution: 1080, codec: 'H264', chinese: true, uncensored: false },
+        ] }
+        : snapshot() };
+  }));
+  const { close, receipt, page } = await open({ code: 'ABC-123', title: '一部作品', origin: 'asset:12' });
+  await act(async () => field(page, '按番号查找资源')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+  await settle();
+  await click(buttonNamed('全选', page));
+  expect(page.textContent).toContain('已选资源（2）');
+  expect(buttonNamed('提交 2 个下载', page)?.disabled).toBe(false);
+  await submit(section(page, '提交下载'));
+  await settle();
+  expect(posts.map(p => p.magnet)).toEqual([magnetA, magnetB]);
+  expect(receipt).toHaveBeenCalledWith('已提交 2 个下载，进度在任务中心');
+  expect(close).toHaveBeenCalled();
+});
+
+it('批量提交部分失败时弹层不关，只保留失败项供重试', async () => {
+  const magnetA = 'magnet:?xt=urn:btih:' + 'a'.repeat(40);
+  const magnetB = 'magnet:?xt=urn:btih:' + 'b'.repeat(40);
+  const posts: string[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      const body = JSON.parse(String(init.body)) as { magnet: string };
+      posts.push(body.magnet);
+      const ok = body.magnet === magnetA;
+      return { ok: true, status: 200, json: async () => ok
+        ? { ok: true, outcome: 'submitted', task: task({ id: 1 }) }
+        : { ok: false, outcome: 'failed', task: task({ id: 2, state: 'failed', failure_label: '没有可用的资源', failure_detail: '远端拒收' }) } };
+    }
+    return { ok: true, status: 200, json: async () => url.startsWith('/api/items')
+      ? { items: [] }
+      : url.startsWith('/api/resources')
+        ? { state: 'ready', warnings: [], error: '', items: [
+          { id: 'a', uri: magnetA, name: 'ABC-123 4K', size: 1024 ** 3, seeders: 3, origins: ['JavBus'], resolution: 2160, codec: 'HEVC', chinese: false, uncensored: false },
+          { id: 'b', uri: magnetB, name: 'ABC-123 中字', size: 2 * 1024 ** 3, seeders: 5, origins: ['sukebei'], resolution: 1080, codec: 'H264', chinese: true, uncensored: false },
+        ] }
+        : snapshot() };
+  }));
+  const { close, receipt, page } = await open({ code: 'ABC-123' });
+  await act(async () => field(page, '按番号查找资源')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+  await settle();
+  await click(buttonNamed('全选', page));
+  await submit(section(page, '提交下载'));
+  await settle();
+  expect(posts).toEqual([magnetA, magnetB]);
+  expect(close).not.toHaveBeenCalled();
+  expect(receipt).not.toHaveBeenCalled();
+  expect(page.textContent).toContain('已提交 1 个，1 个失败：没有可用的资源：远端拒收');
+  expect(field(page, '磁力链接')?.value).toBe(magnetB);
 });

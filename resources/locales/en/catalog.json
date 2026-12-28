@@ -161,6 +161,7 @@
     "autoClassifyTierOrigin": "Origin",
     "autoClassifyTierOnline": "Online",
     "chineseBadge": "ZH Sub",
+    "collectionBadge": "Batch",
     "sourceIndexer": "Prowlarr / Indexer",
     "indexerHint": "No Prowlarr / Jackett configured yet. Add one in Settings → Downloads to aggregate dozens of sites here.",
     "searchWithZh": "+ ZH Sub",

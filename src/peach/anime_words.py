@@ -62,6 +62,15 @@ ANIME_CHINESE_SUB_PATTERN = (
     r"(?<![a-z0-9])(?:chs|cht|gb|big5|sc|tc|zh-?cn|zh-?tw|zh-?hans|zh-?hant|chinese)(?![a-z0-9]))"
 )
 
+#: 动画与里番资源标题合集/全集识别正则。
+ANIME_COLLECTION_PATTERN = (
+    r"(?:合集|全集|总集|総集|全\s*\d{1,3}\s*[话話集卷巻部]|全\s*[一二三四五六七八九十百]+\s*[话話集卷巻部]|"
+    r"全季|完结|打包|套装|BD\s*-?\s*BOX|DVD\s*-?\s*BOX|"
+    r"(?:^|[\[\s(\-_])0?1\s*[-~～]\s*(?:0?[2-9]|[1-9]\d{1,2})(?:$|[\]\s)\-_话話集卷巻eE])|"
+    r"\b(?:vol\.?|ep\.?|ova)\s*0?1\s*[-~～]\s*(?:0?[2-9]|[1-9]\d{1,2})\b|"
+    r"\b(?:batch|pack|complete(?:\s+series|\s+collection)?|collection|all\s+episodes)\b)"
+)
+
 #: AniList 最新里番分组的固定多语标签（对齐 Bangumi 每日放送表数据结构）。
 HENTAI_RECENT_DAY_LABELS = {
     "en": "Recent",

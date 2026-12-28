@@ -41,6 +41,34 @@ it('回车按番号查询，选择候选只填表单', async () => {
   expect(host.textContent).toContain('已填入磁力');
 });
 
+it('多选模式显示复选框、全选与清空已选，并触发对应回调', async () => {
+  const onToggle = vi.fn();
+  const onSelectAll = vi.fn();
+  const onClearSelected = vi.fn();
+  const items = [
+    { id: 'a', uri: 'magnet:?xt=urn:btih:' + 'a'.repeat(40), name: 'ABC-123 4K',
+      size: 1024 ** 3, seeders: 2, origins: ['JavBus'], resolution: 2160, codec: 'HEVC' },
+    { id: 'b', uri: 'magnet:?xt=urn:btih:' + 'b'.repeat(40), name: 'ABC-123 中字',
+      size: 2 * 1024 ** 3, seeders: 5, origins: ['sukebei'], resolution: 1080, codec: 'H264' },
+  ];
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ state: 'ready', warnings: [], error: '', items }) })));
+  const host = await mount(<ResourceSearch initialCode="ABC-123" choose={vi.fn()}
+    selectedIds={['a']} onToggle={onToggle} onSelectAll={onSelectAll} onClearSelected={onClearSelected} />);
+  await act(async () => field(host, '按番号查找资源')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+  await settle();
+  expect(host.textContent).toContain('已选 1 个资源');
+  expect(host.textContent).toContain('已选用');
+  await click(buttonNamed('全选', host));
+  expect(onSelectAll).toHaveBeenCalledWith([
+    { id: 'a', uri: items[0].uri, name: items[0].name },
+    { id: 'b', uri: items[1].uri, name: items[1].name },
+  ], 'ABC-123');
+  await click(buttonNamed('清空已选', host));
+  expect(onClearSelected).toHaveBeenCalledTimes(1);
+  await click(buttonNamed('选用此资源', host));
+  expect(onToggle).toHaveBeenCalledWith({ id: 'b', uri: items[1].uri, name: items[1].name }, 'ABC-123');
+});
+
 it('资料查询只接收相同番号，其他作品的字段不会进入资源弹层', async () => {
   const onWork = vi.fn();
   vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, json: async () => url.startsWith('/api/items')
