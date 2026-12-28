@@ -14,7 +14,9 @@ export function homeRouteLabel(pathname: string, search: string): string {
     ? t('navigation:sidebar.jav')
     : query.get('anime') === '1'
       ? t('navigation:sidebar.anime')
-      : portraitColumn(query)
+      : query.get('movie') === '1'
+        ? t('navigation:sidebar.movie')
+        : portraitColumn(query)
         ? t('navigation:pageTitle.portrait')
         : '';
 }

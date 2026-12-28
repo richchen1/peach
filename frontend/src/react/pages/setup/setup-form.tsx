@@ -352,20 +352,17 @@ export function SetupForm({ setup, onDone, onRestore }: { setup: SetupQuestions;
                 <div data-setup-library-content-type=""><ContentTypeSelect name={library.library || t('shell:shared.untitledLibrary')} value={library.library_content_type || 'default'}
                   onChange={library_content_type => editLibrary(library, {
                     library_content_type,
-                    library_policy: library_content_type === 'anime' ? 'local' : (library.library_policy || 'auto'),
-                    library_stages: library_content_type === 'anime' ? '' : library.library_stages,
                   })} /></div>
-                {library.library_content_type !== 'anime' ? (
-                  <div data-setup-library-policy=""><PresetSelect name={library.library || t('shell:shared.untitledLibrary')} value={library.library_policy || 'auto'}
-                    onChange={library_policy => editLibrary(library, { library_policy,
-                      library_stages: library_policy === 'custom' ? library.library_stages || AUTO_STAGES.join(',') : '' })} /></div>
-                ) : null}
+                <div data-setup-library-policy=""><PresetSelect name={library.library || t('shell:shared.untitledLibrary')} value={library.library_policy || 'auto'}
+                  onChange={library_policy => editLibrary(library, { library_policy,
+                    library_stages: library_policy === 'custom' ? library.library_stages || AUTO_STAGES.join(',') : '' })} /></div>
               </div>
               {library.library_content_type === 'anime'
                 ? <Help>{t('settings:libraryContentType.animeNote')}</Help>
-                : library.library_policy === 'custom' ? <StageChooser name={library.library || t('shell:shared.untitledLibrary')}
-                  value={(library.library_stages?.split(',').filter(Boolean) ?? AUTO_STAGES) as Stage[]}
-                  onChange={value => editLibrary(library, { library_stages: value.join(',') })} /> : null}
+                : null}
+              {library.library_policy === 'custom' ? <StageChooser name={library.library || t('shell:shared.untitledLibrary')}
+                value={(library.library_stages?.split(',').filter(Boolean) ?? AUTO_STAGES) as Stage[]}
+                onChange={value => editLibrary(library, { library_stages: value.join(',') })} /> : null}
               <div data-library-folders="" role="group" aria-label={t('shell:setupForm.libraryDirectoriesNamed', { name: library.library || t('shell:shared.untitledLibrary') })}>
             {folders.rows.map((row, index) => row.library_id === library.library_id ? (
               <FolderRow key={index} label={`${media.label} ${index + 1}`} path={row.path}

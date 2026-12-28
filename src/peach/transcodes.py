@@ -14,7 +14,7 @@ from .smb_media import input_url
 
 from .ffmpeg import FFmpegResolver
 from .hardware_transcode import QUALITY_BITRATES, HardwareTranscoder, software_video_output
-from .mp4index import composition_offsets_present
+from .mp4index import composition_offsets_present, is_faststart
 
 
 BROWSER_NATIVE_SUFFIXES = frozenset({".mp4", ".m4v", ".webm", ".ogv", ".ogg"})
@@ -56,6 +56,8 @@ class _MediaProfile:
     duration: float = 0.0
     #: 有 B 帧却没有 ctts：容器声明的显示时刻其实是解码顺序，直接播会掉帧。
     decode_order_timestamps: bool = False
+    #: MP4 的 `moov` 位于 `mdat` 之后（非 faststart）：浏览器直放 Range 容易失败，改走 HLS 复制。
+    moov_at_end: bool = False
     #: 视频轨的 codec tag（`hvc1`、`hev1`、`avc1`…），小写；探测不到为空。
     codec_tag: str = ""
 
@@ -231,7 +233,8 @@ class TranscodeService:
         profile = self._profile_for(source, session, registry, stat)
         return bool(profile and video_decodes(profile, decode)
                     and profile.audio_codec in ORIGINAL_AUDIO_CODECS
-                    and not profile.decode_order_timestamps)
+                    and not profile.decode_order_timestamps
+                    and not profile.moov_at_end)
 
     def decode_order_timestamps(self, source: Path, *, session: str = "", registry=None, stat=None,
                                 decode: frozenset[str] = frozenset()) -> bool:
@@ -446,7 +449,8 @@ class TranscodeService:
             return (video_decodes(profile, decode)
                     and (profile.video_codec != "hevc" or profile.codec_tag != "hev1" or "hev1" in decode)
                     and profile.audio_codec in {"", "aac", "mp3"}
-                    and not profile.decode_order_timestamps)
+                    and not profile.decode_order_timestamps
+                    and not profile.moov_at_end)
         if source.suffix.lower() == ".webm":
             return (profile.video_codec in {"vp8", "vp9", "av1"}
                     and profile.audio_codec in {"", "opus", "vorbis"})
@@ -500,6 +504,7 @@ class TranscodeService:
             audio_codec=str(audio.get("codec_name") or "").lower(),
             duration=max(0.0, duration),
             decode_order_timestamps=self._decode_order_timestamps(source, video),
+            moov_at_end=(source.suffix.lower() in {".mp4", ".m4v"} and is_faststart(source) is False),
             codec_tag=str(video.get("codec_tag_string") or "").lower(),
         )
 
@@ -513,7 +518,7 @@ class TranscodeService:
         就够。卡片悬停预览直接打不带会话的 `/stream`，那条路只交现成缓存，见 `browser_path`。
         """
         return TranscodeService._browser_compatible(
-            source, replace(profile, decode_order_timestamps=False), decode,
+            source, replace(profile, decode_order_timestamps=False, moov_at_end=False), decode,
         )
 
     @staticmethod

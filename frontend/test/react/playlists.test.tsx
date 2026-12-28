@@ -383,3 +383,29 @@ describe('悬停翻页', () => {
     expect(card(host, 1).querySelector<HTMLElement>('[data-mix-faces]')?.hidden).toBe(true);
   });
 });
+
+describe('补齐列表封面', () => {
+  it('列表带官方封面时优先展示 cover_url 与 preview_urls，且缺封面时显示批量补齐按钮', async () => {
+    const server = serve({
+      'POST /api/playlists/fill-covers': { body: { ok: true, filled: 2, playlists_updated: [2], missing: [] } },
+      'GET /api/playlists': { body: { items: [row(1, { cover_url: '/cover?code=ASSET-ID-11&thumb=2&v=1', has_cover: true, preview_urls: ['/cover?code=ASSET-ID-11&thumb=2&v=1'] }), row(2, { has_cover: false })] } },
+    });
+    const given = props();
+    const host = await open([
+      row(1, { cover_url: '/cover?code=ASSET-ID-11&thumb=2&v=1', has_cover: true, preview_urls: ['/cover?code=ASSET-ID-11&thumb=2&v=1'] }),
+      row(2, { has_cover: false }),
+    ], given);
+
+    expect(card(host, 1).querySelector('[data-mix-poster]')?.getAttribute('src')).toBe('/cover?code=ASSET-ID-11&thumb=2&v=1');
+    const batchButton = [...host.querySelectorAll('button')].find(btn => btn.textContent?.includes('补齐列表封面'));
+    expect(batchButton).toBeDefined();
+    await click(batchButton!);
+    await settle();
+    expect(server.posts()).toContainEqual({});
+    expect(given.toast).toHaveBeenCalledWith('已为列表补齐 2 张封面');
+
+    await menuAction(host, 2, '补齐封面');
+    await settle();
+    expect(server.posts()).toContainEqual({ id: 2 });
+  });
+});

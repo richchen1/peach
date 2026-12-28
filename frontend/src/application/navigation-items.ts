@@ -1,7 +1,7 @@
 /** 应用导航的完整词表；默认可见顺序由 sidebar 的持久偏好决定。名称取当前界面语言的译文（`resources/locales/<语言>/navigation.json`）。 */
 import { t } from '../i18n';
 
-export type SidebarKey = '' | 'performers' | 'studios' | 'series' | 'agencies' | 'tags' | 'jav' | 'anime' | 'flagged' | 'playlists'
+export type SidebarKey = '' | 'performers' | 'studios' | 'series' | 'agencies' | 'tags' | 'jav' | 'anime' | 'movie' | 'flagged' | 'playlists'
   | 'ai' | 'follow' | 'immerse' | 'manage' | 'stats' | 'taste' | 'review' | 'data-cleanup' | 'trash'
   | 'follow-manage' | 'quality' | 'activity';
 export type ManagementKey = 'stats' | 'taste' | 'review' | 'cleanup' | 'trash' | 'follow'
@@ -18,6 +18,7 @@ export const SIDEBAR_ITEMS = [
   ['tags', t('navigation:sidebar.tags'), 'tags'],
   ['jav', t('navigation:sidebar.jav'), 'jav'],
   ['anime', t('navigation:sidebar.anime'), 'sparkles'],
+  ['movie', t('navigation:sidebar.movie'), 'film'],
   ['flagged', t('navigation:sidebar.flagged'), 'bookmark'],
   ['playlists', t('navigation:sidebar.playlists'), 'playlist'],
   ['follow', t('navigation:sidebar.following'), 'rss'],
