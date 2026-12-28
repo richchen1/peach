@@ -86,8 +86,8 @@ def movie_keywords() -> list[str]:
     return list(_load_config().get("keywords") or DEFAULT_MOVIE_KEYWORDS)
 
 
-def movie_predicate(config, *, negate: bool = False):
-    """匹配电影媒体库根目录、命中电影关键词规则或带有匹配标签的资产。"""
+def movie_predicate(config, *, negate: bool = False, anime_keywords=None):
+    """匹配电影媒体库根目录，或命中电影关键词/标签且不属于动漫/里番的资产。"""
     active_keywords = movie_keywords()
     roots = [
         (item["location"], item["root"])
@@ -101,14 +101,26 @@ def movie_predicate(config, *, negate: bool = False):
         root_clause, root_params = media_libraries._root_scope(roots)
         terms.append(root_clause)
         params.extend(root_params)
+    match_terms: list[str] = []
+    match_params: list[str] = []
     kw_clause, kw_params = anime_keyword_sql(active_keywords)
     if kw_clause != "0":
-        terms.append(kw_clause)
-        params.extend(kw_params)
+        match_terms.append(kw_clause)
+        match_params.extend(kw_params)
     tag_clause, tag_params = anime_tag_sql(active_keywords)
     if tag_clause != "0":
-        terms.append(tag_clause)
-        params.extend(tag_params)
+        match_terms.append(tag_clause)
+        match_params.extend(tag_params)
+    if match_terms:
+        non_anime_clause, non_anime_params = media_libraries.anime_predicate(
+            config, negate=True, keywords=anime_keywords
+        )
+        non_hentai_clause, non_hentai_params = media_libraries.hentai_predicate(negate=True)
+        matched = "(" + " OR ".join(match_terms) + ")"
+        terms.append(f"({matched} AND {non_anime_clause} AND {non_hentai_clause})")
+        params.extend(match_params)
+        params.extend(non_anime_params)
+        params.extend(non_hentai_params)
     if not terms:
         return ("1" if negate else "0"), []
     combined = "(" + " OR ".join(terms) + ")"
@@ -273,7 +285,8 @@ def q_movie_series(contract, args):
     configured = has_library or bool(keywords)
     if not configured:
         return {"configured": False, "has_library": False, "keywords": keywords, "tmdb_configured": bool(active_tmdb_key()), "items": []}
-    clause, params = movie_predicate(config)
+    from .web_settings import anime_keywords
+    clause, params = movie_predicate(config, anime_keywords=anime_keywords(contract))
     from .web_catalog import VISIBLE_CATALOG_ASSET
     with contract.read_connection() as c:
         rows = c.execute(
