@@ -592,6 +592,39 @@ def complete_cover_for_origin(contract, *, asset_id: int, origin: str | None, ti
         return False
 
 
+def _apply_auto_classify_item(conn, item: dict[str, Any]) -> int:
+    aid = int(item["asset_id"])
+    action = item.get("action") or "tag"
+    applied = 0
+    if action == "tag" and item.get("tag") and item.get("tag_needed", True):
+        cursor = conn.execute(
+            """
+            INSERT OR IGNORE INTO asset_tag (asset_id, tag, confidence, source)
+            VALUES (?, ?, ?, ?)
+            """,
+            (aid, str(item["tag"]), float(item["confidence"]), str(item["source"])),
+        )
+        if cursor.rowcount:
+            applied += 1
+    fields: dict[str, object] = {}
+    if item.get("proposed_series"):
+        fields["series"] = str(item["proposed_series"])
+    if item.get("proposed_title"):
+        fields["catalog_title"] = str(item["proposed_title"])
+    if fields:
+        res = write_owned_fields(conn, [aid], fields, SCAN_FILENAME, require_empty=False)
+        if "series" in fields:
+            saved = conn.execute("SELECT series FROM asset WHERE id=?", (aid,)).fetchone()
+            if saved and saved[0] == fields["series"]:
+                upsert_asset_entity(
+                    conn, kind="series", name=str(fields["series"]), asset_id=aid,
+                    role="series", source=SCAN_FILENAME,
+                )
+        if action == "retitle" and res.written:
+            applied += 1
+    return applied
+
+
 def w_anime_auto_classify(contract, body):
     """预览或执行动漫/里番自动分类、封面补全、双语改名与垃圾短视频隔离（默认仅预览 `apply=False`）。"""
     payload = body or {}
@@ -608,42 +641,10 @@ def w_anime_auto_classify(contract, body):
         junk_ids: list[int] = []
         with contract.write_transaction() as conn:
             for item in items:
-                aid = int(item["asset_id"])
-                action = item.get("action") or "tag"
-                if action == "isolate_junk":
-                    junk_ids.append(aid)
+                if (item.get("action") or "tag") == "isolate_junk":
+                    junk_ids.append(int(item["asset_id"]))
                     continue
-                if action == "tag" and item.get("tag") and item.get("tag_needed", True):
-                    cursor = conn.execute(
-                        """
-                        INSERT OR IGNORE INTO asset_tag (asset_id, tag, confidence, source)
-                        VALUES (?, ?, ?, ?)
-                        """,
-                        (
-                            aid,
-                            str(item["tag"]),
-                            float(item["confidence"]),
-                            str(item["source"]),
-                        ),
-                    )
-                    if cursor.rowcount:
-                        applied += 1
-                fields: dict[str, object] = {}
-                if item.get("proposed_series"):
-                    fields["series"] = str(item["proposed_series"])
-                if item.get("proposed_title"):
-                    fields["catalog_title"] = str(item["proposed_title"])
-                if fields:
-                    res = write_owned_fields(conn, [aid], fields, SCAN_FILENAME, require_empty=False)
-                    if "series" in fields:
-                        saved = conn.execute("SELECT series FROM asset WHERE id=?", (aid,)).fetchone()
-                        if saved and saved[0] == fields["series"]:
-                            upsert_asset_entity(
-                                conn, kind="series", name=str(fields["series"]), asset_id=aid,
-                                role="series", source=SCAN_FILENAME,
-                            )
-                    if action == "retitle" and res.written:
-                        applied += 1
+                applied += _apply_auto_classify_item(conn, item)
         if junk_ids:
             isolated_res = junk.isolate(contract.database, asset_ids=junk_ids)
             applied += int(isolated_res.get("isolated") or 0)

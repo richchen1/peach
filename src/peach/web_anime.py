@@ -146,18 +146,21 @@ def _jikan_image_url(images: Any) -> str:
     return ""
 
 
+def _jikan_secondary_title(display: str, romaji: str, english: str) -> str:
+    if romaji and romaji != display:
+        return romaji
+    if english and english != display:
+        return english
+    return display
+
+
 def _normalize_jikan(raw: dict[str, Any], *, mode: str = "anime") -> dict[str, Any]:
     mal_id = int(raw.get("mal_id") or 0)
     native = str(raw.get("title_japanese") or "").strip()
     romaji = str(raw.get("title") or "").strip()
     english = str(raw.get("title_english") or "").strip()
     display = native or romaji or english
-    if romaji and romaji != display:
-        secondary = romaji
-    elif english and english != display:
-        secondary = english
-    else:
-        secondary = display
+    secondary = _jikan_secondary_title(display, romaji, english)
     aired = raw.get("aired") if isinstance(raw.get("aired"), dict) else {}
     air_date = str(aired.get("from") or "").strip()[:10]
     raw_score = raw.get("score")
@@ -626,6 +629,66 @@ def q_anime_wants(contract, args):
     return {"mode": mode, "items": items, "total": len(items)}
 
 
+def _wants_fallback_url(source: str, subject_id: int) -> str:
+    if source == "jikan":
+        return f"https://myanimelist.net/anime/{subject_id}"
+    if source == "anilist":
+        return f"https://anilist.co/anime/{subject_id}"
+    return f"https://bgm.tv/subject/{subject_id}"
+
+
+def _wants_add(items: list[dict[str, Any]], payload: dict[str, Any], default_source: str, mode: str) -> dict[str, Any]:
+    subject_id = int(payload.get("id") or 0)
+    title = str(payload.get("title") or "").strip()
+    if subject_id <= 0 or not title:
+        raise UserValueError("api.playlists.nameRequired")
+    source = str(payload.get("source") or default_source).strip().lower()
+    existing = next(
+        (
+            item
+            for item in items
+            if int(item.get("id") or 0) == subject_id
+            and str(item.get("source") or default_source).strip().lower() == source
+        ),
+        None,
+    )
+    if existing is None:
+        entry = {
+            "id": subject_id,
+            "source": source,
+            "title": title,
+            "original_title": str(payload.get("original_title") or "").strip(),
+            "air_date": str(payload.get("air_date") or "").strip(),
+            "score": payload.get("score"),
+            "episodes": payload.get("episodes"),
+            "cover_url": str(payload.get("cover_url") or "").strip(),
+            "url": str(payload.get("url") or _wants_fallback_url(source, subject_id)).strip(),
+            "added_at": datetime.now(timezone.utc).isoformat(),
+        }
+        items.insert(0, entry)
+        _save_wants(items, mode)
+    return {"ok": True, "mode": mode, "items": items, "total": len(items)}
+
+
+def _wants_remove(items: list[dict[str, Any]], payload: dict[str, Any], default_source: str, mode: str) -> dict[str, Any]:
+    subject_id = int(payload.get("id") or 0)
+    raw_source = payload.get("source")
+    if raw_source is not None and str(raw_source).strip():
+        source = str(raw_source).strip().lower()
+        items = [
+            item
+            for item in items
+            if not (
+                int(item.get("id") or 0) == subject_id
+                and str(item.get("source") or default_source).strip().lower() == source
+            )
+        ]
+    else:
+        items = [item for item in items if int(item.get("id") or 0) != subject_id]
+    _save_wants(items, mode)
+    return {"ok": True, "mode": mode, "items": items, "total": len(items)}
+
+
 def w_anime_wants(contract, body):
     """增删动漫或里番「想要」清单（写入 `state/*-wants.json`，不碰 `ledger.db`）。"""
     payload = body or {}
@@ -635,59 +698,9 @@ def w_anime_wants(contract, body):
     with WANTS_LOCK:
         items = _load_wants(mode)
         if action == "add":
-            subject_id = int(payload.get("id") or 0)
-            title = str(payload.get("title") or "").strip()
-            if subject_id <= 0 or not title:
-                raise UserValueError("api.playlists.nameRequired")
-            source = str(payload.get("source") or default_source).strip().lower()
-            existing = next(
-                (
-                    item
-                    for item in items
-                    if int(item.get("id") or 0) == subject_id
-                    and str(item.get("source") or default_source).strip().lower() == source
-                ),
-                None,
-            )
-            if existing is None:
-                if source == "jikan":
-                    fallback_url = f"https://myanimelist.net/anime/{subject_id}"
-                elif source == "anilist":
-                    fallback_url = f"https://anilist.co/anime/{subject_id}"
-                else:
-                    fallback_url = f"https://bgm.tv/subject/{subject_id}"
-                entry = {
-                    "id": subject_id,
-                    "source": source,
-                    "title": title,
-                    "original_title": str(payload.get("original_title") or "").strip(),
-                    "air_date": str(payload.get("air_date") or "").strip(),
-                    "score": payload.get("score"),
-                    "episodes": payload.get("episodes"),
-                    "cover_url": str(payload.get("cover_url") or "").strip(),
-                    "url": str(payload.get("url") or fallback_url).strip(),
-                    "added_at": datetime.now(timezone.utc).isoformat(),
-                }
-                items.insert(0, entry)
-                _save_wants(items, mode)
-            return {"ok": True, "mode": mode, "items": items, "total": len(items)}
+            return _wants_add(items, payload, default_source, mode)
         if action == "remove":
-            subject_id = int(payload.get("id") or 0)
-            raw_source = payload.get("source")
-            if raw_source is not None and str(raw_source).strip():
-                source = str(raw_source).strip().lower()
-                items = [
-                    item
-                    for item in items
-                    if not (
-                        int(item.get("id") or 0) == subject_id
-                        and str(item.get("source") or default_source).strip().lower() == source
-                    )
-                ]
-            else:
-                items = [item for item in items if int(item.get("id") or 0) != subject_id]
-            _save_wants(items, mode)
-            return {"ok": True, "mode": mode, "items": items, "total": len(items)}
+            return _wants_remove(items, payload, default_source, mode)
         if action == "clear":
             _save_wants([], mode)
             return {"ok": True, "mode": mode, "items": [], "total": 0}

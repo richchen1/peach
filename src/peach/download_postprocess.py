@@ -217,13 +217,23 @@ def _collection_retry_delay(state: dict, main: int) -> float | None:
     return max(delays) if delays else None
 
 
+_anime_cover_completer = None
+
+
+def register_anime_cover_completer(completer) -> None:
+    """由组合根注入动漫／里番封面补全实现，避免后处理层反向依赖 web 层。"""
+    global _anime_cover_completer
+    _anime_cover_completer = completer
+
+
 def _complete_anime_cover(contract, task, main: int) -> bool:
     """动漫／里番下载落地后，按 `origin` 自动补全本地封面；失败不影响入库完成。"""
     origin = str(getattr(task, "origin", "") or "").strip()
-    if not origin.lower().startswith(("anime:", "hentai:")):
+    if not origin.lower().startswith(("anime:", "hentai:")) or _anime_cover_completer is None:
         return False
-    from .web_anime_classify import complete_cover_for_origin
-    return complete_cover_for_origin(contract, asset_id=main, origin=origin, title=getattr(task, "title", "") or "")
+    return bool(_anime_cover_completer(
+        contract, asset_id=main, origin=origin, title=getattr(task, "title", "") or "",
+    ))
 
 
 def _organize(contract, task, main: int | Sequence[int]) -> dict:

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/deploy/CONFIGURATION.md sha256:ab8e9271259b -->
+<!-- translated-from: docs/zh-CN/deploy/CONFIGURATION.md sha256:6452efd7137b -->
 
 # Configuration reference
 
