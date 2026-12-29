@@ -39,6 +39,10 @@ DATA_ROOT_LOCATION = "data-root.txt"
 #: ADR-0017 的顶层布局里这两个目录名是固定的，不随机器变化。
 DATA_ROOT_DIRNAME = "peach-data"
 SHARED_ROOT_DIRNAME = "peach-sync"
+#: 多实例共用同一份 `peach-data` 时的约定端口：master 用 8900，dev 用 8081，手机 HTTP 测试用 8082。
+MASTER_PORT = 8900
+DEV_PORT = 8081
+MOBILE_TEST_PORT = 8082
 
 #: Peach 数据目录下的子目录键。设置文件里省略某项就取同名目录；写绝对路径可以搬出 Peach 数据目录。
 DIRECTORY_KEYS = (
@@ -161,7 +165,7 @@ def remember_data_root(bootstrap: PeachConfig, selected: PeachConfig) -> None:
 @dataclass(frozen=True)
 class ServerSettings:
     host: str = "127.0.0.1"
-    port: int = 8900
+    port: int = MASTER_PORT
     #: 本机发布的 mDNS 名。两台机器同时在线时必须显式改一台，否则互相抢同一个名字。
     mdns_name: str = "peach"
     #: reader 复核镜像要读的 writer 源，形如 `https://<地址>`；空串表示本机不做镜像。
@@ -455,6 +459,7 @@ def _merge(
 #: `PEACH_DATA_ROOT` 在 `discover_data_root` 里就用掉了；`PEACH_MEDIA_MOUNTS` 由
 #: `peach.platform` 在每次 `location_mounts()` 里现读，测试会在运行期改它。
 _SERVER_ENV = {
+    "PEACH_HOST": "host",
     "PEACH_MDNS_NAME": "mdns_name",
     "PEACH_REVIEW_WRITER_ORIGIN": "review_writer_origin",
     "PEACH_REVIEW_WRITER_PROXY": "review_writer_proxy",
@@ -468,10 +473,19 @@ _REPLICATION_ENV = {
 
 
 def _apply_environment(config: PeachConfig, environ: dict[str, str]) -> PeachConfig:
-    server_changes = {
+    server_changes: dict[str, object] = {
         field_name: environ[name]
         for name, field_name in _SERVER_ENV.items() if environ.get(name)
     }
+    raw_port = (environ.get("PEACH_PORT") or "").strip()
+    if raw_port:
+        try:
+            port = int(raw_port)
+        except ValueError as exc:
+            raise _fail(config.path, "errors.settingsFile.notInteger", key="PEACH_PORT") from exc
+        if not 1 <= port <= 65535:
+            raise _fail(config.path, "errors.settingsFile.notInteger", key="PEACH_PORT")
+        server_changes["port"] = port
     replication_changes = {
         field_name: environ[name]
         for name, field_name in _REPLICATION_ENV.items() if environ.get(name)

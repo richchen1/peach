@@ -132,9 +132,17 @@ When it's on, only one of the two computers writes to the database, and the othe
 | Source deployment (macOS) | HTTP 8900, HTTPS 8443. You can forward 80 and 443 with pf |
 | First-time setup page | Listens only on the local loopback address, using the port in the settings. Default `8900` |
 | Docker | Always listens on `0.0.0.0:8900` inside the container. The host port is mapped by Compose |
-| Running `peach serve` directly | `host` and `port` in `[server]`, or `--host` and `--port` |
+| Running `peach serve` directly | `host` and `port` in `[server]`, or `--host` and `--port` (can also be overridden with `PEACH_HOST` and `PEACH_PORT`) |
 
-The tray service in a source deployment keeps a fixed HTTPS address and port, and the settings page can't change the port. With the installer, you can change it on the settings page. The page checks for conflicts when you change the port.
+When running multiple instances against a shared `peach-data` directory (via `PEACH_DATA_ROOT`), the standard ports are:
+
+- **master (merged / production)**: `8900`
+- **dev (all development instances)**: `8081`
+- **mobile testing**: HTTP `8082` (bind `0.0.0.0`; enable an access password on a shared LAN)
+
+On Windows you can launch each role with `scripts/dev/start_peach.ps1 -Profile master|dev|mobile [-DataRoot <path-to-peach-data>]`. When multiple instances run at once, pass `--no-mdns` on secondary instances so they do not contend for `peach.local`. When `PEACH_PORT` is explicitly set, the source tray serves HTTP on that port instead of binding 80/443.
+
+The tray service in a source deployment keeps a fixed HTTPS address and port when `PEACH_PORT` is unset, and the settings page can't change the port. With the installer, you can change it on the settings page. The page checks for conflicts when you change the port.
 
 ## Environment variables
 
@@ -143,6 +151,8 @@ The table below lists only variables that deployers may need. Other variables st
 | Variable | Purpose |
 | --- | --- |
 | `PEACH_DATA_ROOT` | Location of the Peach data directory |
+| `PEACH_HOST` | Temporarily overrides `[server].host` |
+| `PEACH_PORT` | Temporarily overrides `[server].port` (1–65535). Use this to give instances different ports when sharing one `peach-data`; when explicitly set, the source tray serves HTTP on that port |
 | `PEACH_LANGUAGE` | Language of the command line and tray, `zh-CN` or `en`. If unset, follows the system display language. Logs are always in English |
 | `PEACH_MDNS_NAME` | Temporarily overrides `[server].mdns_name` |
 | `PEACH_LAN_ADDRESS` | The LAN IPv4 address to publish. If unset, chosen automatically |
