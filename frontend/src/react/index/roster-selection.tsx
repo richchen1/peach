@@ -5,6 +5,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/base/buttons/button';
 import { SelectionDock } from '../components/selection-dock';
+import { queryClient } from '../query';
+import { PairMergeDialog } from '../entity-page/merge-dialog';
 import { toastHost } from './tag-operations';
 import { rosterActions, type RosterKind } from './roster-actions';
 import { CatalogAssignment, type MembershipKind, type MembershipTarget } from './catalog-membership';
@@ -44,9 +46,11 @@ export function RosterDock({ kind, hiddenView, selection, total, visible, exit, 
 }) {
   const { chosen, clear, setAll } = selection;
   const [assignment, setAssignment] = useState<MembershipTarget[] | null>(null);
+  const [merging, setMerging] = useState<[MembershipTarget, MembershipTarget] | null>(null);
   const targets = chosen.filter(item => item.entity_kind == null || item.entity_kind === membershipKind)
     .map(item => ({ id: personId(item), name: item.k })).filter(item => item.id);
   const canAssign = targets.length > 0 && targets.length === chosen.length && (membershipKind === 'performer' || targets.length === 1);
+  const canMerge = kind === 'series' && !hiddenView && targets.length === 2 && targets.length === chosen.length;
   const all = total > 0 && chosen.length === total;
   const actions = useMemo(() => rosterActions(kind, hiddenView), [kind, hiddenView]);
   const dockActions = actions.flatMap(action => {
@@ -68,10 +72,23 @@ export function RosterDock({ kind, hiddenView, selection, total, visible, exit, 
         onClick={() => setAssignment(targets)}>
         <span data-copy-key="catalog.membership.addVideos">{t('catalog:membership.addVideos')}</span>
       </Button> : null}
+      {kind === 'series' && !hiddenView ? <Button size="small" variant="secondary" disabled={!canMerge}
+        onClick={() => setMerging([targets[0]!, targets[1]!])}>
+        <span data-copy-key="shell.entityMerge.confirm">{t('shell:entityMerge.confirm')}</span>
+      </Button> : null}
       </>}>
       {exit ? <Button size="small" variant="ghost" onClick={exit}>{t('catalog:rosterActions.exit')}</Button> : null}
     </SelectionDock>
     {assignment && membershipKind ? <CatalogAssignment kind={membershipKind} targets={assignment}
       close={() => setAssignment(null)} onAdded={clear} /> : null}
+    {merging ? <PairMergeDialog kind="series" currentId={merging[0].id} otherId={merging[1].id}
+      close={() => setMerging(null)}
+      onMerged={done => {
+        void queryClient.invalidateQueries();
+        toastHost.receipt(t('shell:entityMerge.done', {
+          source: done.source.canonical_name, target: done.target.canonical_name,
+        }));
+        clear();
+      }} /> : null}
   </>;
 }

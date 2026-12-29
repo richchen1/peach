@@ -8,6 +8,10 @@ import { LinkButton } from '@/components/base/buttons/link-button';
 import { apiGet, apiSend } from '../../api';
 import { t } from '../../i18n';
 import { cardClass } from '../components/card';
+import { spriteGlyph } from '../components/sprite-glyph';
+import { NewCatalogProfile } from '../index/catalog-membership';
+import type { IndexPerson } from '../index/index-data';
+import { RosterDock, useRosterSelection } from '../index/roster-selection';
 import { Icon } from '../settings-panel/icon';
 import { PLAYLISTS_KEY } from '../playlists/playlists';
 import { AnimeDiscover, AnimeOnlineCatalog, AnimeReleases, AnimeWants, type AnimeMode } from './anime-sections';
@@ -624,6 +628,15 @@ export function AnimePage({ navigate }: { navigate(path: string): void }) {
       apiGet<AnimeSeriesResponse>(`/api/anime/series?mode=${encodeURIComponent(mode)}`, signal),
     enabled: tab === 'series',
   });
+  const [selectMode, setSelectMode] = useState(false);
+  const seriesItems = seriesQuery.data?.items ?? [];
+  const rosterItems: IndexPerson[] = seriesItems.map((series) => ({
+    entity_id: series.id,
+    entity_kind: 'series',
+    k: series.name,
+    n: series.count,
+  }));
+  const roster = useRosterSelection(selectMode && tab === 'series', rosterItems);
 
   if (tab === 'wants') {
     return (
@@ -655,10 +668,23 @@ export function AnimePage({ navigate }: { navigate(path: string): void }) {
   }
 
   const configured = seriesQuery.data?.configured;
-  const seriesItems = seriesQuery.data?.items ?? [];
 
   return (
     <div className="flex w-full flex-col gap-5 px-4 py-4 md:px-6">
+      {configured !== false ? (
+        <div className="flex flex-wrap items-center justify-end gap-2" data-anime-series-actions="">
+          <NewCatalogProfile kind="series" onCreated={(target) => navigate(`/series/${target.id}`)} />
+          <Button
+            variant={selectMode ? 'primary' : 'ghost'}
+            leadingIcon={spriteGlyph('pencil')}
+            aria-pressed={selectMode}
+            disabled={seriesItems.length === 0}
+            onClick={() => setSelectMode((current) => !current)}
+          >
+            <span data-copy-key="catalog.membership.manage">{t('catalog:membership.manage')}</span>
+          </Button>
+        </div>
+      ) : null}
       {configured === false ? (
         <div className={cardClass({ variant: 'raised', className: 'flex flex-col items-start gap-3 p-6' })}>
           <div className="flex items-center gap-2 text-title-3-medium text-text-primary">
@@ -689,52 +715,85 @@ export function AnimePage({ navigate }: { navigate(path: string): void }) {
         </div>
       ) : (
         <div className="inline-grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {seriesItems.map((series) => (
-            <a
-              key={series.id}
-              href={`/series/${series.id}`}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
-                event.preventDefault();
-                navigate(`/series/${series.id}`);
-              }}
-              className={cardClass({
-                variant: 'raised',
-                padding: 'none',
-                className: 'group flex flex-col overflow-hidden transition hover:border-accent-500',
-              })}
-            >
-              <div className="relative aspect-card-cover w-full overflow-hidden bg-background-secondary-default">
-                {series.cover_url ? (
-                  <img
-                    src={series.cover_url}
-                    alt=""
-                    loading="lazy"
-                    className="size-full object-cover transition group-hover:scale-105"
-                  />
-                ) : series.cover_asset_id && series.has_thumb ? (
-                  <img
-                    src={`/thumb?id=${series.cover_asset_id}`}
-                    alt=""
-                    loading="lazy"
-                    className="size-full object-cover transition group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="flex size-full items-center justify-center text-text-tertiary">
-                    <Icon name="sparkles" />
-                  </div>
-                )}
-              </div>
-              <div className="flex flex-col gap-1 p-3">
-                <div className="truncate text-body-2-medium text-text-primary">{series.name}</div>
-                <div className="text-body-2-regular text-text-secondary">
-                  {t('catalog:anime.episodeCount', { count: series.count })}
+          {seriesItems.map((series) => {
+            const picked = selectMode && !!roster.picks?.picked.has(series.id);
+            return (
+              <a
+                key={series.id}
+                href={`/series/${series.id}`}
+                aria-pressed={selectMode ? picked : undefined}
+                data-selected={picked ? '' : undefined}
+                onClick={(event) => {
+                  if (selectMode) {
+                    event.preventDefault();
+                    roster.picks?.toggle(series.id);
+                    return;
+                  }
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+                  event.preventDefault();
+                  navigate(`/series/${series.id}`);
+                }}
+                className={cardClass({
+                  variant: 'raised',
+                  padding: 'none',
+                  className: `group flex flex-col overflow-hidden transition ${
+                    picked ? 'border-accent-500 ring-2 ring-accent-500/40' : 'hover:border-accent-500'
+                  }`,
+                })}
+              >
+                <div className="relative aspect-card-cover w-full overflow-hidden bg-background-secondary-default">
+                  {selectMode ? (
+                    <span
+                      aria-hidden
+                      className={`absolute top-2 left-2 z-10 flex size-6 items-center justify-center rounded-full border text-caption-1-medium transition ${
+                        picked
+                          ? 'border-accent-500 bg-accent-500 text-white'
+                          : 'border-white/70 bg-black/50 text-transparent'
+                      }`}
+                    >
+                      ✓
+                    </span>
+                  ) : null}
+                  {series.cover_url ? (
+                    <img
+                      src={series.cover_url}
+                      alt=""
+                      loading="lazy"
+                      className="size-full object-cover transition group-hover:scale-105"
+                    />
+                  ) : series.cover_asset_id && series.has_thumb ? (
+                    <img
+                      src={`/thumb?id=${series.cover_asset_id}`}
+                      alt=""
+                      loading="lazy"
+                      className="size-full object-cover transition group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex size-full items-center justify-center text-text-tertiary">
+                      <Icon name="sparkles" />
+                    </div>
+                  )}
                 </div>
-              </div>
-            </a>
-          ))}
+                <div className="flex flex-col gap-1 p-3">
+                  <div className="truncate text-body-2-medium text-text-primary">{series.name}</div>
+                  <div className="text-body-2-regular text-text-secondary">
+                    {t('catalog:anime.episodeCount', { count: series.count })}
+                  </div>
+                </div>
+              </a>
+            );
+          })}
         </div>
       )}
+      <RosterDock
+        kind="series"
+        hiddenView={false}
+        selection={roster}
+        total={rosterItems.length}
+        visible={selectMode}
+        exit={() => setSelectMode(false)}
+        membershipKind="series"
+      />
     </div>
   );
 }

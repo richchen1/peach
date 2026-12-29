@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FormModal } from '../components/form-modal';
+import { Note } from '../components/note';
 import { EntityChips, type Choice } from '../item-detail/item-edit';
 import { apiGet, apiSend } from '../../api';
 import { mergeSides, type EntityMergePair, type EntityMergeResult } from './entity-page';
@@ -12,6 +13,42 @@ import { t } from '../../i18n';
 
 const planUrl = (kind: string, id: number, other: number) =>
   `/api/entity-merge?kind=${encodeURIComponent(kind)}&id=${id}&other=${other}`;
+
+export function PairMergeDialog({ kind, currentId, otherId, close, onMerged }: {
+  kind: string; currentId: number; otherId: number; close(): void; onMerged(done: EntityMergeResult): void;
+}) {
+  const read = useQuery({
+    queryKey: ['entity-merge-plan', kind, currentId, otherId],
+    queryFn: ({ signal }) => apiGet<EntityMergePair>(planUrl(kind, currentId, otherId), signal),
+    staleTime: 0,
+  });
+  const pair = read.data ?? null;
+  const sides = pair ? mergeSides(pair) : null;
+  return <FormModal<EntityMergeResult> title={t('shell:entityMerge.title')} confirmLabel={t('shell:entityMerge.confirm')} danger
+    confirmDisabled={!pair} backdropCloses={false} surfaceData={{ 'data-entity-merge-dialog': '' }}
+    onConfirm={async () => {
+      if (!pair) throw new Error(t('shell:entityMerge.pickFirst'));
+      const { keep, absorb } = mergeSides(pair);
+      return apiSend<EntityMergeResult>('/api/entity-merge', { kind, target_id: keep.id, source_id: absorb.id });
+    }}
+    onClose={result => {
+      if (result.confirmed && result.result?.target) onMerged(result.result);
+      close();
+    }}>
+    <div data-entity-merge="" className="flex flex-col gap-2">
+      {sides ? (
+        <p data-entity-merge-summary="">{t('shell:entityMerge.summary', {
+          keep: sides.keep.canonical_name, keepWorks: sides.keep.works,
+          absorb: sides.absorb.canonical_name, absorbWorks: sides.absorb.works,
+        })}</p>
+      ) : read.isError ? (
+        <Note tone="error">{read.error instanceof Error ? read.error.message : t('shell:confirmModal.actionFailed')}</Note>
+      ) : (
+        <p data-entity-merge-loading="">{t('catalog:membership.searching')}</p>
+      )}
+    </div>
+  </FormModal>;
+}
 
 export function MergeDialog({ kind, currentId, close, onMerged }: {
   kind: string; currentId: number; close(): void; onMerged(done: EntityMergeResult): void;
