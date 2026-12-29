@@ -306,7 +306,6 @@ describe('JAV 推荐与加载结构', () => {
       await page.locator('[data-filter-option="恋足"]').click();
       await search.fill('PCH');
       await section.evaluate(node => { (node as HTMLElement).dataset.returnProbe = 'kept' });
-      const count = reads.length;
       const drawer = () => page.evaluate(() => document.body.classList.contains('drawer-open'));
       const drawerOpen = await drawer();
       // 页内改地址与详情撤下都不重画页面，导航时冻住的文档高度与滚动锚定要随之放开。
@@ -316,6 +315,7 @@ describe('JAV 推荐与加载结构', () => {
       });
       await page.waitForFunction(() => new URLSearchParams(location.search).get('q') === 'PCH');
       await released();
+      const count = reads.length;
       const display = (value: 'list' | 'cards') => bottom.locator(
         `[data-entity-sorts] label:has(input[value="${value}"])`);
       assert.equal(await bottom.locator('[data-catalog-summary] input[value="list"]').count(), 0);

@@ -772,6 +772,10 @@ class AnimeAutoClassifyCoverTests(unittest.TestCase):
         from types import SimpleNamespace
         from peach import download_postprocess, web_anime_classify
 
+        previous = download_postprocess._anime_cover_completer
+        download_postprocess.register_anime_cover_completer(web_anime_classify.complete_cover_for_origin)
+        self.addCleanup(download_postprocess.register_anime_cover_completer, previous)
+
         asset_id = self._insert_asset(r"D:\Anime\PostprocessHit.mp4", "PostprocessHit.mp4")
         non_anime_task = SimpleNamespace(origin="jav:ABP-001", title="ABP-001")
         hentai_task = SimpleNamespace(origin="hentai:77", title="OriginHentai")
