@@ -24,6 +24,7 @@ export interface AnimeSeriesItem {
   has_thumb: boolean;
   cover_url?: string;
   has_cover?: boolean;
+  has_local_poster?: boolean;
   latest_added_at?: string | null;
 }
 
@@ -80,6 +81,10 @@ export interface AutoClassifyItem {
   proposed_series?: string;
   proposed_title?: string;
   reason?: string;
+  cover_url?: string;
+  has_cover?: boolean;
+  cover_needed?: boolean;
+  tag_needed?: boolean;
 }
 
 export interface AutoClassifyResponse {
@@ -89,6 +94,9 @@ export interface AutoClassifyResponse {
   tag_count?: number;
   retitle_count?: number;
   junk_count?: number;
+  covers_planned?: number;
+  covers_applied?: number;
+  cover_errors?: number;
   items: AutoClassifyItem[];
 }
 
@@ -246,6 +254,8 @@ export function AnimePageHeader({
                 retitleCount: res.retitle_count ?? 0,
                 junkCount: res.junk_count ?? 0,
               })
+            : res.covers_applied
+            ? t('catalog:anime.autoClassifyAppliedWithCovers', { count: res.applied, covers: res.covers_applied })
             : t('catalog:anime.autoClassifyApplied', { count: res.applied }),
         );
         void queryClient.invalidateQueries({ queryKey: ['anime-series'] });
@@ -509,7 +519,7 @@ export function AnimePageHeader({
             </div>
           </div>
           {!classifyNotice && (classifyItems?.length ?? 0) > 0 ? (
-            <div className="flex max-h-48 flex-col gap-1 overflow-y-auto text-caption-1-regular text-text-secondary">
+            <div className="flex max-h-72 flex-col gap-2 overflow-y-auto text-caption-1-regular text-text-secondary">
               {classifyItems!.slice(0, 30).map((item) => {
                 const actionLabel =
                   item.action === 'retitle'
@@ -518,32 +528,59 @@ export function AnimePageHeader({
                     ? t('catalog:anime.autoClassifyActionJunk')
                     : t('catalog:anime.autoClassifyActionTag');
                 return (
-                  <div key={`${item.asset_id}-${item.action ?? 'tag'}-${item.tag}`} className="flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-medium text-text-primary">
-                      {actionLabel}
-                    </span>
-                    {item.tag ? (
+                  <div key={`${item.asset_id}-${item.action ?? 'tag'}-${item.tag}`} className="flex items-center gap-2.5">
+                    {item.cover_url ? (
+                      <img
+                        src={item.cover_url}
+                        alt=""
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="h-12 w-9 shrink-0 rounded bg-background-secondary-default object-cover"
+                      />
+                    ) : item.has_cover ? (
+                      <img
+                        src={`/poster?id=${item.asset_id}&c=4`}
+                        alt=""
+                        loading="lazy"
+                        className="h-12 w-9 shrink-0 rounded bg-background-secondary-default object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-12 w-9 shrink-0 items-center justify-center rounded bg-background-secondary-default text-text-tertiary">
+                        <Icon name="sparkles" />
+                      </div>
+                    )}
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                       <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-medium text-text-primary">
-                        {item.tag}
+                        {actionLabel}
                       </span>
-                    ) : null}
-                    {item.tier ? (
-                      <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-regular text-text-secondary">
-                        {item.tier === 'origin' ? t('catalog:anime.autoClassifyTierOrigin') : t('catalog:anime.autoClassifyTierOnline')}
-                      </span>
-                    ) : null}
-                    <span className="truncate max-w-md text-text-primary">{item.name}</span>
-                    {item.proposed_series ? (
-                      <span className="text-text-secondary">
-                        {t('catalog:anime.autoClassifyProposedSeries', { series: item.proposed_series })}
-                      </span>
-                    ) : null}
-                    {item.proposed_title ? (
-                      <span className="text-text-tertiary">→ {item.proposed_title}</span>
-                    ) : item.matched_title ? (
-                      <span className="text-text-tertiary">→ {item.matched_title}</span>
-                    ) : null}
-                    {item.reason ? <span className="text-text-tertiary">({item.reason})</span> : null}
+                      {item.tag ? (
+                        <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-medium text-text-primary">
+                          {item.tag}
+                        </span>
+                      ) : null}
+                      {item.tier ? (
+                        <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-regular text-text-secondary">
+                          {item.tier === 'origin' ? t('catalog:anime.autoClassifyTierOrigin') : t('catalog:anime.autoClassifyTierOnline')}
+                        </span>
+                      ) : null}
+                      {item.cover_needed ? (
+                        <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-regular text-text-secondary">
+                          {t('catalog:anime.autoClassifyCoverBadge')}
+                        </span>
+                      ) : null}
+                      <span className="truncate max-w-md text-text-primary">{item.name}</span>
+                      {item.proposed_series ? (
+                        <span className="text-text-secondary">
+                          {t('catalog:anime.autoClassifyProposedSeries', { series: item.proposed_series })}
+                        </span>
+                      ) : null}
+                      {item.proposed_title ? (
+                        <span className="text-text-tertiary">→ {item.proposed_title}</span>
+                      ) : item.matched_title ? (
+                        <span className="text-text-tertiary">→ {item.matched_title}</span>
+                      ) : null}
+                      {item.reason ? <span className="text-text-tertiary">({item.reason})</span> : null}
+                    </div>
                   </div>
                 );
               })}
@@ -761,9 +798,9 @@ export function AnimePage({ navigate }: { navigate(path: string): void }) {
                       loading="lazy"
                       className="size-full object-cover transition group-hover:scale-105"
                     />
-                  ) : series.cover_asset_id && series.has_thumb ? (
+                  ) : series.cover_asset_id && (series.has_local_poster || series.has_thumb) ? (
                     <img
-                      src={`/thumb?id=${series.cover_asset_id}`}
+                      src={series.has_local_poster ? `/poster?id=${series.cover_asset_id}&c=4` : `/thumb?id=${series.cover_asset_id}`}
                       alt=""
                       loading="lazy"
                       className="size-full object-cover transition group-hover:scale-105"

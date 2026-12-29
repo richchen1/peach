@@ -11,6 +11,8 @@ import random
 import re
 import threading
 import time
+import unicodedata
+import urllib.error
 import urllib.parse
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
@@ -30,10 +32,36 @@ from .anime_words import ANIME_CHINESE_SUB_PATTERN, ANIME_COLLECTION_PATTERN, HE
 from .user_messages import UserValueError
 
 USER_AGENT = anime_metadata.USER_AGENT
+BGM_BASE = anime_metadata.BGM_BASE
+ANILIST_URL = anime_metadata.ANILIST_URL
+JIKAN_BASE = "https://api.jikan.moe/v4"
 CACHE_LOCK = anime_lookup.CACHE_LOCK
 _CACHE = anime_lookup._CACHE
 WANTS_LOCK = threading.Lock()
 
+SEARCH_TTL = anime_metadata.SEARCH_TTL
+REQUEST_TIMEOUT = anime_metadata.REQUEST_TIMEOUT
+
+_cache_get = anime_lookup.cache_get
+_cache_set = anime_lookup.cache_set
+_image_url = anime_lookup._image_url
+
+
+def _fetch_json(
+    url: str,
+    *,
+    method: str = "GET",
+    body: dict[str, Any] | None = None,
+    params: dict[str, Any] | None = None,
+) -> Any:
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "application/json",
+    }
+    with peach_proxy.http_client(timeout=REQUEST_TIMEOUT, follow_redirects=True) as client:
+        resp = client.request(method, url, json=body, params=params, headers=headers)
+        resp.raise_for_status()
+        return resp.json()
 
 def _normalize_mode(raw: object) -> str:
     return "hentai" if str(raw or "").strip().lower() == "hentai" else "anime"
@@ -68,8 +96,20 @@ def _save_wants(items: list[dict[str, Any]], mode: str = "anime") -> None:
     tmp.replace(path)
 
 
+def _want_keys(mode: str = "anime") -> set[tuple[str, int]]:
+    default_source = "anilist" if _normalize_mode(mode) == "hentai" else "bangumi"
+    keys: set[tuple[str, int]] = set()
+    for item in _load_wants(mode):
+        item_id = int(item.get("id") or 0)
+        if item_id <= 0:
+            continue
+        source = str(item.get("source") or default_source).strip().lower()
+        keys.add((source, item_id))
+    return keys
+
+
 def _want_ids(mode: str = "anime") -> set[int]:
-    return {int(item.get("id") or 0) for item in _load_wants(mode) if item.get("id")}
+    return {item_id for _, item_id in _want_keys(mode)}
 
 
 def _first(args: dict[str, Any], key: str, default: str = "") -> str:
@@ -92,6 +132,130 @@ def _int_arg(args: dict[str, Any], key: str, default: int, *, low: int = 1, high
     return max(low, min(high, value))
 
 
+def _jikan_image_url(images: Any) -> str:
+    if not isinstance(images, dict):
+        return ""
+    for fmt in ("jpg", "webp"):
+        bucket = images.get(fmt)
+        if not isinstance(bucket, dict):
+            continue
+        for key in ("large_image_url", "image_url", "small_image_url"):
+            value = bucket.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+    return ""
+
+
+def _normalize_jikan(raw: dict[str, Any], *, mode: str = "anime") -> dict[str, Any]:
+    mal_id = int(raw.get("mal_id") or 0)
+    native = str(raw.get("title_japanese") or "").strip()
+    romaji = str(raw.get("title") or "").strip()
+    english = str(raw.get("title_english") or "").strip()
+    display = native or romaji or english
+    if romaji and romaji != display:
+        secondary = romaji
+    elif english and english != display:
+        secondary = english
+    else:
+        secondary = display
+    aired = raw.get("aired") if isinstance(raw.get("aired"), dict) else {}
+    air_date = str(aired.get("from") or "").strip()[:10]
+    raw_score = raw.get("score")
+    score = round(float(raw_score), 1) if isinstance(raw_score, (int, float)) and raw_score > 0 else None
+    genres_raw = raw.get("genres") if isinstance(raw.get("genres"), list) else []
+    genres = [str(g.get("name")).strip() for g in genres_raw if isinstance(g, dict) and g.get("name")]
+    fmt = str(raw.get("type") or "").strip()
+    tags = ([fmt] + genres) if fmt else genres
+    item: dict[str, Any] = {
+        "id": mal_id,
+        "source": "jikan",
+        "title": display,
+        "original_title": secondary,
+        "air_date": air_date,
+        "score": score,
+        "votes": raw.get("scored_by") or raw.get("members"),
+        "rank": raw.get("rank"),
+        "episodes": raw.get("episodes"),
+        "cover_url": _jikan_image_url(raw.get("images")),
+        "summary": str(raw.get("synopsis") or "").strip(),
+        "tags": tags[:8],
+        "url": str(raw.get("url") or "").strip() or (f"https://myanimelist.net/anime/{mal_id}" if mal_id else ""),
+    }
+    if mode == "hentai":
+        hanime_query = urllib.parse.quote(native or romaji or display)
+        item["hanime1_url"] = f"https://hanime1.me/search?query={hanime_query}" if hanime_query else ""
+    return item
+
+
+def _search_jikan(
+    keyword: str,
+    *,
+    sort: str,
+    limit: int,
+    page: int = 1,
+    mode: str = "anime",
+    release: str = "all",
+) -> dict[str, Any]:
+    resolved_mode = _normalize_mode(mode)
+    per_page = max(1, min(int(limit), 25))
+    params: dict[str, Any] = {"page": max(1, int(page)), "limit": per_page}
+    if keyword:
+        params["q"] = keyword
+    if resolved_mode == "hentai":
+        params["genres"] = "12"
+    else:
+        params["sfw"] = "true"
+    if sort == "heat":
+        params["order_by"] = "members"
+        params["sort"] = "desc"
+    elif sort in {"score", "rank"}:
+        params["order_by"] = "score"
+        params["sort"] = "desc"
+    elif sort == "date":
+        params["order_by"] = "start_date"
+        params["sort"] = "desc"
+        if release == "upcoming":
+            params["status"] = "upcoming"
+    elif not keyword:
+        params["order_by"] = "members"
+        params["sort"] = "desc"
+
+    cache_key = f"jikan:{resolved_mode}:{keyword}:{sort}:{per_page}:{params['page']}:{release}"
+    cached = _cache_get(cache_key)
+    if cached is None:
+        try:
+            data = _fetch_json(f"{JIKAN_BASE}/anime", params=params)
+        except (httpx.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
+            return {
+                "source": "jikan",
+                "mode": resolved_mode,
+                "sort": sort,
+                "total": 0,
+                "items": [],
+                "error": str(exc),
+            }
+        raw_items = data.get("data") if isinstance(data, dict) else []
+        pagination = data.get("pagination") if isinstance(data, dict) else {}
+        items_info = pagination.get("items") if isinstance(pagination, dict) else {}
+        total = int((items_info or {}).get("total") or len(raw_items or []))
+        cached = {
+            "source": "jikan",
+            "mode": resolved_mode,
+            "sort": sort,
+            "total": total,
+            "items": [
+                _normalize_jikan(item, mode=resolved_mode)
+                for item in (raw_items or [])
+                if isinstance(item, dict)
+            ],
+        }
+        _cache_set(cache_key, cached, SEARCH_TTL)
+
+    wanted = _want_keys(resolved_mode)
+    return {
+        **cached,
+        "items": [{**item, "wanted": ("jikan", item["id"]) in wanted} for item in cached["items"]],
+    }
 def _search_anilist_hentai(
     keyword: str,
     *,
@@ -103,10 +267,10 @@ def _search_anilist_hentai(
     cached = anime_metadata.search_anilist_hentai(
         keyword, sort=sort, limit=limit, page=page, release=release,
     )
-    wanted = _want_ids("hentai")
+    wanted = _want_keys("hentai")
     return {
         **cached,
-        "items": [{**item, "wanted": item["id"] in wanted} for item in cached["items"]],
+        "items": [{**item, "wanted": ("anilist", item["id"]) in wanted} for item in cached["items"]],
     }
 
 
@@ -123,11 +287,51 @@ def _search_subjects(
     cached = anime_metadata.search_bangumi_subjects(
         keyword, sort=sort, limit=limit, offset=offset, mode=resolved_mode, extra_filter=extra_filter,
     )
-    wanted = _want_ids(resolved_mode)
+    wanted = _want_keys(resolved_mode)
     return {
         **cached,
-        "items": [{**item, "wanted": item["id"] in wanted} for item in cached["items"]],
+        "items": [{**item, "wanted": ("bangumi", item["id"]) in wanted} for item in cached["items"]],
     }
+
+
+def fetch_subject_cover_url(mode: str, subject_id: int, source: str | None = None) -> str:
+    """按条目 ID 查询 AniList（里番）、Bangumi（动漫）或 Jikan/MAL 的封面 URL，带进程内短时缓存。"""
+    resolved_mode = _normalize_mode(mode)
+    resolved_source = str(source or "").strip().lower()
+    if not subject_id or subject_id <= 0:
+        return ""
+    cache_key = f"cover:{resolved_mode}:{resolved_source or 'default'}:{int(subject_id)}"
+    cached = _cache_get(cache_key)
+    if isinstance(cached, str):
+        return cached
+    cover_url = ""
+    try:
+        if resolved_source == "jikan":
+            data = _fetch_json(f"{JIKAN_BASE}/anime/{int(subject_id)}")
+            payload = data.get("data") if isinstance(data, dict) else {}
+            if isinstance(payload, dict):
+                cover_url = _jikan_image_url(payload.get("images"))
+        elif resolved_mode == "hentai":
+            query = """
+            query ($id: Int) {
+              Media(id: $id, type: ANIME) {
+                id
+                coverImage { extraLarge large medium }
+              }
+            }
+            """
+            data = _fetch_json(ANILIST_URL, method="POST", body={"query": query, "variables": {"id": int(subject_id)}})
+            media = ((data or {}).get("data") or {}).get("Media") or {}
+            cover_obj = media.get("coverImage") if isinstance(media.get("coverImage"), dict) else {}
+            cover_url = str(cover_obj.get("extraLarge") or cover_obj.get("large") or cover_obj.get("medium") or "").strip()
+        else:
+            data = _fetch_json(f"{BGM_BASE}/v0/subjects/{int(subject_id)}")
+            if isinstance(data, dict):
+                cover_url = _image_url(data.get("images") or data.get("image"))
+    except (httpx.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError):
+        return ""
+    _cache_set(cache_key, cover_url, SEARCH_TTL)
+    return cover_url
 
 
 def q_anime_calendar(contract, args):
@@ -152,13 +356,13 @@ def q_anime_calendar(contract, args):
     cached = anime_metadata.fetch_bangumi_calendar()
     if cached.get("error"):
         return cached
-    wanted = _want_ids("anime")
+    wanted = _want_keys("anime")
     return {
         **cached,
         "days": [
             {
                 **day,
-                "items": [{**item, "wanted": item["id"] in wanted} for item in day["items"]],
+                "items": [{**item, "wanted": ("bangumi", item["id"]) in wanted} for item in day["items"]],
             }
             for day in cached["days"]
         ],
@@ -181,39 +385,114 @@ def _filter_by_release(items: list[dict[str, Any]], release: str) -> list[dict[s
     return out
 
 
-def q_anime_discover(contract, args):
-    """按热度/评分/排名/最新/随机发现动漫或里番作品（动漫走 Bangumi，里番走 AniList Hentai OVA/ONA）。"""
-    mode = _normalize_mode(_first(args, "mode", "anime"))
-    keyword = _first(args, "q")
-    sort = _first(args, "sort", "heat")
-    release = _first(args, "release", "all").lower()
-    if release not in {"all", "released", "upcoming"}:
-        release = "all"
-    limit = _int_arg(args, "limit", 24, low=1, high=50)
-    page = _int_arg(args, "page", 1, low=1, high=100)
-    seed_raw = _first(args, "seed")
-    if sort == "random":
-        active_seed = seed_raw or str(int(time.time() * 1000))
-        rng = random.Random(f"{active_seed}:{mode}:{page}:{keyword}")
-        pick_page = rng.randint(1, 20)
-        if mode == "hentai":
-            result = _search_anilist_hentai(keyword, sort="heat", limit=limit, page=pick_page)
-            items = list(result.get("items") or [])
-            if not items and pick_page != 1:
-                result = _search_anilist_hentai(keyword, sort="heat", limit=limit, page=1)
-                items = list(result.get("items") or [])
-            rng.shuffle(items)
-            return {**result, "sort": "random", "page": page, "limit": limit, "seed": active_seed, "items": items}
-        offset = (pick_page - 1) * limit
-        result = _search_subjects(keyword, sort="heat", limit=limit, offset=offset, mode=mode)
-        items = list(result.get("items") or [])
-        if not items and offset != 0:
-            result = _search_subjects(keyword, sort="heat", limit=limit, offset=0, mode=mode)
-            items = list(result.get("items") or [])
-        rng.shuffle(items)
-        return {**result, "sort": "random", "page": page, "limit": limit, "seed": active_seed, "items": items}
+_TITLE_PUNCT_RE = re.compile(r"[\s\-—–_·.,:;!?/\\()（）\[\]【】'\"「」『』]+")
+
+
+def _normalize_catalog_source(raw: object, mode: str) -> str:
+    value = str(raw or "").strip().lower()
+    if _normalize_mode(mode) == "hentai":
+        return value if value in {"anilist", "jikan", "all"} else "anilist"
+    return value if value in {"bangumi", "jikan", "all"} else "bangumi"
+
+
+def _norm_title_key(text: Any) -> str:
+    raw = str(text or "").strip()
+    if not raw:
+        return ""
+    return _TITLE_PUNCT_RE.sub("", unicodedata.normalize("NFKC", raw).casefold())
+
+
+def _item_title_keys(item: dict[str, Any]) -> list[str]:
+    keys: list[str] = []
+    for field in ("title", "original_title"):
+        key = _norm_title_key(item.get(field))
+        if key:
+            keys.append(key)
+    return keys
+
+
+def _merge_catalog_results(
+    primary: dict[str, Any],
+    secondary: dict[str, Any],
+    *,
+    sort: str,
+    limit: int,
+) -> dict[str, Any]:
+    primary_source = str(primary.get("source") or "bangumi")
+    secondary_source = str(secondary.get("source") or "jikan")
+    warnings = [str(res["error"]) for res in (primary, secondary) if res.get("error")]
+
+    primary_items = list(primary.get("items") or [])
+    seen_titles: set[str] = set()
+    for item in primary_items:
+        seen_titles.update(_item_title_keys(item))
+
+    unique_secondary: list[dict[str, Any]] = []
+    for item in secondary.get("items") or []:
+        keys = _item_title_keys(item)
+        if any(k in seen_titles for k in keys):
+            continue
+        seen_titles.update(keys)
+        unique_secondary.append(item)
+
+    if sort == "date":
+        merged = sorted(
+            [*primary_items, *unique_secondary],
+            key=lambda item: str(item.get("air_date") or ""),
+            reverse=True,
+        )
+    elif sort in {"score", "rank"}:
+        merged = sorted(
+            [*primary_items, *unique_secondary],
+            key=lambda item: (
+                item.get("score") is not None,
+                float(item.get("score") or 0.0),
+            ),
+            reverse=True,
+        )
+    else:
+        merged = []
+        max_len = max(len(primary_items), len(unique_secondary))
+        for idx in range(max_len):
+            if idx < len(primary_items):
+                merged.append(primary_items[idx])
+            if idx < len(unique_secondary):
+                merged.append(unique_secondary[idx])
+
+    if limit > 0:
+        merged = merged[:limit]
+
+    result: dict[str, Any] = {
+        "source": "all",
+        "sources": [primary_source, secondary_source],
+        "mode": primary.get("mode") or secondary.get("mode") or "anime",
+        "sort": sort,
+        "total": int(primary.get("total") or 0) + int(secondary.get("total") or 0),
+        "items": merged,
+    }
+    if warnings:
+        result["warnings"] = warnings
+    if warnings and not merged and len(warnings) >= 2:
+        result["error"] = "; ".join(warnings)
+    return result
+
+
+def _discover_primary(
+    mode: str,
+    keyword: str,
+    sort: str,
+    limit: int,
+    release: str,
+    page: int = 1,
+) -> dict[str, Any]:
     if mode == "hentai":
-        result = _search_anilist_hentai(keyword, sort=sort, limit=limit, page=page, release=release if sort == "date" else "all")
+        result = _search_anilist_hentai(
+            keyword,
+            sort=sort,
+            limit=limit,
+            page=page,
+            release=release if sort == "date" else "all",
+        )
         if sort == "date" and release != "all":
             return {**result, "release": release, "page": page, "limit": limit, "items": _filter_by_release(result.get("items") or [], release)}
         return {**result, "page": page, "limit": limit}
@@ -238,18 +517,104 @@ def q_anime_discover(contract, args):
     return {**result, "page": page, "limit": limit}
 
 
-def q_anime_online(contract, args):
-    """在线动漫或里番目录分页检索（动漫走 Bangumi，里番走 AniList Hentai OVA/ONA）。"""
+def _discover_jikan(
+    mode: str,
+    keyword: str,
+    sort: str,
+    limit: int,
+    release: str,
+    page: int = 1,
+) -> dict[str, Any]:
+    result = _search_jikan(
+        keyword,
+        sort=sort,
+        limit=limit,
+        page=page,
+        mode=mode,
+        release=release if sort == "date" else "all",
+    )
+    if sort == "date" and release != "all":
+        return {**result, "release": release, "page": page, "limit": limit, "items": _filter_by_release(result.get("items") or [], release)}
+    return {**result, "page": page, "limit": limit}
+
+
+def _discover_by_source(
+    source: str,
+    mode: str,
+    keyword: str,
+    sort: str,
+    limit: int,
+    release: str,
+    page: int,
+) -> dict[str, Any]:
+    if source == "jikan":
+        return _discover_jikan(mode, keyword, sort, limit, release, page=page)
+    if source == "all":
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            primary_future = pool.submit(_discover_primary, mode, keyword, sort, limit, release, page)
+            jikan_future = pool.submit(_discover_jikan, mode, keyword, sort, limit, release, page)
+            primary = primary_future.result()
+            secondary = jikan_future.result()
+        merged = _merge_catalog_results(primary, secondary, sort=sort, limit=limit)
+        if sort == "date":
+            merged["release"] = release
+        return {**merged, "page": page, "limit": limit}
+    return _discover_primary(mode, keyword, sort, limit, release, page=page)
+
+
+def q_anime_discover(contract, args):
+    """按热度/评分/排名/最新/随机发现动漫或里番作品（支持 Bangumi / AniList / Jikan 及聚合模式）。"""
     mode = _normalize_mode(_first(args, "mode", "anime"))
+    source = _normalize_catalog_source(_first(args, "source"), mode)
+    keyword = _first(args, "q")
+    sort = _first(args, "sort", "heat")
+    release = _first(args, "release", "all").lower()
+    if release not in {"all", "released", "upcoming"}:
+        release = "all"
+    limit = _int_arg(args, "limit", 24, low=1, high=50)
+    page = _int_arg(args, "page", 1, low=1, high=100)
+    seed_raw = _first(args, "seed")
+    if sort == "random":
+        active_seed = seed_raw or str(int(time.time() * 1000))
+        rng = random.Random(f"{active_seed}:{mode}:{source}:{page}:{keyword}")
+        pick_page = rng.randint(1, 20)
+        result = _discover_by_source(source, mode, keyword, "heat", limit, "all", pick_page)
+        items = list(result.get("items") or [])
+        if not items and pick_page != 1:
+            result = _discover_by_source(source, mode, keyword, "heat", limit, "all", 1)
+            items = list(result.get("items") or [])
+        rng.shuffle(items)
+        return {**result, "sort": "random", "page": page, "limit": limit, "seed": active_seed, "items": items}
+    return _discover_by_source(source, mode, keyword, sort, limit, release, page)
+
+
+def _online_primary(mode: str, keyword: str, sort: str, limit: int, page: int) -> dict[str, Any]:
+    if mode == "hentai":
+        return _search_anilist_hentai(keyword, sort=sort, limit=limit, page=page)
+    offset = (page - 1) * limit
+    return _search_subjects(keyword, sort=sort, limit=limit, offset=offset, mode=mode)
+
+
+def q_anime_online(contract, args):
+    """在线动漫或里番目录分页检索（支持 Bangumi / AniList / Jikan 及聚合模式）。"""
+    mode = _normalize_mode(_first(args, "mode", "anime"))
+    source = _normalize_catalog_source(_first(args, "source"), mode)
     keyword = _first(args, "q")
     sort = _first(args, "sort", "match" if keyword else "rank")
     limit = _int_arg(args, "limit", 20, low=1, high=50)
     page = _int_arg(args, "page", 1, low=1, high=100)
-    if mode == "hentai":
-        result = _search_anilist_hentai(keyword, sort=sort, limit=limit, page=page)
+    if source == "jikan":
+        result = _search_jikan(keyword, sort=sort, limit=limit, page=page, mode=mode)
         return {**result, "page": page, "limit": limit}
-    offset = (page - 1) * limit
-    result = _search_subjects(keyword, sort=sort, limit=limit, offset=offset, mode=mode)
+    if source == "all":
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            primary_future = pool.submit(_online_primary, mode, keyword, sort, limit, page)
+            jikan_future = pool.submit(_search_jikan, keyword, sort=sort, limit=limit, page=page, mode=mode)
+            primary = primary_future.result()
+            secondary = jikan_future.result()
+        merged = _merge_catalog_results(primary, secondary, sort=sort, limit=limit)
+        return {**merged, "page": page, "limit": limit}
+    result = _online_primary(mode, keyword, sort, limit, page)
     return {**result, "page": page, "limit": limit}
 
 
@@ -266,6 +631,7 @@ def w_anime_wants(contract, body):
     payload = body or {}
     mode = _normalize_mode(payload.get("mode"))
     action = str(payload.get("action") or "add").strip().lower()
+    default_source = "anilist" if mode == "hentai" else "bangumi"
     with WANTS_LOCK:
         items = _load_wants(mode)
         if action == "add":
@@ -273,18 +639,33 @@ def w_anime_wants(contract, body):
             title = str(payload.get("title") or "").strip()
             if subject_id <= 0 or not title:
                 raise UserValueError("api.playlists.nameRequired")
-            existing = next((item for item in items if int(item.get("id") or 0) == subject_id), None)
+            source = str(payload.get("source") or default_source).strip().lower()
+            existing = next(
+                (
+                    item
+                    for item in items
+                    if int(item.get("id") or 0) == subject_id
+                    and str(item.get("source") or default_source).strip().lower() == source
+                ),
+                None,
+            )
             if existing is None:
+                if source == "jikan":
+                    fallback_url = f"https://myanimelist.net/anime/{subject_id}"
+                elif source == "anilist":
+                    fallback_url = f"https://anilist.co/anime/{subject_id}"
+                else:
+                    fallback_url = f"https://bgm.tv/subject/{subject_id}"
                 entry = {
                     "id": subject_id,
-                    "source": str(payload.get("source") or "bangumi"),
+                    "source": source,
                     "title": title,
                     "original_title": str(payload.get("original_title") or "").strip(),
                     "air_date": str(payload.get("air_date") or "").strip(),
                     "score": payload.get("score"),
                     "episodes": payload.get("episodes"),
                     "cover_url": str(payload.get("cover_url") or "").strip(),
-                    "url": str(payload.get("url") or f"https://bgm.tv/subject/{subject_id}").strip(),
+                    "url": str(payload.get("url") or fallback_url).strip(),
                     "added_at": datetime.now(timezone.utc).isoformat(),
                 }
                 items.insert(0, entry)
@@ -292,7 +673,19 @@ def w_anime_wants(contract, body):
             return {"ok": True, "mode": mode, "items": items, "total": len(items)}
         if action == "remove":
             subject_id = int(payload.get("id") or 0)
-            items = [item for item in items if int(item.get("id") or 0) != subject_id]
+            raw_source = payload.get("source")
+            if raw_source is not None and str(raw_source).strip():
+                source = str(raw_source).strip().lower()
+                items = [
+                    item
+                    for item in items
+                    if not (
+                        int(item.get("id") or 0) == subject_id
+                        and str(item.get("source") or default_source).strip().lower() == source
+                    )
+                ]
+            else:
+                items = [item for item in items if int(item.get("id") or 0) != subject_id]
             _save_wants(items, mode)
             return {"ok": True, "mode": mode, "items": items, "total": len(items)}
         if action == "clear":

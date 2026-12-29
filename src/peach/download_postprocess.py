@@ -217,6 +217,15 @@ def _collection_retry_delay(state: dict, main: int) -> float | None:
     return max(delays) if delays else None
 
 
+def _complete_anime_cover(contract, task, main: int) -> bool:
+    """动漫／里番下载落地后，按 `origin` 自动补全本地封面；失败不影响入库完成。"""
+    origin = str(getattr(task, "origin", "") or "").strip()
+    if not origin.lower().startswith(("anime:", "hentai:")):
+        return False
+    from .web_anime_classify import complete_cover_for_origin
+    return complete_cover_for_origin(contract, asset_id=main, origin=origin, title=getattr(task, "title", "") or "")
+
+
 def _organize(contract, task, main: int | Sequence[int]) -> dict:
     if task.provider in LOCAL_PROVIDER_LABELS:
         return {"moved": 0, "skipped": Said("labels.downloadPostprocess.keepTorrentFiles")}
@@ -464,6 +473,7 @@ def run(contract, key: str, handle) -> dict:
             main, isolated, probed, metadata, organized = _run_anime_postprocess(
                 contract, store, task, main, folder_ids, handle
             )
+            anime_cover_added = _complete_anime_cover(contract, task, main)
         else:
             handle.progress(**stage_label("download.isolateExtras"), throttle=0)
             isolated = _isolate_ads(contract, main, folder_ids)
@@ -476,6 +486,7 @@ def run(contract, key: str, handle) -> dict:
             metadata = _collect(contract, main, handle)
             isolated += int(metadata.get('junk_isolated') or 0)
             isolated += _isolate_ads(contract, main, folder_ids)
+            anime_cover_added = _complete_anime_cover(contract, task, main)
             task = store.get(task_id)
             handle.progress(**stage_label("download.organizeFiles"), throttle=0)
             organized = _organize(contract, task, main)
@@ -502,6 +513,7 @@ def run(contract, key: str, handle) -> dict:
     NOTICES.add("download", int(main), task.code or task.display_name)
     return {"task_id": task_id, "asset_id": main, "ads_isolated": isolated, 'probed': probed,
             "metadata_candidates": int(metadata.get("candidates") or 0),
+            "anime_cover_added": bool(anime_cover_added),
             "moved": int(organized.get("moved") or 0),
             'existing_foreign_keys': int(organized.get('existing_foreign_keys') or 0),
             "organize_skipped": str(organized.get("skipped") or "")}

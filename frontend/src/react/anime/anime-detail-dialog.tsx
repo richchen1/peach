@@ -16,7 +16,7 @@ import { QueryErrorNote } from '../components/query-error-note';
 import { SourceLabel } from '../components/source-label';
 import { ErrorText, FieldLabel, Help } from '../settings/section';
 import { busyProps, useAction } from '../settings/use-action';
-import type { AnimeSubject } from './anime-sections';
+import type { AnimeMode, AnimeSubject } from './anime-sections';
 
 export interface AnimeResourceItem {
   id: string;
@@ -70,12 +70,14 @@ const RECEIPTS: Partial<Record<DownloadSubmitResult['outcome'], string>> = {
 
 export function AnimeDetailDialog({
   subject,
+  mode,
   wanted,
   busy = false,
   onToggleWant,
   onClose,
 }: {
   subject: AnimeSubject | null;
+  mode?: AnimeMode;
   wanted: boolean;
   busy?: boolean;
   onToggleWant(subject: AnimeSubject): void;
@@ -91,8 +93,9 @@ export function AnimeDetailDialog({
     >
       {subject ? (
         <AnimeDownloadBody
-          key={subject.id}
+          key={`${subject.source ?? 'bangumi'}:${subject.id}`}
           subject={subject}
+          mode={mode}
           wanted={wanted}
           busy={busy}
           onToggleWant={onToggleWant}
@@ -105,12 +108,14 @@ export function AnimeDetailDialog({
 
 function AnimeDownloadBody({
   subject,
+  mode,
   wanted,
   busy,
   onToggleWant,
   onClose,
 }: {
   subject: AnimeSubject;
+  mode?: AnimeMode;
   wanted: boolean;
   busy: boolean;
   onToggleWant(subject: AnimeSubject): void;
@@ -136,6 +141,7 @@ function AnimeDownloadBody({
         header={header}
         snapshot={downloads.data}
         subject={subject}
+        mode={mode}
         wanted={wanted}
         wantBusy={busy}
         onToggleWant={onToggleWant}
@@ -160,6 +166,7 @@ function AnimeSubmitForm({
   header,
   snapshot,
   subject,
+  mode,
   wanted,
   wantBusy,
   onToggleWant,
@@ -168,6 +175,7 @@ function AnimeSubmitForm({
   header: React.ReactNode;
   snapshot: DownloadsSnapshot;
   subject: AnimeSubject;
+  mode?: AnimeMode;
   wanted: boolean;
   wantBusy: boolean;
   onToggleWant(subject: AnimeSubject): void;
@@ -205,7 +213,8 @@ function AnimeSubmitForm({
     setSuccessText('');
   }, [subject.id, subject.title]);
 
-  const isHentai = subject.source === 'anilist';
+  const resolvedMode: AnimeMode = mode ?? (subject.source === 'anilist' ? 'hentai' : 'anime');
+  const isHentai = resolvedMode === 'hentai';
   const resources = useQuery({
     queryKey: ['anime-resources', isHentai ? 'hentai' : 'anime', source, keyword],
     queryFn: ({ signal }) =>
@@ -341,7 +350,10 @@ function AnimeSubmitForm({
             target: target.trim(),
             code: '',
             title: buildAnimeDownloadTitle(subject),
-            origin: `${subject.source === 'anilist' ? 'hentai' : 'anime'}:${subject.id}`,
+            origin:
+              subject.source === 'jikan'
+                ? `${resolvedMode}:jikan:${subject.id}`
+                : `${resolvedMode}:${subject.id}`,
           };
           try {
             const result = await apiSend<DownloadSubmitResult>(DOWNLOADS_URL, body, 'POST', signal);
@@ -481,7 +493,12 @@ function AnimeSubmitForm({
                   rel="noreferrer"
                   className="text-caption-1-medium text-text-secondary hover:text-text-primary"
                 >
-                  {isHentai ? t('catalog:anime.openAniList') : t('catalog:anime.openSource')} ↗
+                  {subject.source === 'jikan'
+                    ? t('catalog:anime.openMal')
+                    : subject.source === 'anilist'
+                    ? t('catalog:anime.openAniList')
+                    : t('catalog:anime.openSource')}{' '}
+                  ↗
                 </a>
               ) : null}
             </div>
