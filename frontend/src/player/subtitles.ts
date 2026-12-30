@@ -103,11 +103,12 @@ export class SubtitleControls {
     this.page = 'tracks';
     const tracks = this.tracks();
     const choices = [null, ...tracks];
+    const hasAssetId = typeof this.player.peachItem?.id === 'number' && this.player.peachItem.id > 0;
     const panel = this.panel(this.header(t('catalog:playerControls.subtitles'), `<button type="button" class="vjs-peach-caption-options" data-subtitle-options aria-label="${t('catalog:subtitles.options')}">${icon('settings')}</button>`) +
       `<div class="vjs-peach-panel-menu">${choices.map((track, index) => {
         const selected = track ? track.mode === 'showing' : tracks.every(row => row.mode !== 'showing');
         return `<button type="button" class="vjs-peach-menu-option" role="menuitemradio" aria-checked="${selected}" data-subtitle-track="${index}"><span class="vjs-peach-option-check">${selected ? icon('check') : ''}</span><span class="vjs-peach-option-label">${esc(track?.label || track?.language || (track ? t('catalog:playerControls.subtitles') : t('catalog:subtitles.off')))}</span></button>`;
-      }).join('')}${tracks.some(track => track.mode === 'showing') ? `<button type="button" class="vjs-peach-caption-action" data-subtitle-timing>${t('catalog:subtitles.timing')}</button>` : ''}<button type="button" class="vjs-peach-caption-action" data-file-drop data-subtitle-file>${t('catalog:subtitles.loadFile')}<small data-copy-key="shell.fileTransfer.dropHere">${t('shell:fileTransfer.dropHere')}</small></button><button type="button" class="vjs-peach-caption-action" data-subtitle-search>${t('catalog:subtitles.searchOnline')}</button></div><p class="vjs-peach-subtitle-status" data-subtitle-status role="status" hidden></p>`, () => { this.page = ''; this.panels.back() }, direction);
+      }).join('')}${tracks.some(track => track.mode === 'showing') ? `<button type="button" class="vjs-peach-caption-action" data-subtitle-timing>${t('catalog:subtitles.timing')}</button>` : ''}<button type="button" class="vjs-peach-caption-action" data-file-drop data-subtitle-file>${t('catalog:subtitles.loadFile')}<small data-copy-key="shell.fileTransfer.dropHere">${t('shell:fileTransfer.dropHere')}</small></button><button type="button" class="vjs-peach-caption-action" data-subtitle-search>${t('catalog:subtitles.searchOnline')}</button>${hasAssetId ? `<button type="button" class="vjs-peach-caption-action" data-subtitle-ai-translate>${t('catalog:subtitles.aiTranslate')}</button>` : ''}</div><p class="vjs-peach-subtitle-status" data-subtitle-status role="status" hidden></p>`, () => { this.page = ''; this.panels.back() }, direction);
     panel.querySelector<HTMLButtonElement>('[data-subtitle-options]')!.onclick = () => this.options();
     panel.querySelector('[data-subtitle-timing]')?.addEventListener('click', () => this.timing());
     const fileButton = panel.querySelector<HTMLButtonElement>('[data-subtitle-file]')!;
@@ -121,6 +122,7 @@ export class SubtitleControls {
     fileButton.ondragleave = drop.onDragLeave;
     fileButton.ondrop = drop.onDrop;
     panel.querySelector<HTMLButtonElement>('[data-subtitle-search]')!.onclick = () => { void this.searchPanel() };
+    panel.querySelector<HTMLButtonElement>('[data-subtitle-ai-translate]')?.addEventListener('click', () => { void this.startAiTranslate() });
     panel.querySelectorAll<HTMLButtonElement>('[data-subtitle-track]').forEach(button => {
       button.onclick = () => { this.select(choices[Number(button.dataset.subtitleTrack)]!); this.show(0) };
     });
@@ -245,7 +247,8 @@ export class SubtitleControls {
     const query = String(item?.code || item?.title || String(item?.name || '').replace(/\.(mp4|mkv|avi|mov|webm|m4v|ts|wmv)$/i, '')).trim().slice(0, 200);
     if (query !== this.query) { this.query = query; this.offset = 0; this.results = []; this.searched = false }
     const panel = this.panel(this.header(t('catalog:subtitles.searchOnline')) + '<div class="vjs-peach-subtitle-search"><p class="vjs-peach-subtitle-status" data-subtitle-status role="status" hidden></p><div data-subtitle-results></div><a href="https://www.subtitlecat.com" target="_blank" rel="noopener noreferrer">' + t('catalog:subtitles.providedBy') + icon('external-link', 'ui-externalmark') + '</a></div>', () => { this.request?.abort(); this.show(-1) });
-    if (query.length < 3) { this.status(t('catalog:subtitles.nothingToSearch')); return }
+    const minLength = /[\u3040-\u30ff\u4e00-\u9fff]/.test(query) ? 2 : 3;
+    if (query.length < minLength) { this.status(t('catalog:subtitles.nothingToSearch')); return }
     if (this.searched) this.searchResults(panel);
     else void this.runSearch(panel, 0);
   }
@@ -279,6 +282,69 @@ export class SubtitleControls {
         list.querySelector<HTMLButtonElement>('[data-subtitle-retry]')!.onclick = () => { void this.runSearch(panel, offset) };
       }
     } finally { panel.removeAttribute('aria-busy'); if (trigger) setActionBusy(trigger, false); list.inert = false }
+  }
+
+  private async startAiTranslate() {
+    const item = this.player.peachItem;
+    const assetId = typeof item?.id === 'number' ? item.id : 0;
+    if (!assetId) return;
+    const signal = this.busy(), generation = this.generation;
+    const query = String(item?.title || item?.name || '').replace(/\.(mp4|mkv|avi|mov|webm|m4v|ts|wmv)$/i, '').trim().slice(0, 200);
+    this.status(t('catalog:subtitles.aiTranslatingExtract'), false, true);
+    type TranslateStatus = {
+      status: 'idle' | 'running' | 'complete' | 'failed';
+      phase: string;
+      done_chunks: number;
+      total_chunks: number;
+      source_kind: string;
+      source_label: string;
+      vtt: string;
+      error: string;
+      error_code: string;
+    };
+    const showError = (res: TranslateStatus) => {
+      if (res.error_code === 'no_foreign_subtitle') this.status(t('catalog:subtitles.aiTranslateNoSource'), true);
+      else if (res.error_code === 'no_ai_configured') this.status(t('catalog:subtitles.aiTranslateNoAi'), true);
+      else this.status(t('catalog:subtitles.aiTranslateFailed', { error: res.error || res.error_code || '' }), true);
+    };
+    try {
+      let state = await api('/api/subtitles/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ asset_id: assetId, target_language: 'zh-Hans', query }),
+        signal,
+      }) as TranslateStatus;
+      while (state.status === 'running' && !signal.aborted && generation === this.generation) {
+        if (state.phase === 'translating' && state.total_chunks > 0) {
+          this.status(t('catalog:subtitles.aiTranslatingChunk', { done: state.done_chunks, total: state.total_chunks }), false, true);
+        } else if (state.phase === 'transcribing') {
+          this.status(t('catalog:subtitles.aiTranslatingTranscribe'), false, true);
+        } else {
+          this.status(t('catalog:subtitles.aiTranslatingExtract'), false, true);
+        }
+        await new Promise<void>(resolve => {
+          const timer = window.setTimeout(resolve, 1000);
+          signal.addEventListener('abort', () => { window.clearTimeout(timer); resolve() }, { once: true });
+        });
+        if (signal.aborted || generation !== this.generation) return;
+        state = await api(`/api/subtitles/translate?asset_id=${assetId}`, { signal }) as TranslateStatus;
+      }
+      if (signal.aborted || generation !== this.generation) return;
+      if (state.status === 'complete' && state.vtt) {
+        const fileName = `AI-ZH-${assetId}.vtt`;
+        await this.session.import(state.vtt, fileName, `file:ai-zh-${assetId}.vtt`, signal);
+        if (!signal.aborted && generation === this.generation) {
+          this.show(0);
+          this.status(t('catalog:subtitles.aiTranslateDone', { source: state.source_label || state.source_kind || 'AI' }));
+        }
+        return;
+      }
+      showError(state);
+    } catch (error) {
+      if (!signal.aborted && generation === this.generation) {
+        this.status(t('catalog:subtitles.aiTranslateFailed', { error: error instanceof Error ? error.message : '' }), true);
+      }
+    }
   }
 
   private async showFiles(result: SearchResult) {

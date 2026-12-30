@@ -3,6 +3,7 @@ import { ActionSpinner } from '../components/action-spinner';
 import { useEffect, useRef, useState } from 'react';
 import { RiSearchLine } from '@remixicon/react';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
+import { Checkbox } from '@/components/base/checkbox/checkbox';
 import { Input } from '@/components/base/input/input';
 import { Select, SelectItem } from '@/components/base/select/select';
 import { apiGet, errorMessage } from '../../api';
@@ -68,8 +69,16 @@ function preferredGoal(reason: string | undefined): string {
   return 'quality';
 }
 
-export function ResourceSearch({ initialCode, reason, choose, onSearch, onWork }: {
+export interface SelectedCandidate {
+  id: string; uri: string; name: string;
+}
+
+export function ResourceSearch({ initialCode, reason, choose, selectedIds, onToggle, onSelectAll, onClearSelected, onSearch, onWork }: {
   initialCode: string; reason?: string; choose(uri: string, code: string): void;
+  selectedIds?: string[];
+  onToggle?(item: SelectedCandidate, code: string): void;
+  onSelectAll?(items: SelectedCandidate[], code: string): void;
+  onClearSelected?(): void;
   onSearch?(code: string): void; onWork?(work: DownloadPrefill | null, error?: string): void;
 }) {
   const [code, setCode] = useState(initialCode);
@@ -162,18 +171,55 @@ export function ResourceSearch({ initialCode, reason, choose, onSearch, onWork }
           ? t('manage:resourceSearch.noResultsFromAvailable') : t('manage:resourceSearch.noResults')}
       </Help> : null}
       {result ? <ResourceWarningNotes result={result} onRetry={retrySource} busy={action.busy} /> : null}
-      {result?.items.length ? <ul className="flex min-w-0 flex-col gap-4">
-        {result.items.map((item) => <li key={item.id} className="flex min-w-0 flex-col gap-2 border-t border-separator-border pt-4">
-          <p className="break-words text-body-2-medium text-text-primary">{item.name}</p>
-          <Help>{[item.size > 0 ? `${(item.size / 1024 ** 3).toFixed(2)} GiB` : t('manage:resourceSearch.sizeNotFound'), item.seeders >= 0 ? t('manage:resourceSearch.seeders', { count: item.seeders }) : t('manage:resourceSearch.seedersNotFound'),
-            item.resolution ? `${item.resolution}p` : '', item.codec, item.chinese ? t('manage:shared.chineseSubs') : '',
-            item.uncensored ? t('manage:shared.uncensored') : ''].filter(Boolean).join(' · ')}
-            {item.origins.map(origin => <span key={origin} className="inline-flex items-center gap-1.5"> · <ScrapeSourceLabel source={resourceSourceKey(origin)} label={origin} /></span>)}</Help>
-          <div><Button type="button" variant="secondary" onClick={() => {
-            choose(item.uri, searched); setSelected(item.id);
-          }}>{selected === item.id ? t('manage:resourceSearch.magnetFilled') : t('manage:resourceSearch.useTorrent')}</Button></div>
-        </li>)}
-      </ul> : null}
+      {result?.items.length ? (() => {
+        const multi = Boolean(onToggle);
+        const picked = new Set(selectedIds ?? []);
+        const selectedCount = result.items.filter(item => picked.has(item.id)).length;
+        const allSelected = selectedCount === result.items.length;
+        return <div className="flex min-w-0 flex-col gap-3">
+          {multi && result.items.length > 1 ? <div className="flex flex-wrap items-center justify-between gap-2 border-t border-separator-border pt-3">
+            <Help>{selectedCount > 0 ? t('manage:resourceSearch.selectedCount', { count: selectedCount }) : ''}</Help>
+            <div className="flex flex-wrap gap-2">
+              {onSelectAll && !allSelected ? <Button type="button" variant="secondary" size="small"
+                onClick={() => onSelectAll(result.items.map(item => ({ id: item.id, uri: item.uri, name: item.name })), searched)}>
+                {t('manage:resourceSearch.selectAll')}
+              </Button> : null}
+              {onClearSelected && selectedCount > 0 ? <Button type="button" variant="secondary" size="small"
+                onClick={onClearSelected}>
+                {t('manage:resourceSearch.clearSelected')}
+              </Button> : null}
+            </div>
+          </div> : null}
+          <ul className="flex min-w-0 flex-col gap-4">
+            {result.items.map((item) => {
+              const isSelected = multi ? picked.has(item.id) : selected === item.id;
+              const toggle = () => {
+                if (onToggle) {
+                  onToggle({ id: item.id, uri: item.uri, name: item.name }, searched);
+                } else {
+                  choose(item.uri, searched);
+                  setSelected(item.id);
+                }
+              };
+              return <li key={item.id} className="flex min-w-0 flex-col gap-2 border-t border-separator-border pt-4">
+                <div className="flex min-w-0 items-start gap-2.5">
+                  {multi ? <Checkbox size="sm" aria-label={item.name} isSelected={isSelected} onChange={toggle}
+                    className="mt-0.5 shrink-0" /> : null}
+                  <p className="min-w-0 flex-1 break-words text-body-2-medium text-text-primary">{item.name}</p>
+                </div>
+                <Help>{[item.size > 0 ? `${(item.size / 1024 ** 3).toFixed(2)} GiB` : t('manage:resourceSearch.sizeNotFound'), item.seeders >= 0 ? t('manage:resourceSearch.seeders', { count: item.seeders }) : t('manage:resourceSearch.seedersNotFound'),
+                  item.resolution ? `${item.resolution}p` : '', item.codec, item.chinese ? t('manage:shared.chineseSubs') : '',
+                  item.uncensored ? t('manage:shared.uncensored') : ''].filter(Boolean).join(' · ')}
+                  {item.origins.map(origin => <span key={origin} className="inline-flex items-center gap-1.5"> · <ScrapeSourceLabel source={resourceSourceKey(origin)} label={origin} /></span>)}</Help>
+                <div><Button type="button" variant="secondary" onClick={toggle}>
+                  {multi ? (isSelected ? t('manage:resourceSearch.selected') : t('manage:resourceSearch.useTorrent'))
+                    : (isSelected ? t('manage:resourceSearch.magnetFilled') : t('manage:resourceSearch.useTorrent'))}
+                </Button></div>
+              </li>;
+            })}
+          </ul>
+        </div>;
+      })() : null}
     </form>
   );
 }

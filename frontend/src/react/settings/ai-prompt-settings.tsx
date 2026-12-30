@@ -50,7 +50,7 @@ export function AIPromptEditor({ scope, prompt, busy, divided, readOnly }: {
     </> : prompt.limit === undefined ? (prompt.error ? null : <Help role="status">{promptCopy('loading')}</Help>) : <>
       <Help><span data-copy-key={'settings.aiLibrary.prompts.descriptions.' + scope}>{promptCopy('descriptions.' + scope)}</span></Help>
       <Textarea label={label} value={prompt.value} onChange={prompt.onChange} isDisabled={busy}
-        rows={8} maxLength={prompt.limit} showCount resize="vertical" />
+        rows={8} autoResize maxRows={24} maxLength={prompt.limit} showCount resize="none" />
     </>}
   </Stack>;
 }

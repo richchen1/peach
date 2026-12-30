@@ -535,6 +535,14 @@ def _anime_and_jav_filters(contract: WebContract, args, *, trash: bool):
         hentai_clause, hentai_par = media_libraries.hentai_predicate()
         where.append(hentai_clause)
         par.extend(hentai_par)
+    if args.get("movie") == "1":
+        from .web_movie import movie_predicate
+        from .web_settings import anime_keywords
+        movie_clause, movie_par = movie_predicate(
+            settings_file.active(), anime_keywords=anime_keywords(contract)
+        )
+        where.append(movie_clause)
+        par.extend(movie_par)
     if args.get("jav") == "1":
         from .web_settings import anime_keywords
         where.append(JAV_ASSET_PREDICATE)
@@ -2093,7 +2101,7 @@ def write_item_tag(c, aid: int, operation: str, raw: str, *, ai_review: dict | N
 
 
 def q_anime_series(contract: WebContract, args):
-    """动漫专区的系列列表：聚合动漫媒体库以及命中动漫关键词规则的可见视频。"""
+    """动漫专区的系列列表：按 mode（anime / hentai / 空）区分常规动漫与里番。"""
     from .web_settings import anime_keywords
     config = settings_file.active()
     keywords = anime_keywords(contract)
@@ -2101,12 +2109,24 @@ def q_anime_series(contract: WebContract, args):
     configured = has_library or bool(keywords)
     if not configured:
         return {"configured": False, "has_library": False, "keywords": list(keywords), "items": []}
-    clause, params = media_libraries.anime_predicate(config, keywords=keywords)
+    raw_mode = args.get("mode")
+    mode = (raw_mode[0] if isinstance(raw_mode, list) else raw_mode) or ""
+    mode = str(mode).strip().lower()
+    if mode == "hentai":
+        clause, params = media_libraries.hentai_predicate()
+    elif mode == "anime":
+        anime_clause, anime_par = media_libraries.anime_predicate(config, keywords=keywords)
+        not_hentai_clause, not_hentai_par = media_libraries.hentai_predicate(negate=True)
+        clause = f"({anime_clause}) AND ({not_hentai_clause})"
+        params = [*anime_par, *not_hentai_par]
+    else:
+        clause, params = media_libraries.anime_predicate(config, keywords=keywords)
     with contract.read_connection() as c:
         rows = c.execute(
             f"""
             SELECT e.id, e.canonical_name AS name,
                    COUNT(DISTINCT a.id) AS count,
+                   GROUP_CONCAT(DISTINCT a.id) AS asset_ids,
                    COALESCE(
                      MIN(CASE WHEN a.snapshot_path IS NOT NULL THEN a.id END),
                      MIN(a.id)
@@ -2122,9 +2142,44 @@ def q_anime_series(contract: WebContract, args):
             """,
             params,
         ).fetchall()
+        cover_rows = c.execute(
+            f"""
+            SELECT ae.entity_id, a.id, a.code
+            FROM asset_entity ae
+            JOIN entity e ON e.id = ae.entity_id
+            JOIN asset a ON a.id = ae.asset_id
+            WHERE e.kind = 'series' AND {VISIBLE_CATALOG_ASSET} AND ({clause})
+            ORDER BY ae.entity_id, a.id
+            """,
+            params,
+        ).fetchall()
+    series_cover: dict[int, str] = {}
+    for eid, aid, code in cover_rows:
+        eid_int = int(eid)
+        if eid_int in series_cover:
+            continue
+        key = artwork_key(int(aid), code)
+        if contract.has_cover(key):
+            ver = contract.cover_version(key)
+            url = f"/cover?code={key}&thumb=2"
+            series_cover[eid_int] = f"{url}&v={ver}" if ver else url
     items = []
     for row in rows:
         item = dict(row)
+        raw_ids = str(item.pop("asset_ids", "") or "")
+        asset_ids = [int(x) for x in raw_ids.split(",") if x.isdigit()]
+        poster_id = next(
+            (aid for aid in sorted(asset_ids) if (contract.poster_root / f"{aid}_4.jpg").is_file()),
+            None,
+        )
+        if poster_id is not None:
+            item["cover_asset_id"] = poster_id
+            item["has_local_poster"] = True
+        else:
+            item["has_local_poster"] = False
         item["has_thumb"] = bool(item["has_thumb"])
+        cover_url = series_cover.get(int(item["id"]), "")
+        item["cover_url"] = cover_url
+        item["has_cover"] = bool(cover_url)
         items.append(item)
     return {"configured": True, "has_library": has_library, "keywords": list(keywords), "items": items}

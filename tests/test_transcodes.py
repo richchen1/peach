@@ -799,3 +799,41 @@ class TranscodeServiceTests(unittest.TestCase):
             self.assertTrue(process.killed)
             self.assertEqual(registry.registered, ("s1", process))
             self.assertEqual(registry.unregistered, ("s1", process))
+
+    def test_non_faststart_mp4_routes_to_hls_copy_without_original_trial(self):
+        """`moov` 在 `mdat` 之后的 MP4：判为需转换、不做原文件试播，走 HLS 原样复制且不触发整片转码。"""
+        from peach import mp4index, mp4repair
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fast = root / "fast.mp4"
+            fast.write_bytes(minimal_mp4(timescale=1000, sample_delta=400, samples=12, keyframe_every=6))
+
+            blob = fast.read_bytes()
+            moov_start, moov_stop = next(
+                (body - 8, stop) for kind, body, stop in mp4index._iter_boxes(blob, 0, len(blob))
+                if kind == b"moov"
+            )
+            moov = blob[moov_start:moov_stop]
+            root_box = mp4repair._Box(b"moov", None, mp4repair._parse(moov, 8, len(moov)))
+            mp4repair._shift_chunk_offsets(root_box, -len(moov))
+            tail = root / "tail.mp4"
+            tail.write_bytes(blob[:moov_start] + blob[moov_stop:] + root_box.serialize())
+
+            self.assertTrue(mp4index.is_faststart(fast))
+            self.assertFalse(mp4index.is_faststart(tail))
+
+            streams = [
+                {"codec_type": "video", "codec_name": "h264", "codec_tag_string": "avc1",
+                 "pix_fmt": "yuv420p", "has_b_frames": 0},
+                {"codec_type": "audio", "codec_name": "aac"},
+            ]
+            commands = []
+            service = TranscodeService(_Resolver(root / "ffmpeg.exe", root / "ffprobe.exe"), root / "cache")
+            with patch("peach.transcodes.subprocess.Popen", _media_process(commands, streams, duration=60)):
+                self.assertFalse(service.requires_conversion(fast))
+                self.assertTrue(service.requires_conversion(tail))
+                self.assertFalse(service.original_playable(tail))
+                self.assertFalse(service.decode_order_timestamps(tail))
+                self.assertEqual(service.hls_mode(tail), "copy")
+                path, transcoded = service.browser_path(1, tail)
+                self.assertEqual((path, transcoded), (tail, False))

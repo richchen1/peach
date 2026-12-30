@@ -866,7 +866,10 @@ def create_app(
         after_ingest=contract.cache_bust,
     )
     # 云下载：远端完成后的文件由推送发现登记，这里只对账与兜底定向登记。凭据只在本机。
-    from .download_postprocess import enqueue as enqueue_download_postprocess
+    from .download_postprocess import (enqueue as enqueue_download_postprocess,
+                                       register_anime_cover_completer)
+    from .web_anime_classify import complete_cover_for_origin
+    register_anime_cover_completer(complete_cover_for_origin)
     downloads = build_download_service(
         database=database, state_root=settings.follow_state_root,
         credentials=credential_store_for(settings.secrets_root,
