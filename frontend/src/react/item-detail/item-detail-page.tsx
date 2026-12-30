@@ -549,10 +549,10 @@ function ItemTitle({ item, queue, helpers, actions, onStatus, deleteAction }: {
             </span>
           ) : null}
           {item.location === 'online' ? null : <SourceTools id={item.id} code={item.code || ''} actions={actions} onStatus={onStatus} />}
-          {!item.disposal && (item.medium || 'video') === 'video' ? <LibraryAIPanel key={item.id} id={item.id} code={item.code}
-            cover={coverUrl(item, 2)} onSaved={() => { void queryClient.invalidateQueries({ queryKey: itemKey(item.id) }); }} /> : null}
           {!item.disposal && (item.medium || 'video') === 'video' && item.location !== 'online' && !String(item.name || '').toLowerCase().endsWith('.iso')
             ? <DemosaicAction key={`demosaic:${item.id}`} id={item.id} onStatus={onStatus} onToast={actions.toast} /> : null}
+          {!item.disposal && (item.medium || 'video') === 'video' ? <LibraryAIPanel key={item.id} id={item.id} code={item.code}
+            cover={coverUrl(item, 2)} onSaved={() => { void queryClient.invalidateQueries({ queryKey: itemKey(item.id) }); }} /> : null}
           <ItemEditButton item={item} helpers={helpers} onSaved={(saved) => {
             applySavedItem(saved);
             actions.toast(t('catalog:itemEdit.saved'));
