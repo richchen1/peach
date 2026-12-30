@@ -908,6 +908,82 @@ def move(source, target, case_only=False, rename=True):
     return 'ok'
 
 
+#: AI 去码分块拷贝与暂存的块大小（8 MiB）。
+DEMOSAIC_CHUNK = 8 << 20
+DEMOSAIC_TMP_SUFFIX = '.peach-demosaic.tmp'
+
+
+def demosaic_copy(src, dst, progress=None) -> int:
+    """按 8 MiB 分块把 `src` 复制到 `dst`，每块报一次已复制字节数。失败时删掉半成品。"""
+    source, destination = Path(src), Path(dst)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    copied = 0
+    try:
+        with open(source, 'rb') as reader, open(destination, 'wb') as writer:
+            while chunk := reader.read(DEMOSAIC_CHUNK):
+                writer.write(chunk)
+                copied += len(chunk)
+                if progress is not None:
+                    progress(copied)
+        if destination.stat().st_size != source.stat().st_size:
+            raise CodedOSError(errno.EIO, 'errors.mediaIo.readerFailed', filename=str(destination))
+    except BaseException:
+        destination.unlink(missing_ok=True)
+        raise
+    return copied
+
+
+def demosaic_stage(src, target, progress=None) -> str:
+    """按 8 MiB 分块写到 `target.peach-demosaic.tmp`，再原子改名为 `target`；绝不覆盖已有文件。"""
+    source, destination = Path(src), Path(target)
+    if destination.exists():
+        raise FileExistsError(errno.EEXIST, 'Target file already exists', str(destination))
+    staged = destination.with_name(destination.name + DEMOSAIC_TMP_SUFFIX)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    copied = 0
+    try:
+        with open(source, 'rb') as reader, open(staged, 'wb') as writer:
+            while chunk := reader.read(DEMOSAIC_CHUNK):
+                writer.write(chunk)
+                copied += len(chunk)
+                if progress is not None:
+                    progress(copied)
+        if staged.stat().st_size != source.stat().st_size:
+            raise CodedOSError(errno.EIO, 'errors.mediaIo.readerFailed', filename=str(staged))
+        if destination.exists():
+            raise FileExistsError(errno.EEXIST, 'Target file already exists', str(destination))
+        os.replace(staged, destination)
+    except BaseException:
+        staged.unlink(missing_ok=True)
+        raise
+    return str(destination)
+
+
+def demosaic_unstage(target) -> None:
+    """删掉 `demosaic_stage` 留下的临时文件；不存在就忽略。"""
+    destination = Path(target)
+    destination.with_name(destination.name + DEMOSAIC_TMP_SUFFIX).unlink(missing_ok=True)
+
+
+def demosaic_copy_file(src, dst) -> bool:
+    """复制小文件（如字幕 sidecar）；目标已存在则跳过并返回 False。"""
+    source, destination = Path(src), Path(dst)
+    if destination.exists():
+        return False
+    staged = destination.with_name(destination.name + DEMOSAIC_TMP_SUFFIX)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        shutil.copyfile(source, staged)
+        if destination.exists():
+            staged.unlink(missing_ok=True)
+            return False
+        os.replace(staged, destination)
+    except BaseException:
+        staged.unlink(missing_ok=True)
+        raise
+    return True
+
+
 #: `MountWorker` 能执行的操作：名字 → (模块, 函数)，在子进程里用到时才导入。
 #: 带 `progress` 参数的操作中途报进度，父进程据此重新计时。
 SERVED = {
@@ -922,6 +998,10 @@ SERVED = {
     'stage': ('peach.mp4recover', 'stage_replacement'),
     'swap': ('peach.mp4recover', 'swap_in'),
     'unstage': ('peach.mp4recover', 'discard_staged'),
+    'demosaic_copy': ('peach.media_io', 'demosaic_copy'),
+    'demosaic_stage': ('peach.media_io', 'demosaic_stage'),
+    'demosaic_unstage': ('peach.media_io', 'demosaic_unstage'),
+    'demosaic_copy_file': ('peach.media_io', 'demosaic_copy_file'),
 }
 
 

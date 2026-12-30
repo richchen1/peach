@@ -36,6 +36,7 @@ import { activityKind } from '../../activity-kinds';
 import { DataTableFooter } from '../components/table-controls';
 import { Disclosure } from '../settings/section';
 import { BackgroundIssues } from './background-issues';
+import { DemosaicPanel } from './demosaic-panel';
 import { DownloadsPanel } from './downloads-panel';
 import { IndexSearch } from '../index/index-search';
 import { ErrorDetails, ErrorExcerpt } from './error-excerpt';
@@ -404,6 +405,7 @@ export function ActivityPage() {
     <TaskControlFeedback>
       <BackgroundIssues />
       <TaskRuns />
+      <DemosaicPanel />
       <DownloadsPanel />
     </TaskControlFeedback>
   </Page>;

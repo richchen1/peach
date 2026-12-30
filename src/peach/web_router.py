@@ -134,6 +134,9 @@ from .web_follow import (
 from .web_links import w_links, w_links_check, w_links_prune
 from .web_library_processing import q_library_processing, q_library_processing_issues, w_library_processing
 from .web_media_repair import q_media_repair, w_media_repair
+from .web_demosaic import (
+    q_demosaic_jobs, q_demosaic_settings, w_demosaic_enqueue, w_demosaic_queue, w_demosaic_settings,
+)
 from .web_organize import (
     q_organize, q_organize_example, w_organize_apply, w_organize_preview, w_organize_rollback,
 )
@@ -460,6 +463,8 @@ GET_HANDLERS = {
     "/api/links/prune": lambda contract, args: contract.link_prune_job.snapshot() or {"status": "idle"},
     "/api/resource-sync/apply": lambda contract, args: contract.resource_apply_job.snapshot() or {"status": "idle"},
     "/api/media-repair": q_media_repair,
+    "/api/demosaic/settings": q_demosaic_settings,
+    "/api/demosaic/jobs": q_demosaic_jobs,
     "/api/orphan-records": q_orphan_records,
     "/api/organize": q_organize,
     "/api/organize/example": q_organize_example,
@@ -591,6 +596,9 @@ POST_HANDLERS = {
     "/api/resource-sync/scan": w_resource_sync_scan,
     "/api/resource-sync/apply": w_resource_sync_apply,
     "/api/media-repair": w_media_repair,
+    "/api/demosaic/settings": w_demosaic_settings,
+    "/api/demosaic/enqueue": w_demosaic_enqueue,
+    "/api/demosaic/queue": w_demosaic_queue,
     "/api/review/decision": w_review_decision,
     "/api/review/genre": w_review_genre,
     "/api/review/auto-landings/revert": w_auto_landing_revert,
@@ -621,6 +629,8 @@ READ_ONLY_POST_ROUTES = frozenset({
     "/api/links/check",
     # 修复只写 `transcode_root` 里的边车，那是本机缓存，不是账本。
     "/api/media-repair",
+    # 去码设置存于 state/demosaic.json，不碰 ledger.db。
+    "/api/demosaic/settings",
     # 整理的预览只出一份计划 CSV，不动文件也不改账本；执行与回滚不在这里。
     "/api/organize/preview",
     # 人脸模型存在本机 tools 目录，取一次不碰账本。

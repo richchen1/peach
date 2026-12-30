@@ -710,6 +710,7 @@
     "studio-mark": "Label site and logo fill-in",
     "taste-refresh": "Taste analysis",
     "timeline-thumbnails": "Video thumbnail fetch",
+    "video-demosaic": "AI video demosaic",
     "upgrade-library": "Metadata auto-repair",
     "upgrade-repairs": "Auto-repair",
     "want-scrape": "Wanted metadata fetch",
@@ -796,6 +797,16 @@
       "repair": "Repairing",
       "done": "Done",
       "readTimestamps": "Reading frame timestamps"
+    },
+    "demosaic": {
+      "prepare": "Preparing demosaic",
+      "copyIn": "Copying source video locally",
+      "process": "Running AI demosaic",
+      "muxAudio": "Muxing audio and output",
+      "verify": "Verifying output video",
+      "copyOut": "Writing output video back",
+      "ingest": "Importing and probing media",
+      "done": "Completed"
     },
     "organize": {
       "checkingPlan": "Checking the plan",
@@ -3117,6 +3128,29 @@
       "readTimedOut": "Reading the media directory or companion files timed out and was skipped. You can retry",
       "readerFailed": "The media reader process didn't finish"
     },
+    "demosaic": {
+      "invalidPreset": "Preset must be one of {{choices}}",
+      "invalidEncoder": "Encoder must be one of {{choices}}",
+      "invalidDetectionModel": "Detection model must be one of {{choices}}",
+      "invalidDetectionThreshold": "Detection threshold must be between 0.1 and 0.9",
+      "invalidSuffix": "Output suffix must be non-empty and cannot contain path separators or illegal characters",
+      "invalidCopySubtitles": "copy_subtitles must be a boolean",
+      "invalidPath": "{{field}} must be text",
+      "notConfigured": "AI demosaic engine is not configured or model weights are missing. Configure it in Settings → Media Libraries → AI Demosaic",
+      "smbUnsupported": "Videos on SMB shares are not supported yet",
+      "noValidAssets": "None of the selected items are eligible local videos",
+      "lowDiskSpace": "Not enough free space in {{path}}: {{free_gb}} GB free, {{required_gb}} GB required",
+      "ffprobeMissing": "ffprobe is not available to verify the output video",
+      "verifyFailed": "Output video verification failed: {{reason}}",
+      "cliFailed": "Lada demosaic process failed (exit code {{code}})",
+      "outputMissing": "Output video file was not produced",
+      "outputExists": "Target file {{name}} already exists; skipped to avoid overwriting",
+      "copyOutFailedSaved": "Failed to upload output ({{error}}). Local file preserved at: {{path}}",
+      "invalidAction": "Unsupported queue action",
+      "invalidAssetIds": "Provide a valid list of video IDs",
+      "invalidAssetId": "Provide a valid video ID",
+      "assetMissing": "Video record not found"
+    },
     "webStats": {
       "tasteNotFound": "Taste analysis not found",
       "tasteReadStopped": "Taste reading stopped"
@@ -4237,6 +4271,8 @@
       "gpuShared": "GPU use by the shared server process can't be attributed to this run",
       "readingMissing": "Resource readings from the running device unavailable",
       "transferMissing": "Transfer readings from the running device unavailable",
+      "vramUnavailable": "Task VRAM usage unavailable",
+      "memoryUnavailable": "Task memory usage unavailable",
       "network": {
         "cloudMount": "Cloud drive mount caching and read-ahead hide the real speed per task",
         "smb": "SMB caching and read-ahead hide the real speed per task",

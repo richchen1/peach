@@ -65,6 +65,7 @@
     "addToPlaylist": "加入播放列表",
     "clearSelection": "取消",
     "deletePermanently": "彻底删除",
+    "demosaic": "AI 去码",
     "label": "所选项目操作",
     "markWatched": "标记已看",
     "notJunk": "不是垃圾",
@@ -303,6 +304,19 @@
     "reload": "重新读取",
     "startFailed": "诊断导出未启动",
     "statusNotFound": "服务未返回导出任务编号"
+  },
+  "demosaicPanel": {
+    "title": "AI 去马赛克",
+    "presetStandard": "标准",
+    "presetFast": "快速",
+    "speedFps": "{{fps}} fps",
+    "eta": "剩余 {{remaining}}",
+    "tempDisk": "临时盘 · 已用 {{used}} · 剩余 {{free}}",
+    "lowTempDisk": "临时盘可用空间不足（剩余 {{free}}），请及时清理。",
+    "queueTitle": "待处理队列（{{count, number}}）",
+    "clearQueue": "清空队列",
+    "remove": "移除",
+    "recentTitle": "最近结果"
   },
   "downloadsPanel": {
     "allDownloads": "查看全部下载",

@@ -9,6 +9,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { ActivityPage } from '../../src/react/activity/activity-page';
 import { BACKGROUND_ISSUES_URL, type BackgroundIssue } from '../../src/react/activity/background-issues';
 import { DOWNLOADS_URL } from '../../src/react/activity/downloads-panel';
+import { DEMOSAIC_JOBS_URL, DEMOSAIC_QUEUE_URL, type DemosaicJobsSnapshot } from '../../src/react/settings/demosaic-settings';
 import { ErrorExcerpt } from '../../src/react/activity/error-excerpt';
 import { AnimatedNumber } from '../../src/react/components/animated-number';
 import {
@@ -78,12 +79,33 @@ const resources = (overrides: Partial<TaskResourcesPayload> = {}): TaskResources
 /* 云下载段自己取 `/api/downloads`，「需要处理」自己取 `/api/background-issues`。这里的用例只数
    任务中心的请求，那两路另答：云下载回空表、后台问题回 `issues` 当前那一份（默认没有），两段就不画。 */
 const DOWNLOADS_IDLE: DownloadsSnapshot = { available: true, providers: [], tasks: [] };
+const DEMOSAIC_IDLE: DemosaicJobsSnapshot = {
+  ok: true, status: 'idle', job_id: '', run_id: null, stage: '', stage_code: '',
+  current: null, queue: [], completed: 0, failed: 0, total: 0, recent: [],
+  resources: {
+    cpu: null, gpu: null, vram: null, memory: null, network: null, sampled_at: '',
+    temp_disk: { path: 'C:\\Temp', used_bytes: 0, free_bytes: 50 * 1024 ** 3, total_bytes: 100 * 1024 ** 3 },
+  },
+};
+let demosaicSnapshot: DemosaicJobsSnapshot = DEMOSAIC_IDLE;
+const demosaicPosts: unknown[] = [];
 let issues: BackgroundIssue[] = [];
 const issuePosts: string[] = [];
-afterEach(() => { issues = []; issuePosts.length = 0 });
+afterEach(() => { issues = []; issuePosts.length = 0; demosaicSnapshot = DEMOSAIC_IDLE; demosaicPosts.length = 0 });
 function stubFetch(tasks: (input: string, init?: RequestInit) => Promise<unknown>) {
   vi.stubGlobal('fetch', (input: string, init?: RequestInit) => {
     if (input.startsWith(DOWNLOADS_URL)) return Promise.resolve({ ok: true, status: 200, json: async () => DOWNLOADS_IDLE });
+    if (input === DEMOSAIC_JOBS_URL) return Promise.resolve({ ok: true, status: 200, json: async () => demosaicSnapshot });
+    if (input === DEMOSAIC_QUEUE_URL) {
+      const body = JSON.parse(String(init?.body || '{}')) as { action?: string; asset_id?: number };
+      demosaicPosts.push(body);
+      if (body.action === 'remove') {
+        demosaicSnapshot = { ...demosaicSnapshot, queue: demosaicSnapshot.queue.filter((item) => item.asset_id !== body.asset_id) };
+      } else if (body.action === 'clear') {
+        demosaicSnapshot = { ...demosaicSnapshot, queue: [] };
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => demosaicSnapshot });
+    }
     if (input.startsWith(BACKGROUND_ISSUES_URL)) return Promise.resolve({ ok: true, status: 200, json: async () => ({ issues }) });
     if (input.endsWith('/schedule/run')) {
       issuePosts.push(input);
@@ -1213,4 +1235,102 @@ it('人脸模型取不到的那一轮只记失败与原因，重试在页顶「�
   expect(card.textContent).toContain('取人脸模型失败：getaddrinfo failed');
   expect(card.querySelectorAll('a')).toHaveLength(0);
   expect([...card.querySelectorAll('button')].some((button) => /重试|下载/.test(button.textContent || ''))).toBe(false);
+});
+
+it('video-demosaic 任务卡始终展示 VRAM 与 RAM 指标，其他任务仅在大于零时展示', async () => {
+  const demosaicRun = run({
+    id: 21,
+    task_key: 'video-demosaic',
+    task_label: 'AI 去码',
+    resources: resources({
+      vram: { state: 'ready', bytes: 0, high: false },
+      memory: { state: 'ready', bytes: 9 * 1024 ** 3, high: true },
+    }),
+  });
+  const otherZero = run({
+    id: 22,
+    task_key: 'follow-check',
+    resources: resources({
+      vram: { state: 'ready', bytes: 0, high: false },
+      memory: { state: 'ready', bytes: 0, high: false },
+    }),
+  });
+  const otherNonZero = run({
+    id: 23,
+    task_key: 'media-repair',
+    resources: resources({
+      vram: { state: 'ready', bytes: 2 * 1024 ** 3, high: false },
+      memory: { state: 'ready', bytes: 512 * 1024 ** 2, high: false },
+    }),
+  });
+  const { host } = await open(payload({ running: [demosaicRun, otherZero, otherNonZero] }));
+  const demosaicMetrics = host.querySelector('[data-task-resources="21"]')!;
+  expect(demosaicMetrics.querySelector('[data-task-resource="vram"]')?.textContent).toBe('VRAM 未使用');
+  expect(demosaicMetrics.querySelector('[data-task-resource="memory"]')?.textContent).toBe('RAM 9.0 GB');
+  expect(demosaicMetrics.querySelector('[data-task-resource="memory"]')?.getAttribute('data-resource-high')).toBe('true');
+  const zeroMetrics = host.querySelector('[data-task-resources="22"]')!;
+  expect(zeroMetrics.querySelector('[data-task-resource="vram"]')).toBeNull();
+  expect(zeroMetrics.querySelector('[data-task-resource="memory"]')).toBeNull();
+  const nonZeroMetrics = host.querySelector('[data-task-resources="23"]')!;
+  expect(nonZeroMetrics.querySelector('[data-task-resource="vram"]')?.textContent).toBe('VRAM 2.0 GB');
+  expect(nonZeroMetrics.querySelector('[data-task-resource="memory"]')?.textContent).toBe('RAM 512 MB');
+});
+
+it('DemosaicPanel 空闲且无队列和最近结果时不显示', async () => {
+  const { host } = await open(payload());
+  expect(host.querySelector('[data-demosaic-panel]')).toBeNull();
+});
+
+it('DemosaicPanel 展示运行进度、资源遥测、临时盘告警并支持移除队列项', async () => {
+  demosaicSnapshot = {
+    ok: true,
+    status: 'running',
+    job_id: 'job-1',
+    run_id: 31,
+    stage: '去码处理中',
+    stage_code: 'demosaic.process',
+    current: {
+      asset_id: 101,
+      name: 'ABC-001.mp4',
+      code: 'ABC-001',
+      preset: 'standard',
+      percent: 42,
+      processed_frames: 120,
+      speed_fps: 12.5,
+      remaining: '00:45',
+    },
+    queue: [
+      { asset_id: 102, name: 'ABC-002.mp4', code: 'ABC-002', preset: 'fast', added_at: 1700000000 },
+    ],
+    completed: 1,
+    failed: 0,
+    total: 3,
+    recent: [
+      { asset_id: 100, name: 'ABC-000.mp4', status: 'succeeded', output_name: 'ABC-000-AI去码.mp4', output_asset_id: 200, error: '' },
+    ],
+    resources: {
+      cpu: { state: 'ready', percent: 35.2, high: false },
+      gpu: { state: 'ready', percent: 88, high: true },
+      vram: { state: 'ready', bytes: 6 * 1024 ** 3, high: false },
+      memory: { state: 'ready', bytes: 4 * 1024 ** 3, high: false },
+      network: { state: 'ready', bytes_per_second: 0, high: false },
+      sampled_at: '2026-12-30T05:00:00Z',
+      temp_disk: { path: 'F:\\Temp', used_bytes: 2 * 1024 ** 3, free_bytes: 5 * 1024 ** 3, total_bytes: 100 * 1024 ** 3 },
+    },
+  };
+  const { host } = await open(payload());
+  const panel = host.querySelector('[data-demosaic-panel]')!;
+  expect(panel).not.toBeNull();
+  expect(panel.querySelector('[data-demosaic-current="101"]')?.textContent).toContain('ABC-001');
+  expect(panel.querySelector('[data-demosaic-resource="cpu"]')?.textContent).toBe('CPU 35.2%');
+  expect(panel.querySelector('[data-demosaic-resource="gpu"]')?.textContent).toBe('GPU 88%');
+  expect(panel.querySelector('[data-demosaic-resource="vram"]')?.textContent).toBe('VRAM 6.0 GB');
+  expect(panel.querySelector('[data-demosaic-resource="memory"]')?.textContent).toBe('RAM 4.0 GB');
+  expect(panel.querySelector('[data-demosaic-temp-disk]')?.getAttribute('data-low-space')).toBe('true');
+  expect(panel.querySelector('[data-demosaic-recent-item="100"]')?.textContent).toContain('ABC-000-AI去码.mp4');
+  const queueItem = panel.querySelector('[data-demosaic-queue-item="102"]')!;
+  await click(buttonNamed('移除', queueItem));
+  await settle();
+  expect(demosaicPosts).toEqual([{ action: 'remove', asset_id: 102 }]);
+  expect(panel.querySelector('[data-demosaic-queue-item="102"]')).toBeNull();
 });

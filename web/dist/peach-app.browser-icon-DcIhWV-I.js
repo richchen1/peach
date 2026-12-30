@@ -1,50 +1,49 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "bdf6b912-63e3-4dc5-8968-14255abc81df", e._sentryDebugIdIdentifier = "sentry-dbid-bdf6b912-63e3-4dc5-8968-14255abc81df");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "29665a69-e264-4cb2-8566-211a27fdc0da", e._sentryDebugIdIdentifier = "sentry-dbid-29665a69-e264-4cb2-8566-211a27fdc0da");
 	} catch {}
 })();
-import { E3 as e, ErrorText as t, HintText as n, IconButton as r, InputBase as i, Label as a, PICK_FOLDER_URL as o, TextField as s, __toESM as c, apiSend as l, busyProps as u, cx as d, pickServerFolder as f, require_jsx_runtime as p, require_react as m, t as h, useAction as g } from "./peach-app.js";
-import { FolderSearchIcon as _ } from "./peach-app.folder-rows-DnYZvEtf.js";
+import { E3 as e, ErrorText as t, FolderSearchIcon as n, HintText as r, IconButton as i, InputBase as a, Label as o, PICK_FOLDER_URL as s, TextField as c, __toESM as l, apiSend as u, busyProps as d, cx as f, pickServerFolder as p, require_jsx_runtime as m, require_react as h, t as g, useAction as _ } from "./peach-app.js";
 // src/react/settings/directory-input.tsx
-var v = p();
-function y({ label: e, hint: c, placeholder: d, value: p, onChange: m, canBrowse: y = !0, ...b }) {
-	let x = g(), S = () => void x.run("pick", (e) => f(p, (t) => l(o, t, "POST", e)), (e) => {
-		e && m(e);
+var v = m();
+function y({ label: e, hint: l, placeholder: f, value: m, onChange: h, canBrowse: y = !0, ...b }) {
+	let x = _(), S = () => void x.run("pick", (e) => p(m, (t) => u(s, t, "POST", e)), (e) => {
+		e && h(e);
 	});
-	return /* @__PURE__ */ (0, v.jsxs)(s, {
+	return /* @__PURE__ */ (0, v.jsxs)(c, {
 		...b,
-		value: p,
-		onChange: m,
+		value: m,
+		onChange: h,
 		isReadOnly: !!x.busy,
 		children: [
-			/* @__PURE__ */ (0, v.jsx)(a, { children: e }),
+			/* @__PURE__ */ (0, v.jsx)(o, { children: e }),
 			/* @__PURE__ */ (0, v.jsxs)("div", {
 				className: "flex w-full items-center gap-2",
 				children: [/* @__PURE__ */ (0, v.jsx)("div", {
 					className: "min-w-0 flex-1",
-					children: /* @__PURE__ */ (0, v.jsx)(i, { placeholder: d })
-				}), y && /* @__PURE__ */ (0, v.jsx)(r, {
+					children: /* @__PURE__ */ (0, v.jsx)(a, { placeholder: f })
+				}), y && /* @__PURE__ */ (0, v.jsx)(i, {
 					type: "button",
-					icon: _,
+					icon: n,
 					size: b.size,
-					"aria-label": h("settings:folderRow.pickDirectory"),
-					title: h("settings:folderRow.pickDirectory"),
+					"aria-label": g("settings:folderRow.pickDirectory"),
+					title: g("settings:folderRow.pickDirectory"),
 					disabled: b.isDisabled,
 					onClick: S,
-					...u(!!x.busy)
+					...d(!!x.busy)
 				})]
 			}),
-			c && /* @__PURE__ */ (0, v.jsx)(n, {
+			l && /* @__PURE__ */ (0, v.jsx)(r, {
 				isInvalid: b.isInvalid,
-				children: c
+				children: l
 			}),
 			x.error && /* @__PURE__ */ (0, v.jsx)(t, { children: x.error })
 		]
 	});
 }
 // ../resources/browser-icons/manifest.json
-var b = /* @__PURE__ */ c(m(), 1), x = {
+var b = /* @__PURE__ */ l(h(), 1), x = {
 	version: 1,
 	note: "浏览器品牌标识仅用于识别相应数据源；商标归各自所有者。",
 	icons: [
@@ -866,13 +865,13 @@ function T({ name: t, className: n }) {
 		alt: "",
 		"aria-hidden": !0,
 		loading: "lazy",
-		className: d(n ?? "size-6 shrink-0", "object-contain"),
+		className: f(n ?? "size-6 shrink-0", "object-contain"),
 		onError: () => i(a)
 	}) : /* @__PURE__ */ (0, v.jsx)(e, {
 		"aria-hidden": !0,
-		className: d(n ?? "size-5 shrink-0", "text-foreground-icon-secondary")
+		className: f(n ?? "size-5 shrink-0", "text-foreground-icon-secondary")
 	});
 }
 export { T as BrowserIcon, y as DirectoryInput, w as browserIconId };
 
-//# debugId=bdf6b912-63e3-4dc5-8968-14255abc81df
+//# debugId=29665a69-e264-4cb2-8566-211a27fdc0da

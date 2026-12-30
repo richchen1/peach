@@ -94,6 +94,7 @@
   "batchCatalog": {
     "addToWatchLater": "加入稍后看",
     "confirmDelete": "将永久删除选中 {{count, number}} 项的文件和馆藏记录。",
+    "confirmDemosaic": "将选中的 {{count, number}} 项加入 AI 去码队列。原始文件保持不变，任务将在任务中心按顺序执行。",
     "confirmDispose": "将选中的 {{count, number}} 项移入回收站，文件保留在原处。",
     "confirmLater": "将选中的 {{count, number}} 项加入稍后看。",
     "confirmLike": "将选中的 {{count, number}} 项标为喜欢，已写的喜欢理由保留。",
@@ -101,7 +102,9 @@
     "confirmRestore": "将选中的 {{count, number}} 项从回收站还原到馆藏。",
     "confirmSeen": "将选中的 {{count, number}} 项标为看过。",
     "deleteSelected": "永久删除所选项目",
+    "demosaicSelected": "加入 AI 去码队列",
     "doneDelete": "已彻底删除 {{count, number}} 项",
+    "doneDemosaic": "AI 去码队列已更新：新增 {{added, number}} 项，已在队列 {{already_queued, number}} 项，跳过 {{skipped, number}} 项",
     "doneDispose": "已移入回收站 {{count, number}} 项",
     "doneLater": "已加入稍后看 {{count, number}} 项",
     "doneLike": "已喜欢 {{count, number}} 项",

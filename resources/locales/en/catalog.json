@@ -2100,5 +2100,27 @@
     "unhideConfirm_other": "Returns {{count, number}} entries to the roster.",
     "unhideDone_one": "Returned {{count, number}} entry to the roster",
     "unhideDone_other": "Returned {{count, number}} entries to the roster"
+  },
+  "demosaic": {
+    "title": "AI Demosaic",
+    "triggerTip": "Queue for AI demosaic",
+    "triggerTipRunning": "AI demosaic in progress",
+    "triggerTipQueued": "Queued for AI demosaic",
+    "preset": "Preset",
+    "presetStandard": "Standard",
+    "presetFast": "Fast",
+    "originalKeptHint": "The output video is saved beside the original. The original file stays untouched, and progress appears in Tasks.",
+    "notConfigured": "AI demosaic engine is not configured yet.",
+    "configureGuide": "Go to Settings → Media Libraries → AI Demosaic to configure the CLI path and verify model weights.",
+    "openSettings": "Open settings",
+    "runningStatus": "Demosaicing ({{percent}}%)",
+    "runningStatusRemaining": "Demosaicing ({{percent}}% · {{remaining}} remaining)",
+    "queuedStatus": "This video is already waiting in the demosaic queue.",
+    "enqueue": "Add to queue",
+    "enqueueing": "Adding…",
+    "receiptAdded": "Added to AI demosaic queue",
+    "receiptAlreadyQueued": "Already in AI demosaic queue",
+    "receiptSkipped": "Skipped (not eligible for demosaic)",
+    "loading": "Loading demosaic settings…"
   }
 }

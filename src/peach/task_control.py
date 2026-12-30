@@ -472,19 +472,25 @@ class _OutputCapture:
         self.readers = [self.stack.enter_context((root / name).open('rb')) for name in ('stdout', 'stderr')]
         self.parts = [[], []]
 
-    def drain(self, on_stdout):
+    def drain(self, on_stdout, on_stderr=None):
         chunks = [reader.read() for reader in self.readers]
         for parts, chunk in zip(self.parts, chunks):
             if chunk:
                 parts.append(chunk)
+        # 短进度投影不重入无进程的检查点，暂停由等待循环携子进程响应。
         if chunks[0] and on_stdout is not None:
-            # 短进度投影不重入无进程的检查点，暂停由等待循环携子进程响应。
             token = CURRENT.set(None)
             try:
                 on_stdout(chunks[0])
             finally:
                 CURRENT.reset(token)
-        return bool(chunks[0])
+        if chunks[1] and on_stderr is not None:
+            token = CURRENT.set(None)
+            try:
+                on_stderr(chunks[1])
+            finally:
+                CURRENT.reset(token)
+        return bool(chunks[0]) or (bool(chunks[1]) and on_stderr is not None)
 
     def result(self, process=None):
         output = tuple(b''.join(parts) for parts in self.parts)
@@ -497,8 +503,8 @@ class _OutputCapture:
         self.stack.close()
 
 
-def _wait_process(process, control, capture, *, input, timeout, idle_timeout, on_stdout):
-    """轮询进程并观察 stdout 活动；用户暂停的时间不计入两种超时。"""
+def _wait_process(process, control, capture, *, input, timeout, idle_timeout, on_stdout, on_stderr=None):
+    """轮询进程并观察输出活动；仅传 on_stderr 时 stderr 才计入空闲续命。用户暂停不计入超时。"""
     started = time.monotonic()
     paused = 0.0
     last_output_at = 0.0
@@ -508,13 +514,13 @@ def _wait_process(process, control, capture, *, input, timeout, idle_timeout, on
         try:
             output = process.communicate(input=input, timeout=.1)
             if capture is not None:
-                capture.drain(on_stdout)
+                capture.drain(on_stdout, on_stderr)
                 output = capture.result(process)
             return output
         except subprocess.TimeoutExpired as error:
             input = None
             elapsed = time.monotonic() - started - paused
-            if capture is not None and capture.drain(on_stdout):
+            if capture is not None and capture.drain(on_stdout, on_stderr):
                 last_output_at = elapsed
             if idle_timeout is not None and elapsed - last_output_at >= idle_timeout:
                 raise subprocess.TimeoutExpired(process.args, idle_timeout, output=error.output, stderr=error.stderr) from None
@@ -571,16 +577,17 @@ def _reap_process(process, job):
 
 @controlled
 def run(command, *, capture_output=False, timeout=None, check=False, input=None,
-        idle_timeout=None, on_stdout=None, **kwargs):
-    """执行当前任务拥有的子进程；idle_timeout 监测 stdout，回调接收增量 bytes。"""
+        idle_timeout=None, on_stdout=None, on_stderr=None, **kwargs):
+    """执行当前任务拥有的子进程；回调接收增量 bytes。传 on_stderr 时 stderr 也续命 idle_timeout。"""
     control = CURRENT.get()
-    if control is None and idle_timeout is None and on_stdout is None:
+    if control is None and idle_timeout is None and on_stdout is None and on_stderr is None:
         return subprocess.run(command, capture_output=capture_output, timeout=timeout,
                               check=check, input=input, **kwargs)
     checkpoint()
-    if (idle_timeout is not None or on_stdout is not None) and not capture_output:
-        raise ValueError('idle_timeout and on_stdout require capture_output=True')
-    capture = _OutputCapture() if idle_timeout is not None or on_stdout is not None else None
+    if (idle_timeout is not None or on_stdout is not None or on_stderr is not None) and not capture_output:
+        raise ValueError('idle_timeout, on_stdout and on_stderr require capture_output=True')
+    capture = (_OutputCapture()
+               if idle_timeout is not None or on_stdout is not None or on_stderr is not None else None)
     if capture_output:
         kwargs.update(stdout=capture.writers[0] if capture else subprocess.PIPE,
                       stderr=capture.writers[1] if capture else subprocess.PIPE)
@@ -607,7 +614,7 @@ def run(command, *, capture_output=False, timeout=None, check=False, input=None,
         if control is not None:
             control.usage.enter_process(process)
         stdout, stderr = _wait_process(process, control, capture, input=input, timeout=timeout,
-                                       idle_timeout=idle_timeout, on_stdout=on_stdout)
+                                       idle_timeout=idle_timeout, on_stdout=on_stdout, on_stderr=on_stderr)
         checkpoint()
         result = subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
         if check:
@@ -621,7 +628,7 @@ def run(command, *, capture_output=False, timeout=None, check=False, input=None,
             stdout, stderr = _reap_process(process, job)
             if timeout_error is not None:
                 if capture is not None:
-                    capture.drain(None)
+                    capture.drain(None, None)
                     stdout, stderr = capture.result()
                 timeout_error.output = stdout
                 timeout_error.stderr = stderr

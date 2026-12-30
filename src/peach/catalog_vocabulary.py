@@ -34,7 +34,9 @@ EDITION_LABEL_CODE_PREFIX = "labels.catalogEdition."
 #: 特典是 `FC2_BONUS_PREFIX` 加序号（`bonus-<n>`），数字卷是数字本身。
 
 #: 文件名里的后期处理标记，按子串认，认到的原样当版本说明。
-PROCESSING_MARKERS = ("修复", "美颜")
+PROCESSING_MARKERS = ("修复", "美颜", "去码")
+#: AI 去码默认追加在原文件名后的处理标记后缀。
+DEMOSAIC_OUTPUT_SUFFIX = "-AI去码"
 
 #: 想要清单资源（`cache/want-resources.json` 与 `/api/jav/resources`）的取值：评论区链接的 `source`，
 #: 以及 `attributes` 里的中字、高清标记。界面按 `source_code` 与属性 id 显示。中字与版次 id 同一个。
