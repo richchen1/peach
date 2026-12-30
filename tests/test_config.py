@@ -485,6 +485,20 @@ class ModuleConstantTests(unittest.TestCase):
             importlib.reload(config)
         self.assertNotEqual(config.SHARED_SMB_HOST, "198.51.100.9")
 
+    def test_port_role_constants_and_host_port_env_overrides(self):
+        self.assertEqual(settings_file.MASTER_PORT, 8900)
+        self.assertEqual(settings_file.DEV_PORT, 8081)
+        self.assertEqual(settings_file.MOBILE_TEST_PORT, 8082)
+        with TempTree() as tree:
+            tree.write("[server]\nhost = '127.0.0.1'\nport = 8900\n")
+            loaded = tree.load({"PEACH_HOST": "0.0.0.0", "PEACH_PORT": "8082"})
+            self.assertEqual(loaded.server.host, "0.0.0.0")
+            self.assertEqual(loaded.server.port, 8082)
+            for bad_port in ("abc", "0", "65536", "-1"):
+                with self.subTest(bad_port=bad_port):
+                    with self.assertRaises(SettingsFileError):
+                        tree.load({"PEACH_PORT": bad_port})
+
 
 if __name__ == "__main__":
     unittest.main()

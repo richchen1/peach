@@ -106,14 +106,15 @@ export interface DiscoveryResult {
   items: Discovery[]; candidate_total: number; limited: boolean; ranking_method?: 'mmr' | 'field-sort' | 'random';
   metadata_job?: DiscoveryMetadataJob | null; poll_after_ms?: number;
 }
-export const discoveryKey = (scope: DiscoveryScope, sort: DiscoverySort = 'taste', direction: DiscoveryDirection = 'desc', seed = '') =>
-  ['jav-discoveries', scope, sort, direction, seed] as const;
+export const discoveryKey = (scope: DiscoveryScope, sort: DiscoverySort = 'taste', direction: DiscoveryDirection = 'desc', seed = '', q = '') =>
+  ['jav-discoveries', scope, sort, direction, seed, q] as const;
 /** 推荐列表只读：资料读取由 `controlDiscoveryMetadata` 起停，进度由 `fetchDiscoveryMetadata` 单独轮询。 */
 export function fetchDiscoveries(scope: DiscoveryScope, signal: AbortSignal, options: {
-  sort?: DiscoverySort; direction?: DiscoveryDirection; seed?: string;
+  sort?: DiscoverySort; direction?: DiscoveryDirection; seed?: string; q?: string;
 } = {}) {
   const params = new URLSearchParams({ scope, limit: '100', sort: options.sort || 'taste', direction: options.direction || 'desc' });
   if (options.seed) params.set('seed', options.seed);
+  if (options.q) params.set('q', options.q);
   return apiGet<DiscoveryResult>(`/api/jav/discoveries?${params}`, signal);
 }
 

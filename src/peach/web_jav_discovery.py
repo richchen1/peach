@@ -245,42 +245,99 @@ def _scored(contract, scope):
         tables=contract.ledger_tables_except(RANKING_UNREAD_TABLES), allow_stale=False)
 
 
-def _ranked(contract, scope, sort, descending, limit, *, seed=""):
+def _discovery_matches(row: dict, query: str) -> bool:
+    """按番号（忽略连字符与空格）或标题、出演、厂牌与标签关键词匹配发现条目。"""
+    needle = query.casefold()
+    code_needle = _code_filter_key(query)
+    if code_needle and code_needle in _code_filter_key(row.get("code") or ""):
+        return True
+    actors = [
+        value
+        for actor in (row.get("_source_actors") or ())
+        for value in (actor.get("name"), actor.get("source_name"))
+        if value
+    ]
+    haystack = " ".join([
+        str(row.get("code") or ""),
+        str(row.get("title") or ""),
+        str(row.get("performers") or ""),
+        str(row.get("creator") or ""),
+        str(row.get("studio") or ""),
+        *(row.get("tags") or ()),
+        *(row.get("source_tags") or ()),
+        *actors,
+    ]).casefold()
+    return needle in haystack
+
+
+def _ranked_pick(pool: list[dict], sort: str, seed: str, limit: int, *,
+                 profile: dict | None = None, scope: str = "external", descending: bool = True,
+                 include_unmatched: bool = False) -> list[dict]:
+    if sort == "random" or include_unmatched:
+        copied = [dict(row) for row in pool]
+        for row in copied:
+            score = row.pop("preference_score", None)
+            row["score"] = round(score, 4) if isinstance(score, (int, float)) else score
+            row["taste_score"] = row["score"]
+            row.pop("why", None)
+            row.pop("entities", None)
+        if sort == "random":
+            ordered = sorted(
+                copied,
+                key=lambda row: hashlib.sha1(f"{seed}\0{row['code'] or row['id']}".encode("utf-8")).hexdigest(),
+            )[:limit]
+        elif sort == "taste":
+            ordered = sorted(copied, key=lambda row: (row["taste_score"] or 0.0, row["id"]), reverse=descending)[:limit]
+        else:
+            known = [row for row in copied if row.get(sort) not in (None, "")]
+            unknown = [row for row in copied if row.get(sort) in (None, "")]
+            known.sort(key=lambda row: (row[sort], row["id"]), reverse=descending)
+            ordered = (known + unknown)[:limit]
+        for rank, row in enumerate(ordered, 1):
+            row["rank"] = rank
+        return ordered
+    picked = rank_related(profile, pool, limit, seed=f"jav:{scope}",
+                          order_by=None if sort == "taste" else sort, descending=descending,
+                          relevance_for=lambda row: row["preference_score"])
+    for row in picked:
+        row["score"] = row.pop("related_score")
+        row["taste_score"] = row["score"]
+        row.pop("preference_score", None)
+        row.pop("why", None)
+        row.pop("entities", None)
+    if sort == "taste":
+        picked.sort(key=lambda row: (row["taste_score"], row["id"]), reverse=descending)
+    for rank, row in enumerate(picked, 1):
+        row["rank"] = rank
+    return picked
+
+
+def _ranked(contract, scope, sort, descending, limit, *, seed="", query=""):
     """一页推荐：MMR、按字段排序或完全随机，按与候选相同的输入版本缓存。
 
     任务进行中页面会反复来取，原来每次都对几千个候选重做一遍纯 Python 打分。结果是共享对象，
-    调用方先复制再改。`random` 不按口味或关注过滤，也不截断在 preference_score 前 4000，
-    按种子直接从全部候选里打乱取一页，且不进缓存以免换一批时无上限堆积。
+    调用方先复制再改。`random` 与带 `query` 的搜索不截断在 preference_score 前 4000，
+    也不进缓存以免换一批或搜索词无限堆积。
     """
+    if query:
+        scored = _scored(contract, scope)
+        matched = [row for row in scored["all"] if _discovery_matches(row, query)]
+        bounded = matched[:4000]
+        picked = _ranked_pick(
+            matched, sort, seed, limit,
+            profile=scored["profile"], scope=scope, descending=descending, include_unmatched=True,
+        )
+        return {"total": len(matched), "bounded": bounded, "picked": picked}
+
     if sort == "random":
         scored = _scored(contract, scope)
-        pool = [dict(row) for row in scored["all"]]
-        pool.sort(key=lambda row: hashlib.sha1(f"{seed}\0{row['code'] or row['id']}".encode("utf-8")).hexdigest())
-        picked = pool[:limit]
-        for rank, row in enumerate(picked, 1):
-            score = row.pop("preference_score", None)
-            row["score"] = score
-            row["taste_score"] = score
-            row.pop("why", None)
-            row.pop("entities", None)
-            row["rank"] = rank
+        picked = _ranked_pick(scored["all"], sort, seed, limit)
         return {"total": scored["total"], "bounded": scored["bounded"], "picked": picked}
 
     def compute():
         scored = _scored(contract, scope)
-        picked = rank_related(scored["profile"], scored["bounded"], limit, seed=f"jav:{scope}",
-                              order_by=None if sort == "taste" else sort, descending=descending,
-                              relevance_for=lambda row: row["preference_score"])
-        for row in picked:
-            row["score"] = row.pop("related_score")
-            row["taste_score"] = row["score"]
-            row.pop("preference_score", None)
-            row.pop("why", None)
-            row.pop("entities", None)
-        if sort == "taste":
-            picked.sort(key=lambda row: (row["taste_score"], row["id"]), reverse=descending)
-        for rank, row in enumerate(picked, 1):
-            row["rank"] = rank
+        picked = _ranked_pick(scored["bounded"], sort, seed, limit,
+                              profile=scored["profile"], scope=scope, descending=descending)
         return {"total": scored["total"], "bounded": scored["bounded"], "picked": picked}
 
     return contract.cached_until_changed(
@@ -354,9 +411,10 @@ def q_jav_discoveries(contract, args):
     """口味采用 IDF/MMR；只读，资料补齐由 `w_jav_discovery_metadata` 起，进度另有轮询。"""
     scope = "library" if args.get("scope") == "library" else "external"
     limit, sort, descending, seed = _ranking_args(args)
-    if scope == "external" and sort == "random":
+    query = str(args.get("q") or "").strip()
+    if scope == "external" and sort == "random" and not query:
         return _random_online_discoveries(contract, limit, seed)
-    ranked = _ranked(contract, scope, sort, descending, limit, seed=seed)
+    ranked = _ranked(contract, scope, sort, descending, limit, seed=seed, query=query)
     bounded, total = ranked["bounded"], ranked["total"]
     picked = [dict(row) for row in ranked["picked"]]
     with contract.read_connection() as connection, entities.memoized_resolution():

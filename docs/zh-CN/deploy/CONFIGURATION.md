@@ -130,9 +130,17 @@ Docker 的卷映射与路径示例见 [Docker 部署](DOCKER.md#配置文件与�
 | 源码部署（macOS） | HTTP 8900、HTTPS 8443，可以用 pf 转发 80、443 |
 | 首次设置页 | 只监听本机回环地址，使用设置里的端口，默认 `8900` |
 | Docker | 容器内固定监听 `0.0.0.0:8900`，宿主机端口由 Compose 映射 |
-| 直接运行 `peach serve` | `[server]` 的 `host`、`port`，或 `--host`、`--port` |
+| 直接运行 `peach serve` | `[server]` 的 `host`、`port`，或 `--host`、`--port`（也可用 `PEACH_HOST`、`PEACH_PORT` 覆盖） |
 
-源码部署的托盘服务保持固定的 HTTPS 地址和端口，配置页不能改端口；安装包可以在配置页修改。修改端口时页面会检查冲突。
+多实例共用同一份 `peach-data`（通过 `PEACH_DATA_ROOT` 指向同一目录）时的约定端口：
+
+- **master（正式 / 合并版）**：`8900`
+- **dev（全部开发实例）**：`8081`
+- **手机测试**：HTTP `8082`（绑定 `0.0.0.0`，建议配合访问密码）
+
+Windows 可直接用 `scripts/dev/start_peach.ps1 -Profile master|dev|mobile [-DataRoot <peach-data路径>]` 启动；同时运行多个实例时，只有主实例保留 mDNS 广播，其余实例加 `--no-mdns` 避免抢占 `peach.local`。显式设置 `PEACH_PORT` 时，源码托盘按该端口提供 HTTP，不再占用 80/443。
+
+源码部署的托盘在未设置 `PEACH_PORT` 时保持固定的 HTTPS 地址和端口，配置页不能改端口；安装包可以在配置页修改。修改端口时页面会检查冲突。
 
 ## 环境变量
 
@@ -141,6 +149,8 @@ Docker 的卷映射与路径示例见 [Docker 部署](DOCKER.md#配置文件与�
 | 变量 | 作用 |
 | --- | --- |
 | `PEACH_DATA_ROOT` | Peach 数据目录的位置 |
+| `PEACH_HOST` | 临时覆盖 `[server].host` |
+| `PEACH_PORT` | 临时覆盖 `[server].port`（1–65535）。多实例共用同一份 `peach-data` 时用它区分端口；源码托盘显式设置后按该端口提供 HTTP |
 | `PEACH_LANGUAGE` | 命令行与托盘的语言，`zh-CN` 或 `en`；不设时跟系统显示语言。日志固定用英文 |
 | `PEACH_MDNS_NAME` | 临时覆盖 `[server].mdns_name` |
 | `PEACH_LAN_ADDRESS` | 指定发布的局域网 IPv4 地址，不设时自动选择 |

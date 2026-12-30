@@ -375,6 +375,8 @@ class TastePreferenceTests(unittest.TestCase):
             again = web_jav_discovery.q_jav_discoveries(contract, {"sort": "random", "seed": "alpha", "limit": 20})
             other = web_jav_discovery.q_jav_discoveries(contract, {"sort": "random", "seed": "beta", "limit": 20})
             library_random = web_jav_discovery.q_jav_discoveries(contract, {"scope": "library", "sort": "random", "seed": "alpha", "limit": 20})
+            searched = web_jav_discovery.q_jav_discoveries(contract, {"sort": "taste", "q": "fresh112", "limit": 10})
+            searched_random = web_jav_discovery.q_jav_discoveries(contract, {"sort": "random", "seed": "alpha", "q": "FRESH-112", "limit": 10})
         self.assertEqual({row["code"] for row in taste_items}, {"MATCH-10", "MATCH-11"})
         self.assertEqual(first["ranking_method"], "random")
         self.assertEqual(first["source"], "online-catalog")
@@ -383,6 +385,10 @@ class TastePreferenceTests(unittest.TestCase):
         self.assertNotEqual([row["code"] for row in first["items"]], [row["code"] for row in other["items"]])
         self.assertTrue(all(row["code"].startswith("PUB-") for row in first["items"]))
         self.assertTrue(any(row["code"].startswith("FRESH-") for row in library_random["items"]))
+        self.assertEqual([row["code"] for row in searched["items"]], ["FRESH-112"])
+        self.assertEqual(searched["candidate_total"], 1)
+        self.assertEqual([row["code"] for row in searched_random["items"]], ["FRESH-112"])
+        self.assertEqual(searched_random["source"], "known-works")
 
     def test_mixed_platforms_require_a_relevant_partition_or_account(self):
         self.assertFalse(mixed_adult("https://www.dmm.com/"))

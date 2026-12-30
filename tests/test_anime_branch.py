@@ -615,5 +615,316 @@ class AnimeTorznabIndexerTests(unittest.TestCase):
         self.assertEqual(fast_items[0]["torrent_url"], "")
 
 
+class _FakeContract:
+    def __init__(self, db_path: Path, poster_root: Path):
+        self.db_path = db_path
+        self.poster_root = poster_root
+        self.bust_count = 0
+
+    def read_connection(self):
+        conn = sqlite3.connect(self.db_path)
+        conn.row_factory = sqlite3.Row
+        conn.create_function("peach_is_local_extra", 2, lambda name, path: 0, deterministic=True)
+        return closing(conn)
+
+    def write_transaction(self):
+        class _Tx:
+            def __init__(self, path):
+                self._path = path
+                self._conn = None
+
+            def __enter__(self):
+                self._conn = sqlite3.connect(self._path)
+                self._conn.row_factory = sqlite3.Row
+                return self._conn
+
+            def __exit__(self, exc_type, exc, tb):
+                try:
+                    if exc_type is None:
+                        self._conn.commit()
+                    else:
+                        self._conn.rollback()
+                finally:
+                    self._conn.close()
+
+        return _Tx(self.db_path)
+
+    def cache_bust(self):
+        self.bust_count += 1
+
+
+class AnimeAutoClassifyCoverTests(unittest.TestCase):
+    def setUp(self):
+        import io
+        from PIL import Image
+
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.db_path = self.root / "database" / "ledger.db"
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        migrations.upgrade(self.db_path, Path(__file__).resolve().parents[1] / "migrations")
+        self.poster_root = self.root / "generated" / "posters"
+        self.poster_root.mkdir(parents=True, exist_ok=True)
+        self.contract = _FakeContract(self.db_path, self.poster_root)
+
+        buf = io.BytesIO()
+        Image.new("RGB", (60, 80), color=(200, 120, 90)).save(buf, format="JPEG")
+        self.sample_jpeg = buf.getvalue()
+
+    def _insert_asset(self, path: str, name: str) -> int:
+        with self.contract.write_transaction() as conn:
+            cur = conn.execute(
+                "INSERT INTO asset(location,path,name,medium) VALUES('local',?,?,'video')",
+                (path, name),
+            )
+            return int(cur.lastrowid)
+
+    def test_preview_plans_covers_without_writing_and_apply_installs_them(self):
+        from peach import web_anime_classify
+
+        origin_id = self._insert_asset(r"D:\Anime\TestOrigin.mp4", "TestOrigin.mp4")
+        online_id = self._insert_asset(r"D:\Anime\[ANi] 葬送的芙莉莲 - 01.mp4", "[ANi] 葬送的芙莉莲 - 01.mp4")
+        with self.contract.write_transaction() as conn:
+            conn.execute(
+                "INSERT INTO download_task(provider,source_uri,info_hash,target,state,origin,title,asset_id,updated_at) "
+                "VALUES('aria2','magnet:?xt=urn:btih:deadbeef01','deadbeef01','/dl','ingested','hentai:42','OriginHentai',?,'2026-01-01')",
+                (origin_id,),
+            )
+
+        def fake_anilist(query, **kwargs):
+            return {"items": []}
+
+        def fake_bangumi(query, **kwargs):
+            if "芙莉莲" in query:
+                return {"items": [{"id": 400602, "title": "葬送的芙莉莲", "original_title": "葬送のフリーレン", "cover_url": "https://img.example/frieren.jpg"}]}
+            return {"items": []}
+
+        with (
+            patch.object(web_anime_classify, "_search_anilist_hentai", side_effect=fake_anilist),
+            patch.object(web_anime_classify, "_search_subjects", side_effect=fake_bangumi),
+            patch.object(web_anime_classify, "fetch_subject_cover_url", return_value="https://img.example/origin.jpg"),
+            patch.object(web_anime_classify, "_download_cover_jpeg", return_value=(self.sample_jpeg, (60, 80))) as dl,
+        ):
+            preview = web_anime_classify.w_anime_auto_classify(self.contract, {"apply": False, "limit": 50})
+            self.assertEqual(preview["count"], 2)
+            self.assertEqual(preview["applied"], 0)
+            self.assertEqual(preview["covers_planned"], 2)
+            self.assertEqual(preview["covers_applied"], 0)
+            dl.assert_not_called()
+            self.assertFalse((self.poster_root / f"{origin_id}_4.jpg").exists())
+            self.assertFalse((self.poster_root / f"{online_id}_4.jpg").exists())
+
+            applied = web_anime_classify.w_anime_auto_classify(self.contract, {"apply": True, "limit": 50})
+            self.assertEqual(applied["applied"], 2)
+            self.assertEqual(applied["covers_applied"], 2)
+            self.assertEqual(applied["cover_errors"], 0)
+            self.assertTrue((self.poster_root / f"{origin_id}_4.jpg").is_file())
+            self.assertTrue((self.poster_root / f"{online_id}_4.jpg").is_file())
+            self.assertTrue((self.poster_root / f"{origin_id}_4.scraping.json").is_file())
+            self.assertEqual(dl.call_count, 2)
+
+            # 再次运行时已有标签与封面，应全部跳过
+            rerun = web_anime_classify.w_anime_auto_classify(self.contract, {"apply": True, "limit": 50})
+            self.assertEqual(rerun["count"], 0)
+            self.assertEqual(rerun["applied"], 0)
+            self.assertEqual(rerun["covers_applied"], 0)
+            self.assertEqual(dl.call_count, 2)
+
+    def test_already_tagged_asset_missing_cover_gets_completed_and_failure_isolated(self):
+        from peach import web_anime_classify
+        from peach.anime_words import TAG_ANIME
+
+        tagged_id = self._insert_asset(r"D:\Anime\[ANi] 葬送的芙莉莲 - 02.mp4", "[ANi] 葬送的芙莉莲 - 02.mp4")
+        fail_id = self._insert_asset(r"D:\Anime\BadCover.mp4", "BadCover.mp4")
+        with self.contract.write_transaction() as conn:
+            conn.execute(
+                "INSERT INTO asset_tag(asset_id,tag,confidence,source) VALUES(?, ?, 1.0, 'anime_auto_online')",
+                (tagged_id, TAG_ANIME),
+            )
+
+        def fake_bangumi(query, **kwargs):
+            if "芙莉莲" in query:
+                return {"items": [{"id": 400602, "title": "葬送的芙莉莲", "cover_url": "https://img.example/frieren.jpg"}]}
+            if "BadCover" in query:
+                return {"items": [{"id": 999, "title": "BadCover", "cover_url": "https://img.example/bad.jpg"}]}
+            return {"items": []}
+
+        def fake_dl(url):
+            if "bad.jpg" in url:
+                raise RuntimeError("network error")
+            return self.sample_jpeg, (60, 80)
+
+        with (
+            patch.object(web_anime_classify, "_search_anilist_hentai", return_value={"items": []}),
+            patch.object(web_anime_classify, "_search_subjects", side_effect=fake_bangumi),
+            patch.object(web_anime_classify, "_download_cover_jpeg", side_effect=fake_dl),
+        ):
+            res = web_anime_classify.w_anime_auto_classify(self.contract, {"apply": True, "limit": 50})
+            self.assertEqual(res["count"], 2)
+            self.assertEqual(res["applied"], 1)  # 仅 fail_id 新增标签，tagged_id 已有标签
+            self.assertEqual(res["covers_applied"], 1)
+            self.assertEqual(res["cover_errors"], 1)
+            self.assertTrue((self.poster_root / f"{tagged_id}_4.jpg").is_file())
+            self.assertFalse((self.poster_root / f"{fail_id}_4.jpg").exists())
+
+    def test_download_postprocess_origin_cover_completion(self):
+        from types import SimpleNamespace
+        from peach import download_postprocess, web_anime_classify
+
+        previous = download_postprocess._anime_cover_completer
+        download_postprocess.register_anime_cover_completer(web_anime_classify.complete_cover_for_origin)
+        self.addCleanup(download_postprocess.register_anime_cover_completer, previous)
+
+        asset_id = self._insert_asset(r"D:\Anime\PostprocessHit.mp4", "PostprocessHit.mp4")
+        non_anime_task = SimpleNamespace(origin="jav:ABP-001", title="ABP-001")
+        hentai_task = SimpleNamespace(origin="hentai:77", title="OriginHentai")
+
+        with (
+            patch.object(web_anime_classify, "fetch_subject_cover_url", return_value="https://img.example/h77.jpg"),
+            patch.object(web_anime_classify, "_download_cover_jpeg", return_value=(self.sample_jpeg, (60, 80))) as dl,
+        ):
+            self.assertFalse(download_postprocess._complete_anime_cover(self.contract, non_anime_task, asset_id))
+            dl.assert_not_called()
+            self.assertTrue(download_postprocess._complete_anime_cover(self.contract, hentai_task, asset_id))
+            self.assertTrue((self.poster_root / f"{asset_id}_4.jpg").is_file())
+            self.assertTrue((self.poster_root / f"{asset_id}_4.scraping.json").is_file())
+            self.assertEqual(dl.call_count, 1)
+            # 封面已存在时不重复下载
+            self.assertFalse(download_postprocess._complete_anime_cover(self.contract, hentai_task, asset_id))
+            self.assertEqual(dl.call_count, 1)
+
+
+class AnimeCatalogDatabaseTests(unittest.TestCase):
+    def setUp(self):
+        from peach import web_anime
+
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.config = settings_file.load_config(environ={"PEACH_DATA_ROOT": str(self.root)})
+        web_anime._CACHE.clear()
+        self.addCleanup(web_anime._CACHE.clear)
+
+    def test_search_jikan_clamps_limit_and_normalizes_anime_and_hentai(self):
+        from peach import web_anime
+
+        sample_response = {
+            "pagination": {"items": {"total": 42}},
+            "data": [
+                {
+                    "mal_id": 52991,
+                    "title": "Sousou no Frieren",
+                    "title_japanese": "葬送のフリーレン",
+                    "title_english": "Frieren: Beyond Journey's End",
+                    "aired": {"from": "2023-09-29T00:00:00+00:00"},
+                    "score": 9.31,
+                    "scored_by": 500000,
+                    "rank": 1,
+                    "episodes": 28,
+                    "type": "TV",
+                    "genres": [{"name": "Adventure"}, {"name": "Drama"}],
+                    "images": {"jpg": {"large_image_url": "https://cdn.example/frieren.jpg"}},
+                    "synopsis": "Journey",
+                    "url": "https://myanimelist.net/anime/52991",
+                }
+            ],
+        }
+
+        with (
+            patch.object(settings_file, "active", return_value=self.config),
+            patch.object(web_anime, "_fetch_json", return_value=sample_response) as fetch,
+        ):
+            anime_res = web_anime._search_jikan("Frieren", sort="heat", limit=50, page=1, mode="anime")
+            self.assertEqual(anime_res["source"], "jikan")
+            self.assertEqual(anime_res["total"], 42)
+            self.assertEqual(anime_res["items"][0]["id"], 52991)
+            self.assertEqual(anime_res["items"][0]["title"], "葬送のフリーレン")
+            self.assertEqual(anime_res["items"][0]["score"], 9.3)
+            self.assertNotIn("hanime1_url", anime_res["items"][0])
+            _, anime_kwargs = fetch.call_args
+            self.assertEqual(anime_kwargs["params"]["limit"], 25)
+            self.assertEqual(anime_kwargs["params"]["sfw"], "true")
+
+            hentai_res = web_anime._search_jikan("Test", sort="date", limit=10, page=1, mode="hentai", release="upcoming")
+            self.assertEqual(hentai_res["items"][0]["hanime1_url"], "https://hanime1.me/search?query=%E8%91%AC%E9%80%81%E3%81%AE%E3%83%95%E3%83%AA%E3%83%BC%E3%83%AC%E3%83%B3")
+            _, hentai_kwargs = fetch.call_args
+            self.assertEqual(hentai_kwargs["params"]["genres"], "12")
+            self.assertEqual(hentai_kwargs["params"]["status"], "upcoming")
+
+    def test_discover_and_online_aggregation_dedups_and_isolates_partial_error(self):
+        from peach import web_anime
+
+        bgm_payload = {
+            "source": "bangumi",
+            "mode": "anime",
+            "sort": "heat",
+            "total": 100,
+            "items": [
+                {"id": 400602, "source": "bangumi", "title": "葬送的芙莉莲", "original_title": "葬送のフリーレン", "score": 8.8, "air_date": "2023-09-29"},
+                {"id": 1001, "source": "bangumi", "title": "独有作品A", "original_title": "Unique A", "score": 7.5, "air_date": "2024-01-01"},
+            ],
+        }
+        jikan_payload = {
+            "source": "jikan",
+            "mode": "anime",
+            "sort": "heat",
+            "total": 80,
+            "items": [
+                {"id": 52991, "source": "jikan", "title": "葬送のフリーレン", "original_title": "Sousou no Frieren", "score": 9.3, "air_date": "2023-09-29"},
+                {"id": 52992, "source": "jikan", "title": "独有作品B", "original_title": "Unique B", "score": 8.2, "air_date": "2024-04-01"},
+            ],
+        }
+
+        with (
+            patch.object(web_anime, "_search_subjects", return_value=bgm_payload),
+            patch.object(web_anime, "_search_jikan", return_value=jikan_payload),
+        ):
+            merged = web_anime.q_anime_discover(None, {"mode": "anime", "source": "all", "sort": "heat", "limit": "25"})
+            self.assertEqual(merged["source"], "all")
+            self.assertEqual(merged["sources"], ["bangumi", "jikan"])
+            self.assertEqual(merged["total"], 180)
+            titles = [item["title"] for item in merged["items"]]
+            self.assertEqual(len(titles), 3)
+            self.assertIn("葬送的芙莉莲", titles)
+            self.assertIn("独有作品A", titles)
+            self.assertIn("独有作品B", titles)
+
+        # 单源失败时保留另一源结果并附带 warnings，不报错中断
+        with (
+            patch.object(web_anime, "_search_anilist_hentai", return_value={"source": "anilist", "mode": "hentai", "total": 0, "items": [], "error": "anilist down"}),
+            patch.object(web_anime, "_search_jikan", return_value=jikan_payload),
+        ):
+            online = web_anime.q_anime_online(None, {"mode": "hentai", "source": "all", "page": "1", "limit": "20"})
+            self.assertEqual(online["source"], "all")
+            self.assertNotIn("error", online)
+            self.assertEqual(online["warnings"], ["anilist down"])
+            self.assertEqual(len(online["items"]), 2)
+
+    def test_wants_cross_source_isolation_and_jikan_origin_cover(self):
+        from peach import web_anime, web_anime_classify
+
+        with patch.object(settings_file, "active", return_value=self.config):
+            web_anime.w_anime_wants(None, {"mode": "anime", "action": "add", "id": 100, "source": "bangumi", "title": "BGM 100"})
+            web_anime.w_anime_wants(None, {"mode": "anime", "action": "add", "id": 100, "source": "jikan", "title": "MAL 100"})
+            wants = web_anime.q_anime_wants(None, {"mode": "anime"})
+            self.assertEqual(wants["total"], 2)
+
+            # 仅移除 jikan 的 id=100，不影响 bangumi 的 id=100
+            web_anime.w_anime_wants(None, {"mode": "anime", "action": "remove", "id": 100, "source": "jikan"})
+            wants_after = web_anime.q_anime_wants(None, {"mode": "anime"})
+            self.assertEqual(wants_after["total"], 1)
+            self.assertEqual(wants_after["items"][0]["source"], "bangumi")
+
+        with patch.object(web_anime, "_fetch_json", return_value={"data": {"images": {"jpg": {"large_image_url": "https://cdn.example/mal.jpg"}}}}):
+            url = web_anime.fetch_subject_cover_url("anime", 52991, source="jikan")
+            self.assertEqual(url, "https://cdn.example/mal.jpg")
+
+        self.assertEqual(web_anime_classify._parse_origin_detail("anime:jikan:52991"), ("anime", 52991, "jikan"))
+        self.assertEqual(web_anime_classify._parse_origin_detail("hentai:jikan:1234"), ("hentai", 1234, "jikan"))
+        self.assertEqual(web_anime_classify._parse_origin_detail("anime:400602"), ("anime", 400602, "bangumi"))
+        self.assertEqual(web_anime_classify._parse_origin_detail("hentai:42"), ("hentai", 42, "anilist"))
+
+
 if __name__ == "__main__":
     unittest.main()

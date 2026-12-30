@@ -537,7 +537,10 @@ def _anime_and_jav_filters(contract: WebContract, args, *, trash: bool):
         par.extend(hentai_par)
     if args.get("movie") == "1":
         from .web_movie import movie_predicate
-        movie_clause, movie_par = movie_predicate(settings_file.active())
+        from .web_settings import anime_keywords
+        movie_clause, movie_par = movie_predicate(
+            settings_file.active(), anime_keywords=anime_keywords(contract)
+        )
         where.append(movie_clause)
         par.extend(movie_par)
     if args.get("jav") == "1":
@@ -2123,6 +2126,7 @@ def q_anime_series(contract: WebContract, args):
             f"""
             SELECT e.id, e.canonical_name AS name,
                    COUNT(DISTINCT a.id) AS count,
+                   GROUP_CONCAT(DISTINCT a.id) AS asset_ids,
                    COALESCE(
                      MIN(CASE WHEN a.snapshot_path IS NOT NULL THEN a.id END),
                      MIN(a.id)
@@ -2162,6 +2166,17 @@ def q_anime_series(contract: WebContract, args):
     items = []
     for row in rows:
         item = dict(row)
+        raw_ids = str(item.pop("asset_ids", "") or "")
+        asset_ids = [int(x) for x in raw_ids.split(",") if x.isdigit()]
+        poster_id = next(
+            (aid for aid in sorted(asset_ids) if (contract.poster_root / f"{aid}_4.jpg").is_file()),
+            None,
+        )
+        if poster_id is not None:
+            item["cover_asset_id"] = poster_id
+            item["has_local_poster"] = True
+        else:
+            item["has_local_poster"] = False
         item["has_thumb"] = bool(item["has_thumb"])
         cover_url = series_cover.get(int(item["id"]), "")
         item["cover_url"] = cover_url

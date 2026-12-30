@@ -6,23 +6,33 @@
 2. 在线片名精确识别：对未命中 `origin` 且非 JAV 番号的文件，用 `parse_anime_filename` 提取干净片名，
    先查 AniList Hentai，再查 Bangumi 动画，仅在规范化标题精确匹配时产生结果，source=`anime_auto_online`。
 3. 现有关键词/目录规则兜底（由 `anime_rules.py` 与 `media_libraries.py` 在查询时生效）。
+
+应用分类时（`apply=True`），会一并为缺少本地封面的命中条目从 AniList/Bangumi 下载并原子安装封面到
+`poster_root/<asset_id>_4.jpg`（复用 `cover_artwork.install_cover`，不覆盖用户手动更换的封面）。
 """
 from __future__ import annotations
 
+import io
 import re
 import unicodedata
+from pathlib import Path
 from typing import Any
 
-from . import junk, media_libraries, settings_file
+from PIL import Image
+
+from . import junk, media_libraries, peach_proxy, settings_file
 from .anime_lookup import SOURCE_ONLINE, SOURCE_ORIGIN, resolve_bilingual_anime_title
 from .anime_rules import (folder_series_name, format_anime_episode_title,
                           is_anime_extra_filename, parse_anime_filename)
 from .anime_words import TAG_ANIME, TAG_HENTAI
+from .cover_artwork import UserCoverKept, install_cover, is_user_cover
 from .entities import upsert_asset_entity
 from .field_owners import SCAN_FILENAME, is_protected, owner_of, write_owned_fields
-from .web_anime import _search_anilist_hentai, _search_subjects
+from .web_anime import USER_AGENT, _search_anilist_hentai, _search_subjects, fetch_subject_cover_url
 from .web_catalog import VISIBLE_CATALOG_ASSET
 
+COVER_TIMEOUT = 12.0
+COVER_MAX_BYTES = 16 * 1024 * 1024
 _NON_ALNUM_RE = re.compile(r"[\s\-—–_·.,:;!?/\\()（）\[\]【】'\"「」『』]+")
 _JAV_CODE_RE = re.compile(r"^[A-Z]{2,6}-\d{2,5}$", re.I)
 
@@ -34,19 +44,66 @@ def _norm(text: str | None) -> str:
     return _NON_ALNUM_RE.sub("", value)
 
 
-def _parse_origin(origin: str | None) -> tuple[str, int] | None:
-    raw = str(origin or "").strip()
-    if ":" not in raw:
+def _poster_root(contract) -> Path:
+    root = getattr(contract, "poster_root", None)
+    if root is not None:
+        return Path(root)
+    from . import settings_file
+    return settings_file.active().directory("generated") / "posters"
+
+
+def _poster_path(contract, asset_id: int) -> Path:
+    return _poster_root(contract) / f"{int(asset_id)}_4.jpg"
+
+
+def _download_cover_jpeg(url: str) -> tuple[bytes, tuple[int, int]] | None:
+    target = str(url or "").strip()
+    if not target.startswith(("https://", "http://")):
         return None
-    kind, ident = raw.split(":", 1)
-    kind = kind.strip().lower()
+    headers = {"User-Agent": USER_AGENT, "Accept": "image/*,*/*"}
+    with peach_proxy.http_client(timeout=COVER_TIMEOUT, follow_redirects=True) as client:
+        with client.stream("GET", target, headers=headers) as resp:
+            resp.raise_for_status()
+            chunks: list[bytes] = []
+            total = 0
+            for chunk in resp.iter_bytes():
+                total += len(chunk)
+                if total > COVER_MAX_BYTES:
+                    raise ValueError("cover image exceeds size limit")
+                chunks.append(chunk)
+            raw = b"".join(chunks)
+    with Image.open(io.BytesIO(raw)) as image:
+        image.load()
+        size = image.size
+        out = io.BytesIO()
+        image.convert("RGB").save(out, format="JPEG", quality=92)
+        return out.getvalue(), size
+
+
+def _parse_origin_detail(origin: str | None) -> tuple[str, int, str] | None:
+    raw = str(origin or "").strip()
+    parts = [part.strip() for part in raw.split(":")]
+    if len(parts) == 2:
+        kind, ident = parts[0].lower(), parts[1]
+        source = "anilist" if kind == "hentai" else "bangumi"
+    elif len(parts) == 3:
+        kind, source, ident = parts[0].lower(), parts[1].lower(), parts[2]
+        if source not in {"bangumi", "anilist", "jikan"}:
+            return None
+    else:
+        return None
     if kind not in {"anime", "hentai"}:
         return None
     try:
-        num = int(ident.strip())
+        num = int(ident)
     except ValueError:
         return None
-    return (kind, num) if num > 0 else None
+    return (kind, num, source) if num > 0 else None
+
+
+def _parse_origin(origin: str | None) -> tuple[str, int] | None:
+    detail = _parse_origin_detail(origin)
+    return (detail[0], detail[1]) if detail else None
 
 
 def _match_task(asset: dict[str, Any], tasks: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -68,8 +125,8 @@ def _match_task(asset: dict[str, Any], tasks: list[dict[str, Any]]) -> dict[str,
     return None
 
 
-def _exact_online_match(query: str) -> tuple[str, int, str, str] | None:
-    """返回 `(mode, subject_id, matched_title, source_name)`，仅在规范化标题精确匹配时返回。"""
+def _exact_online_match(query: str) -> tuple[str, int, str, str, str] | None:
+    """返回 `(mode, subject_id, matched_title, source_name, cover_url)`，仅在规范化标题精确匹配时返回。"""
     norm_q = _norm(query)
     if not norm_q or len(norm_q) < 2:
         return None
@@ -79,7 +136,13 @@ def _exact_online_match(query: str) -> tuple[str, int, str, str] | None:
     for item in al.get("items") or []:
         if _norm(item.get("title")) == norm_q or _norm(item.get("original_title")) == norm_q:
             bilingual = resolve_bilingual_anime_title(item.get("title"), source="anilist")
-            return ("hentai", int(item["id"]), bilingual or str(item.get("title") or ""), "anilist")
+            return (
+                "hentai",
+                int(item["id"]),
+                bilingual or str(item.get("title") or ""),
+                "anilist",
+                str(item.get("cover_url") or "").strip(),
+            )
 
     bgm = _search_subjects(query, sort="match", limit=5, offset=0, mode="anime")
     for item in bgm.get("items") or []:
@@ -87,14 +150,20 @@ def _exact_online_match(query: str) -> tuple[str, int, str, str] | None:
             bilingual = resolve_bilingual_anime_title(
                 item.get("title"), item.get("original_title"), source="bangumi"
             )
-            return ("anime", int(item["id"]), bilingual or str(item.get("title") or ""), "bangumi")
+            return (
+                "anime",
+                int(item["id"]),
+                bilingual or str(item.get("title") or ""),
+                "bangumi",
+                str(item.get("cover_url") or "").strip(),
+            )
     return None
 
 
 def _check_origin_hentai(
     task_title: str,
-    online_cache: dict[str, tuple[str, int, str, str] | None],
-) -> tuple[str, int, str, str] | None:
+    online_cache: dict[str, tuple[str, int, str, str, str] | None],
+) -> tuple[str, int, str, str, str] | None:
     ck = f"origin_check:{_norm(task_title)}"
     if ck not in online_cache:
         al = _search_anilist_hentai(task_title, sort="match", limit=3, page=1)
@@ -106,29 +175,67 @@ def _check_origin_hentai(
             ),
             None,
         )
-        online_cache[ck] = ("hentai", int(hit["id"]), str(hit.get("title") or ""), "anilist") if hit else None
+        online_cache[ck] = (
+            (
+                "hentai",
+                int(hit["id"]),
+                str(hit.get("title") or ""),
+                "anilist",
+                str(hit.get("cover_url") or "").strip(),
+            )
+            if hit
+            else None
+        )
     return online_cache[ck]
+
+
+def _resolve_cover_url(
+    mode: str,
+    ref_id: int,
+    cover_url: str,
+    cover_cache: dict[tuple[str, str, int], str],
+    *,
+    source: str | None = None,
+) -> str:
+    if cover_url:
+        return cover_url
+    src = str(source or ("anilist" if mode == "hentai" else "bangumi")).strip().lower()
+    key = (mode, src, int(ref_id))
+    if key not in cover_cache:
+        cover_cache[key] = fetch_subject_cover_url(mode, int(ref_id), source=src)
+    return cover_cache[key]
 
 
 def _plan_origin_match(
     asset: dict[str, Any],
     task: dict[str, Any],
     tags: set[str],
-    online_cache: dict[str, tuple[str, int, str, str] | None],
+    has_cover: bool,
+    online_cache: dict[str, tuple[str, int, str, str, str] | None],
+    cover_cache: dict[tuple[str, str, int], str],
 ) -> tuple[bool, dict[str, Any] | None]:
-    parsed = _parse_origin(task.get("origin"))
+    parsed = _parse_origin_detail(task.get("origin"))
     if not parsed:
         return False, None
-    kind, ref_id = parsed
-    if kind == "anime":
+    kind, ref_id, provider = parsed
+    cover_url = ""
+    if kind == "anime" and provider != "jikan":
         task_title = str(task.get("title") or "").strip()
         if task_title:
             hentai_hit = _check_origin_hentai(task_title, online_cache)
             if hentai_hit:
                 kind = "hentai"
                 ref_id = hentai_hit[1]
+                provider = hentai_hit[3]
+                cover_url = hentai_hit[4]
     target_tag = TAG_HENTAI if kind == "hentai" else TAG_ANIME
-    if target_tag in tags:
+    tag_needed = target_tag not in tags
+    if not tag_needed and has_cover:
+        return True, None
+    if not has_cover:
+        cover_url = _resolve_cover_url(kind, ref_id, cover_url, cover_cache, source=provider)
+    cover_needed = (not has_cover) and bool(cover_url)
+    if not tag_needed and not cover_needed:
         return True, None
     return True, {
         "asset_id": int(asset["id"]),
@@ -140,15 +247,21 @@ def _plan_origin_match(
         "source": SOURCE_ORIGIN,
         "confidence": 1.0,
         "ref_id": ref_id,
+        "provider": provider,
         "matched_title": str(task.get("title") or task.get("display_name") or ""),
         "reason": f"origin:{ref_id}",
+        "cover_url": cover_url,
+        "has_cover": has_cover,
+        "cover_needed": cover_needed,
+        "tag_needed": tag_needed,
     }
 
 
 def _plan_online_match(
     asset: dict[str, Any],
     tags: set[str],
-    online_cache: dict[str, tuple[str, int, str, str] | None],
+    has_cover: bool,
+    online_cache: dict[str, tuple[str, int, str, str, str] | None],
 ) -> dict[str, Any] | None:
     info = parse_anime_filename(asset.get("name"), path=asset.get("path"))
     lookup = info.series or info.title
@@ -162,9 +275,11 @@ def _plan_online_match(
     matched = online_cache[cache_key]
     if not matched:
         return None
-    kind, ref_id, matched_title, provider = matched
+    kind, ref_id, matched_title, provider, cover_url = matched
     target_tag = TAG_HENTAI if kind == "hentai" else TAG_ANIME
-    if target_tag in tags:
+    tag_needed = target_tag not in tags
+    cover_needed = (not has_cover) and bool(cover_url)
+    if not tag_needed and not cover_needed:
         return None
     return {
         "asset_id": int(asset["id"]),
@@ -179,6 +294,10 @@ def _plan_online_match(
         "provider": provider,
         "matched_title": matched_title,
         "reason": f"{provider}:{ref_id}",
+        "cover_url": cover_url,
+        "has_cover": has_cover,
+        "cover_needed": cover_needed,
+        "tag_needed": tag_needed,
     }
 
 
@@ -251,7 +370,7 @@ def _load_auto_classify_inputs(
 
     asset_ids = [int(a["id"]) for a in assets]
     junk_by_id: dict[int, dict[str, Any]] = {}
-    if asset_ids:
+    if asset_ids and getattr(contract, "database", None) is not None:
         scored, dismissed = junk.scored_candidates(contract.database, asset_ids=asset_ids)
         for cand in scored:
             cid = int(cand["id"])
@@ -264,7 +383,7 @@ def _plan_folder_retitle(
     asset: dict[str, Any],
     tags: set[str],
     is_single: bool,
-    online_cache: dict[str, tuple[str, int, str, str] | None],
+    online_cache: dict[str, tuple[str, int, str, str, str] | None],
     roots: tuple[str, ...],
 ) -> dict[str, Any] | None:
     info = parse_anime_filename(asset.get("name"), path=asset.get("path"), library_roots=roots)
@@ -299,10 +418,12 @@ def _plan_asset_action(
     asset: dict[str, Any],
     tags: set[str],
     task: dict[str, Any] | None,
+    has_cover: bool,
     is_single: bool,
     junk_cand: dict[str, Any] | None,
     is_anime_loc: bool,
-    online_cache: dict[str, tuple[str, int, str, str] | None],
+    online_cache: dict[str, tuple[str, int, str, str, str] | None],
+    cover_cache: dict[tuple[str, str, int], str],
     roots: tuple[str, ...],
 ) -> dict[str, Any] | None:
     aid = int(asset["id"])
@@ -320,7 +441,7 @@ def _plan_asset_action(
             "reason": str(junk_cand.get("why") or "anime_extra_junk"),
         }
     if task:
-        handled, planned = _plan_origin_match(asset, task, tags, online_cache)
+        handled, planned = _plan_origin_match(asset, task, tags, has_cover, online_cache, cover_cache)
         if handled:
             bilingual = resolve_bilingual_anime_title(task.get("title") or task.get("display_name"))
             prop_series, prop_title = _retitle_proposal(asset, bilingual, is_single=is_single)
@@ -346,7 +467,7 @@ def _plan_asset_action(
                 }
             return None
 
-    planned = _plan_online_match(asset, tags, online_cache)
+    planned = _plan_online_match(asset, tags, has_cover, online_cache)
     if planned:
         prop_series, prop_title = _retitle_proposal(asset, str(planned.get("matched_title") or ""), is_single=is_single)
         if prop_series:
@@ -361,11 +482,12 @@ def _plan_asset_action(
 
 
 def plan_auto_classify(contract, *, limit: int = 100) -> list[dict[str, Any]]:
-    """扫描可见视频，产出标签补全、双语改名与历史垃圾短视频隔离计划（纯只读）。"""
+    """扫描可见视频，产出标签补全、封面补全、双语改名与历史垃圾短视频隔离计划（纯只读）。"""
     tasks, assets, existing_tags, folder_video_counts, junk_by_id = _load_auto_classify_inputs(contract, limit)
     config = settings_file.active()
     roots = tuple(root for paths in config.locations.values() for root in paths)
-    online_cache: dict[str, tuple[str, int, str, str] | None] = {}
+    online_cache: dict[str, tuple[str, int, str, str, str] | None] = {}
+    cover_cache: dict[tuple[str, str, int], str] = {}
     results: list[dict[str, Any]] = []
     for asset in assets:
         code = str(asset.get("code") or "").strip()
@@ -373,14 +495,17 @@ def plan_auto_classify(contract, *, limit: int = 100) -> list[dict[str, Any]]:
             continue
         aid = int(asset["id"])
         folder = str(asset.get("path") or "").rpartition("\\")[0].casefold()
+        has_cover = _poster_path(contract, aid).is_file()
         planned = _plan_asset_action(
             asset,
             existing_tags.get(aid, set()),
             _match_task(asset, tasks),
+            has_cover,
             folder_video_counts.get(folder, 1) <= 1,
             junk_by_id.get(aid),
             media_libraries.is_anime_asset(config, asset.get("path"), asset.get("name")),
             online_cache,
+            cover_cache,
             roots,
         )
         if planned:
@@ -388,8 +513,120 @@ def plan_auto_classify(contract, *, limit: int = 100) -> list[dict[str, Any]]:
     return results
 
 
+def _apply_covers(contract, items: list[dict[str, Any]]) -> tuple[int, int]:
+    """为缺少本地封面的命中条目下载并原子安装封面，单条失败不影响整批。"""
+    applied = 0
+    errors = 0
+    download_cache: dict[str, tuple[bytes, tuple[int, int]] | None] = {}
+    for item in items:
+        if not item.get("cover_needed"):
+            continue
+        url = str(item.get("cover_url") or "").strip()
+        if not url:
+            continue
+        asset_id = int(item["asset_id"])
+        target = _poster_path(contract, asset_id)
+        if target.is_file() or is_user_cover(target):
+            continue
+        try:
+            if url not in download_cache:
+                download_cache[url] = _download_cover_jpeg(url)
+            fetched = download_cache[url]
+            if not fetched:
+                continue
+            payload, size = fetched
+            evidence = {
+                "source": str(item.get("provider") or item.get("source") or "anime_auto"),
+                "source_url": url,
+                "mode": str(item.get("mode") or "anime"),
+                "ref_id": int(item.get("ref_id") or 0),
+                "matched_title": str(item.get("matched_title") or ""),
+            }
+            install_cover(target, f"{asset_id}_4", payload, size, evidence=evidence)
+            applied += 1
+        except UserCoverKept:
+            continue
+        except Exception:
+            errors += 1
+    return applied, errors
+
+
+def complete_cover_for_origin(contract, *, asset_id: int, origin: str | None, title: str | None = "") -> bool:
+    """下载后处理用：按 `anime:<id>` / `hentai:<id>` / `anime:jikan:<id>` 为正片补全本地封面，已存在或失败时安全返回 False。"""
+    parsed = _parse_origin_detail(origin)
+    if not parsed:
+        return False
+    target = _poster_path(contract, int(asset_id))
+    if target.is_file() or is_user_cover(target):
+        return False
+    kind, ref_id, provider = parsed
+    cover_url = ""
+    if kind == "anime" and provider != "jikan" and str(title or "").strip():
+        hentai_hit = _check_origin_hentai(str(title).strip(), {})
+        if hentai_hit:
+            kind = "hentai"
+            ref_id = hentai_hit[1]
+            provider = hentai_hit[3]
+            cover_url = hentai_hit[4]
+    if not cover_url:
+        cover_url = fetch_subject_cover_url(kind, ref_id, source=provider)
+    if not cover_url:
+        return False
+    try:
+        fetched = _download_cover_jpeg(cover_url)
+        if not fetched:
+            return False
+        payload, size = fetched
+        evidence = {
+            "source": provider,
+            "source_url": cover_url,
+            "mode": kind,
+            "ref_id": int(ref_id),
+            "matched_title": str(title or ""),
+        }
+        install_cover(target, f"{int(asset_id)}_4", payload, size, evidence=evidence)
+        return True
+    except UserCoverKept:
+        return False
+    except Exception:
+        return False
+
+
+def _apply_auto_classify_item(conn, item: dict[str, Any]) -> int:
+    aid = int(item["asset_id"])
+    action = item.get("action") or "tag"
+    applied = 0
+    if action == "tag" and item.get("tag") and item.get("tag_needed", True):
+        cursor = conn.execute(
+            """
+            INSERT OR IGNORE INTO asset_tag (asset_id, tag, confidence, source)
+            VALUES (?, ?, ?, ?)
+            """,
+            (aid, str(item["tag"]), float(item["confidence"]), str(item["source"])),
+        )
+        if cursor.rowcount:
+            applied += 1
+    fields: dict[str, object] = {}
+    if item.get("proposed_series"):
+        fields["series"] = str(item["proposed_series"])
+    if item.get("proposed_title"):
+        fields["catalog_title"] = str(item["proposed_title"])
+    if fields:
+        res = write_owned_fields(conn, [aid], fields, SCAN_FILENAME, require_empty=False)
+        if "series" in fields:
+            saved = conn.execute("SELECT series FROM asset WHERE id=?", (aid,)).fetchone()
+            if saved and saved[0] == fields["series"]:
+                upsert_asset_entity(
+                    conn, kind="series", name=str(fields["series"]), asset_id=aid,
+                    role="series", source=SCAN_FILENAME,
+                )
+        if action == "retitle" and res.written:
+            applied += 1
+    return applied
+
+
 def w_anime_auto_classify(contract, body):
-    """预览或执行动漫/里番自动分类、双语改名与垃圾短视频隔离（默认仅预览 `apply=False`）。"""
+    """预览或执行动漫/里番自动分类、封面补全、双语改名与垃圾短视频隔离（默认仅预览 `apply=False`）。"""
     payload = body or {}
     apply_changes = bool(payload.get("apply"))
     limit = int(payload.get("limit") or 100)
@@ -398,49 +635,22 @@ def w_anime_auto_classify(contract, body):
     retitle_count = sum(1 for item in items if item.get("action") == "retitle")
     junk_count = sum(1 for item in items if item.get("action") == "isolate_junk")
     applied = 0
+    covers_applied = 0
+    cover_errors = 0
     if apply_changes and items:
         junk_ids: list[int] = []
         with contract.write_transaction() as conn:
             for item in items:
-                aid = int(item["asset_id"])
-                action = item.get("action") or "tag"
-                if action == "isolate_junk":
-                    junk_ids.append(aid)
+                if (item.get("action") or "tag") == "isolate_junk":
+                    junk_ids.append(int(item["asset_id"]))
                     continue
-                if action == "tag" and item.get("tag"):
-                    conn.execute(
-                        """
-                        INSERT OR IGNORE INTO asset_tag (asset_id, tag, confidence, source)
-                        VALUES (?, ?, ?, ?)
-                        """,
-                        (
-                            aid,
-                            str(item["tag"]),
-                            float(item["confidence"]),
-                            str(item["source"]),
-                        ),
-                    )
-                    applied += 1
-                fields: dict[str, object] = {}
-                if item.get("proposed_series"):
-                    fields["series"] = str(item["proposed_series"])
-                if item.get("proposed_title"):
-                    fields["catalog_title"] = str(item["proposed_title"])
-                if fields:
-                    res = write_owned_fields(conn, [aid], fields, SCAN_FILENAME, require_empty=False)
-                    if "series" in fields:
-                        saved = conn.execute("SELECT series FROM asset WHERE id=?", (aid,)).fetchone()
-                        if saved and saved[0] == fields["series"]:
-                            upsert_asset_entity(
-                                conn, kind="series", name=str(fields["series"]), asset_id=aid,
-                                role="series", source=SCAN_FILENAME,
-                            )
-                    if action == "retitle" and res.written:
-                        applied += 1
+                applied += _apply_auto_classify_item(conn, item)
         if junk_ids:
             isolated_res = junk.isolate(contract.database, asset_ids=junk_ids)
             applied += int(isolated_res.get("isolated") or 0)
-        contract.cache_bust()
+        covers_applied, cover_errors = _apply_covers(contract, items)
+        if applied or covers_applied:
+            contract.cache_bust()
     return {
         "ok": True,
         "apply": apply_changes,
@@ -449,5 +659,8 @@ def w_anime_auto_classify(contract, body):
         "tag_count": tag_count,
         "retitle_count": retitle_count,
         "junk_count": junk_count,
+        "covers_planned": sum(1 for item in items if item.get("cover_needed")),
+        "covers_applied": covers_applied if apply_changes else 0,
+        "cover_errors": cover_errors if apply_changes else 0,
         "items": items,
     }

@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "305e5c0a-7aaa-42f2-a4c8-4f48d4e607dc", e._sentryDebugIdIdentifier = "sentry-dbid-305e5c0a-7aaa-42f2-a4c8-4f48d4e607dc");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "4c8f8fe3-c966-4332-950e-498ae02acd42", e._sentryDebugIdIdentifier = "sentry-dbid-4c8f8fe3-c966-4332-950e-498ae02acd42");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -1619,7 +1619,7 @@ var We = "peach.settings.v1", Ge = {
 		noWantsDescription: "Visit New Releases, Discover, or Online Catalog to save anime you want to watch.",
 		noResultsTitle: "No matching anime found",
 		noResultsDescription: "Try a different keyword or retry later.",
-		fetchError: "Unable to fetch Bangumi data right now: {{error}}",
+		fetchError: "Unable to fetch online catalog data right now: {{error}}",
 		retry: "Retry",
 		sortHeat: "Popular",
 		sortDate: "Latest",
@@ -1678,6 +1678,8 @@ var We = "peach.settings.v1", Ge = {
 		autoClassifyActionRetitle: "Bilingual title",
 		autoClassifyActionJunk: "Isolate extra",
 		autoClassifyProposedSeries: "Series: {{series}}",
+		autoClassifyAppliedWithCovers: "Applied {{count}} reversible classification tags and completed {{covers}} covers.",
+		autoClassifyCoverBadge: "Cover",
 		autoClassifyTierOrigin: "Origin",
 		autoClassifyTierOnline: "Online",
 		chineseBadge: "ZH Sub",
@@ -1703,7 +1705,17 @@ var We = "peach.settings.v1", Ge = {
 		fillSeriesCover: "Fill cover",
 		fillingSeriesCover: "Filling…",
 		seriesCoverFilled: "Filled {{count}} covers",
-		seriesCoverMissing: "No matching official cover found"
+		seriesCoverMissing: "No matching official cover found",
+		catalogSourceLabel: "Database:",
+		catalogSourceBangumi: "Bangumi",
+		catalogSourceAniList: "AniList",
+		catalogSourceJikan: "MAL",
+		catalogSourceAll: "All (Merged)",
+		jikanSourceNote: "Data source: MyAnimeList (Jikan v4 public API), no login or API key required.",
+		allAnimeSourceNote: "Data source: Bangumi + MyAnimeList (Jikan) merged & deduplicated by title.",
+		allHentaiSourceNote: "Data source: AniList + MyAnimeList (Jikan Hentai) merged & deduplicated by title.",
+		openMal: "Open MAL",
+		partialSourceWarning: "Some sources failed; showing partial results: {{details}}"
 	},
 	aiLibrary: {
 		reviewTranslation: "Review the text before saving the translation.",
@@ -10743,7 +10755,7 @@ var We = "peach.settings.v1", Ge = {
 		noWantsDescription: "前往「新作」、「发现」或「在线目录」将感兴趣的作品加入想要清单。",
 		noResultsTitle: "没有找到相关动漫",
 		noResultsDescription: "请尝试更换关键词或稍后再试。",
-		fetchError: "暂时无法读取 Bangumi 在线资料：{{error}}",
+		fetchError: "暂时无法读取在线资料：{{error}}",
 		retry: "重试",
 		sortHeat: "热度",
 		sortDate: "最新",
@@ -10802,6 +10814,8 @@ var We = "peach.settings.v1", Ge = {
 		autoClassifyActionRetitle: "双语标题",
 		autoClassifyActionJunk: "隔离短片",
 		autoClassifyProposedSeries: "系列：{{series}}",
+		autoClassifyAppliedWithCovers: "已写入 {{count}} 条可撤回标签分类，并补全 {{covers}} 张封面。",
+		autoClassifyCoverBadge: "补全封面",
 		autoClassifyTierOrigin: "下载来源",
 		autoClassifyTierOnline: "在线识别",
 		chineseBadge: "中字",
@@ -10827,7 +10841,17 @@ var We = "peach.settings.v1", Ge = {
 		fillSeriesCover: "补齐封面",
 		fillingSeriesCover: "补齐中…",
 		seriesCoverFilled: "已补齐 {{count}} 张封面",
-		seriesCoverMissing: "未找到匹配的官方封面"
+		seriesCoverMissing: "未找到匹配的官方封面",
+		catalogSourceLabel: "资料库：",
+		catalogSourceBangumi: "Bangumi",
+		catalogSourceAniList: "AniList",
+		catalogSourceJikan: "MAL",
+		catalogSourceAll: "聚合全部",
+		jikanSourceNote: "资料来源：MyAnimeList（Jikan v4 公开 API），无需登录或 API Key。",
+		allAnimeSourceNote: "资料来源：Bangumi + MyAnimeList（Jikan）并发聚合，按标题自动去重。",
+		allHentaiSourceNote: "资料来源：AniList + MyAnimeList（Jikan Hentai）并发聚合，按标题自动去重。",
+		openMal: "打开 MAL",
+		partialSourceWarning: "部分资料源暂不可用，已展示其余结果：{{details}}"
 	},
 	aiLibrary: {
 		reviewTranslation: "请核对文字后保存译文。",
@@ -63868,4 +63892,4 @@ Rt(), CR();
 var TR = document.getElementById("peach-page"), ER = TR ? wR[TR.dataset.page ?? ""] : void 0;
 TR && ER && (0, qt.createRoot)(TR).render(/* @__PURE__ */ (0, G.jsx)(Q8, { children: /* @__PURE__ */ (0, G.jsx)(ER, { data: { ...TR.dataset } }) }));
 
-//# debugId=305e5c0a-7aaa-42f2-a4c8-4f48d4e607dc
+//# debugId=4c8f8fe3-c966-4332-950e-498ae02acd42

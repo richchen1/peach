@@ -8,6 +8,10 @@ import { LinkButton } from '@/components/base/buttons/link-button';
 import { apiGet, apiSend } from '../../api';
 import { t } from '../../i18n';
 import { cardClass } from '../components/card';
+import { spriteGlyph } from '../components/sprite-glyph';
+import { NewCatalogProfile } from '../index/catalog-membership';
+import type { IndexPerson } from '../index/index-data';
+import { RosterDock, useRosterSelection } from '../index/roster-selection';
 import { Icon } from '../settings-panel/icon';
 import { PLAYLISTS_KEY } from '../playlists/playlists';
 import { AnimeDiscover, AnimeOnlineCatalog, AnimeReleases, AnimeWants, type AnimeMode } from './anime-sections';
@@ -20,6 +24,7 @@ export interface AnimeSeriesItem {
   has_thumb: boolean;
   cover_url?: string;
   has_cover?: boolean;
+  has_local_poster?: boolean;
   latest_added_at?: string | null;
 }
 
@@ -76,6 +81,10 @@ export interface AutoClassifyItem {
   proposed_series?: string;
   proposed_title?: string;
   reason?: string;
+  cover_url?: string;
+  has_cover?: boolean;
+  cover_needed?: boolean;
+  tag_needed?: boolean;
 }
 
 export interface AutoClassifyResponse {
@@ -85,6 +94,9 @@ export interface AutoClassifyResponse {
   tag_count?: number;
   retitle_count?: number;
   junk_count?: number;
+  covers_planned?: number;
+  covers_applied?: number;
+  cover_errors?: number;
   items: AutoClassifyItem[];
 }
 
@@ -242,6 +254,8 @@ export function AnimePageHeader({
                 retitleCount: res.retitle_count ?? 0,
                 junkCount: res.junk_count ?? 0,
               })
+            : res.covers_applied
+            ? t('catalog:anime.autoClassifyAppliedWithCovers', { count: res.applied, covers: res.covers_applied })
             : t('catalog:anime.autoClassifyApplied', { count: res.applied }),
         );
         void queryClient.invalidateQueries({ queryKey: ['anime-series'] });
@@ -505,7 +519,7 @@ export function AnimePageHeader({
             </div>
           </div>
           {!classifyNotice && (classifyItems?.length ?? 0) > 0 ? (
-            <div className="flex max-h-48 flex-col gap-1 overflow-y-auto text-caption-1-regular text-text-secondary">
+            <div className="flex max-h-72 flex-col gap-2 overflow-y-auto text-caption-1-regular text-text-secondary">
               {classifyItems!.slice(0, 30).map((item) => {
                 const actionLabel =
                   item.action === 'retitle'
@@ -514,32 +528,59 @@ export function AnimePageHeader({
                     ? t('catalog:anime.autoClassifyActionJunk')
                     : t('catalog:anime.autoClassifyActionTag');
                 return (
-                  <div key={`${item.asset_id}-${item.action ?? 'tag'}-${item.tag}`} className="flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-medium text-text-primary">
-                      {actionLabel}
-                    </span>
-                    {item.tag ? (
+                  <div key={`${item.asset_id}-${item.action ?? 'tag'}-${item.tag}`} className="flex items-center gap-2.5">
+                    {item.cover_url ? (
+                      <img
+                        src={item.cover_url}
+                        alt=""
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="h-12 w-9 shrink-0 rounded bg-background-secondary-default object-cover"
+                      />
+                    ) : item.has_cover ? (
+                      <img
+                        src={`/poster?id=${item.asset_id}&c=4`}
+                        alt=""
+                        loading="lazy"
+                        className="h-12 w-9 shrink-0 rounded bg-background-secondary-default object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-12 w-9 shrink-0 items-center justify-center rounded bg-background-secondary-default text-text-tertiary">
+                        <Icon name="sparkles" />
+                      </div>
+                    )}
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                       <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-medium text-text-primary">
-                        {item.tag}
+                        {actionLabel}
                       </span>
-                    ) : null}
-                    {item.tier ? (
-                      <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-regular text-text-secondary">
-                        {item.tier === 'origin' ? t('catalog:anime.autoClassifyTierOrigin') : t('catalog:anime.autoClassifyTierOnline')}
-                      </span>
-                    ) : null}
-                    <span className="truncate max-w-md text-text-primary">{item.name}</span>
-                    {item.proposed_series ? (
-                      <span className="text-text-secondary">
-                        {t('catalog:anime.autoClassifyProposedSeries', { series: item.proposed_series })}
-                      </span>
-                    ) : null}
-                    {item.proposed_title ? (
-                      <span className="text-text-tertiary">→ {item.proposed_title}</span>
-                    ) : item.matched_title ? (
-                      <span className="text-text-tertiary">→ {item.matched_title}</span>
-                    ) : null}
-                    {item.reason ? <span className="text-text-tertiary">({item.reason})</span> : null}
+                      {item.tag ? (
+                        <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-medium text-text-primary">
+                          {item.tag}
+                        </span>
+                      ) : null}
+                      {item.tier ? (
+                        <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-regular text-text-secondary">
+                          {item.tier === 'origin' ? t('catalog:anime.autoClassifyTierOrigin') : t('catalog:anime.autoClassifyTierOnline')}
+                        </span>
+                      ) : null}
+                      {item.cover_needed ? (
+                        <span className="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-2-regular text-text-secondary">
+                          {t('catalog:anime.autoClassifyCoverBadge')}
+                        </span>
+                      ) : null}
+                      <span className="truncate max-w-md text-text-primary">{item.name}</span>
+                      {item.proposed_series ? (
+                        <span className="text-text-secondary">
+                          {t('catalog:anime.autoClassifyProposedSeries', { series: item.proposed_series })}
+                        </span>
+                      ) : null}
+                      {item.proposed_title ? (
+                        <span className="text-text-tertiary">→ {item.proposed_title}</span>
+                      ) : item.matched_title ? (
+                        <span className="text-text-tertiary">→ {item.matched_title}</span>
+                      ) : null}
+                      {item.reason ? <span className="text-text-tertiary">({item.reason})</span> : null}
+                    </div>
                   </div>
                 );
               })}
@@ -624,6 +665,15 @@ export function AnimePage({ navigate }: { navigate(path: string): void }) {
       apiGet<AnimeSeriesResponse>(`/api/anime/series?mode=${encodeURIComponent(mode)}`, signal),
     enabled: tab === 'series',
   });
+  const [selectMode, setSelectMode] = useState(false);
+  const seriesItems = seriesQuery.data?.items ?? [];
+  const rosterItems: IndexPerson[] = seriesItems.map((series) => ({
+    entity_id: series.id,
+    entity_kind: 'series',
+    k: series.name,
+    n: series.count,
+  }));
+  const roster = useRosterSelection(selectMode && tab === 'series', rosterItems);
 
   if (tab === 'wants') {
     return (
@@ -655,10 +705,23 @@ export function AnimePage({ navigate }: { navigate(path: string): void }) {
   }
 
   const configured = seriesQuery.data?.configured;
-  const seriesItems = seriesQuery.data?.items ?? [];
 
   return (
     <div className="flex w-full flex-col gap-5 px-4 py-4 md:px-6">
+      {configured !== false ? (
+        <div className="flex flex-wrap items-center justify-end gap-2" data-anime-series-actions="">
+          <NewCatalogProfile kind="series" onCreated={(target) => navigate(`/series/${target.id}`)} />
+          <Button
+            variant={selectMode ? 'primary' : 'ghost'}
+            leadingIcon={spriteGlyph('pencil')}
+            aria-pressed={selectMode}
+            disabled={seriesItems.length === 0}
+            onClick={() => setSelectMode((current) => !current)}
+          >
+            <span data-copy-key="catalog.membership.manage">{t('catalog:membership.manage')}</span>
+          </Button>
+        </div>
+      ) : null}
       {configured === false ? (
         <div className={cardClass({ variant: 'raised', className: 'flex flex-col items-start gap-3 p-6' })}>
           <div className="flex items-center gap-2 text-title-3-medium text-text-primary">
@@ -689,52 +752,85 @@ export function AnimePage({ navigate }: { navigate(path: string): void }) {
         </div>
       ) : (
         <div className="inline-grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {seriesItems.map((series) => (
-            <a
-              key={series.id}
-              href={`/series/${series.id}`}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
-                event.preventDefault();
-                navigate(`/series/${series.id}`);
-              }}
-              className={cardClass({
-                variant: 'raised',
-                padding: 'none',
-                className: 'group flex flex-col overflow-hidden transition hover:border-accent-500',
-              })}
-            >
-              <div className="relative aspect-card-cover w-full overflow-hidden bg-background-secondary-default">
-                {series.cover_url ? (
-                  <img
-                    src={series.cover_url}
-                    alt=""
-                    loading="lazy"
-                    className="size-full object-cover transition group-hover:scale-105"
-                  />
-                ) : series.cover_asset_id && series.has_thumb ? (
-                  <img
-                    src={`/thumb?id=${series.cover_asset_id}`}
-                    alt=""
-                    loading="lazy"
-                    className="size-full object-cover transition group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="flex size-full items-center justify-center text-text-tertiary">
-                    <Icon name="sparkles" />
-                  </div>
-                )}
-              </div>
-              <div className="flex flex-col gap-1 p-3">
-                <div className="truncate text-body-2-medium text-text-primary">{series.name}</div>
-                <div className="text-body-2-regular text-text-secondary">
-                  {t('catalog:anime.episodeCount', { count: series.count })}
+          {seriesItems.map((series) => {
+            const picked = selectMode && !!roster.picks?.picked.has(series.id);
+            return (
+              <a
+                key={series.id}
+                href={`/series/${series.id}`}
+                aria-pressed={selectMode ? picked : undefined}
+                data-selected={picked ? '' : undefined}
+                onClick={(event) => {
+                  if (selectMode) {
+                    event.preventDefault();
+                    roster.picks?.toggle(series.id);
+                    return;
+                  }
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+                  event.preventDefault();
+                  navigate(`/series/${series.id}`);
+                }}
+                className={cardClass({
+                  variant: 'raised',
+                  padding: 'none',
+                  className: `group flex flex-col overflow-hidden transition ${
+                    picked ? 'border-accent-500 ring-2 ring-accent-500/40' : 'hover:border-accent-500'
+                  }`,
+                })}
+              >
+                <div className="relative aspect-card-cover w-full overflow-hidden bg-background-secondary-default">
+                  {selectMode ? (
+                    <span
+                      aria-hidden
+                      className={`absolute top-2 left-2 z-10 flex size-6 items-center justify-center rounded-full border text-caption-1-medium transition ${
+                        picked
+                          ? 'border-accent-500 bg-accent-500 text-white'
+                          : 'border-white/70 bg-black/50 text-transparent'
+                      }`}
+                    >
+                      ✓
+                    </span>
+                  ) : null}
+                  {series.cover_url ? (
+                    <img
+                      src={series.cover_url}
+                      alt=""
+                      loading="lazy"
+                      className="size-full object-cover transition group-hover:scale-105"
+                    />
+                  ) : series.cover_asset_id && (series.has_local_poster || series.has_thumb) ? (
+                    <img
+                      src={series.has_local_poster ? `/poster?id=${series.cover_asset_id}&c=4` : `/thumb?id=${series.cover_asset_id}`}
+                      alt=""
+                      loading="lazy"
+                      className="size-full object-cover transition group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex size-full items-center justify-center text-text-tertiary">
+                      <Icon name="sparkles" />
+                    </div>
+                  )}
                 </div>
-              </div>
-            </a>
-          ))}
+                <div className="flex flex-col gap-1 p-3">
+                  <div className="truncate text-body-2-medium text-text-primary">{series.name}</div>
+                  <div className="text-body-2-regular text-text-secondary">
+                    {t('catalog:anime.episodeCount', { count: series.count })}
+                  </div>
+                </div>
+              </a>
+            );
+          })}
         </div>
       )}
+      <RosterDock
+        kind="series"
+        hiddenView={false}
+        selection={roster}
+        total={rosterItems.length}
+        visible={selectMode}
+        exit={() => setSelectMode(false)}
+        membershipKind="series"
+      />
     </div>
   );
 }

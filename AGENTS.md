@@ -13,7 +13,7 @@
 - 代码改动经 PR 交付，维护者自身也适用；issue 范围与交付流程见 `peach-issue-delivery`。
 - 提交用本机 Git 身份，不照抄仓库历史里的作者；fork 来的 PR 以上游维护者为作者会被 CI 拒收。贡献者的 `integrate` 只合进自己的 master，进上游一律经 PR 评审。换用未登记的智能体时，按 `scripts/co_author.py` 的格式单独提交登记，并在 PR 说明。
 - 替他人开 issue 按 `CONTRIBUTING.zh-CN.md`「开 Issue」：用 `.github/ISSUE_TEMPLATE/` 的模板章节和 `gh issue create --type`，写通用技术说法；本文件的术语与交付格式只用于改代码。
-- 服务、端口或重启操作先核对监听与进程归属。已提交且测试通过的适用代码用 `restart_windows_tray.py` 重启并核验；手动或 CLI 发起的主任务仍在跑时先问，其余任务均能续跑时直接重启。
+- 服务、端口或重启操作先核对监听与进程归属。端口分工：`master` 合并版固定 `8900`，`dev` 改版固定 `8081`，手机 HTTP 测试用 `8082`，共用同一数据根并加 `--no-mdns`。已提交且测试通过的适用代码用 `restart_windows_tray.py` 重启并核验；手动或 CLI 发起的主任务仍在跑时先问，其余任务均能续跑时直接重启。
 - `agent_worktree.py prune --apply` 可回收入口判定安全的工作树；只按 PID 清理本任务创建的进程，保护活动工作树、忽略文件与其他任务。
 
 ## 术语
