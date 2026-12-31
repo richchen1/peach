@@ -291,6 +291,7 @@ class WebContract:
             "PeachTimelineThumbnailJob", "timeline-thumbnails")
         self.resource_apply_job = self._job("PeachResourceApplyJob", "resource-apply")
         self.media_repair_job = self._job("PeachMediaRepairJob", "media-repair")
+        self.demosaic_job = self._job("PeachDemosaicJob", "video-demosaic")
         # 整理（ADR-0039）：同一时间只跑一批，互斥由这个任务自己的键提供。
         self.organize_job = self._job("PeachOrganizeJob", "organize")
         self.follow_scheduler = None
@@ -556,6 +557,7 @@ class WebContract:
         self.want_search_job.stop()
         self.organize_job.stop()
         self.media_repair_job.stop()
+        self.demosaic_job.stop()
         self.amane_bridge_job.stop()
         self.source_check_job.stop()
         if hasattr(self, "javdb_browser_login"):

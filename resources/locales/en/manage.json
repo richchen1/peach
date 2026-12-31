@@ -78,6 +78,7 @@
     "addToPlaylist": "Add to playlist",
     "clearSelection": "Clear selection",
     "deletePermanently": "Delete permanently",
+    "demosaic": "AI Demosaic",
     "label": "Actions for selected items",
     "markWatched": "Mark watched",
     "notJunk": "Not junk",
@@ -336,6 +337,20 @@
     "reload": "Reload",
     "startFailed": "Couldn't start the export",
     "statusNotFound": "Export status not found"
+  },
+  "demosaicPanel": {
+    "title": "AI Demosaic",
+    "presetStandard": "Standard",
+    "presetFast": "Fast",
+    "speedFps": "{{fps}} fps",
+    "eta": "{{remaining}} left",
+    "tempDisk": "Temp disk · {{used}} used · {{free}} free",
+    "lowTempDisk": "Temp disk space is low ({{free}} free). Free up space soon.",
+    "queueTitle_one": "Queued ({{count, number}})",
+    "queueTitle_other": "Queued ({{count, number}})",
+    "clearQueue": "Clear queue",
+    "remove": "Remove",
+    "recentTitle": "Recent results"
   },
   "downloadsPanel": {
     "allDownloads": "View all downloads",

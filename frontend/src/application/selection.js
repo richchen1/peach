@@ -138,6 +138,24 @@ export async function pickBatchRegion(){
     ? t('shell:batchRegion.cleared', { count: ids.length }) : t('shell:batchRegion.set', { region: result.label, count: ids.length }));
 }
 
+export async function runDemosaicBatch(_operation,button){
+  const ids=[...selected];if(!ids.length)return;
+  const action=declaredAction('demosaic');
+  return confirmModal({...declaredConfirm(action,ids.length),onConfirm:async()=>{
+    setActionBusy(button);
+    try{
+      const r=await api('/api/demosaic/enqueue',{method:'POST',body:JSON.stringify({asset_ids:ids})});
+      setSelectMode(false,true);
+      receiptsState.actionReceipt(t('shell:batchCatalog.doneDemosaic',{
+        added:r.added??0,
+        already_queued:r.already_queued??0,
+        skipped:r.skipped??0,
+      }));
+    }catch(error){setActionBusy(button,false);throw error}
+    finally{setActionBusy(button,false);paintSelection()}
+  }});
+}
+
 export async function runFollowBatch(action,button){
   const items=[...followSelected];if(!items.length)return;
   const done={save:'shell:batchFollow.doneSave',seen:'shell:batchFollow.doneSeen',ignored:'shell:batchFollow.doneIgnored'};
@@ -204,7 +222,7 @@ applicationEffects.listen(window, ENTER_SELECTION_EVENT, ()=>{
 $('#selectMode').disabled=false;
 selectionState.REGION_CHOICES = [['jp',t('shell:region.japan')],['kr',t('shell:region.korea')],['cn',t('shell:region.china')],['west',t('shell:region.western')],
   ['other',t('shell:region.other')],['none',t('shell:region.clear')]];
-selectionState.BATCH_RUNNERS = {batch:runCatalogBatch,region:pickBatchRegion,playlist:pickBatchPlaylist,follow:runFollowBatch,junk:runJunkBatch,
+selectionState.BATCH_RUNNERS = {batch:runCatalogBatch,region:pickBatchRegion,playlist:pickBatchPlaylist,demosaic:runDemosaicBatch,follow:runFollowBatch,junk:runJunkBatch,
   clear:()=>setSelectMode(false,true)};
 applicationEffects.handler($('#density'), 'onclick', ()=>{if(photoViewActive()){
     setPhotoSize(photoSize()==='big'?'small':'big');return}

@@ -710,6 +710,7 @@
     "studio-mark": "厂牌官网与标识补全",
     "taste-refresh": "口味分析",
     "timeline-thumbnails": "视频缩略图采集",
+    "video-demosaic": "AI 视频去码",
     "upgrade-library": "资料自动修复",
     "upgrade-repairs": "自动修复",
     "want-scrape": "想要作品资料采集",
@@ -796,6 +797,16 @@
       "repair": "修复",
       "done": "完成",
       "readTimestamps": "读取帧时间戳"
+    },
+    "demosaic": {
+      "prepare": "准备去码",
+      "copyIn": "复制源视频到本地",
+      "process": "AI 去码处理中",
+      "muxAudio": "封装音频与输出",
+      "verify": "校验输出视频",
+      "copyOut": "写回视频目录",
+      "ingest": "入库并探测媒体属性",
+      "done": "已完成"
     },
     "organize": {
       "checkingPlan": "正在核对计划",
@@ -3117,6 +3128,29 @@
       "readTimedOut": "读取媒体目录或配套文件超时，已跳过，可重试",
       "readerFailed": "媒体读取进程未完成"
     },
+    "demosaic": {
+      "invalidPreset": "处理档位只支持 {{choices}}",
+      "invalidEncoder": "编码器只支持 {{choices}}",
+      "invalidDetectionModel": "检测模型只支持 {{choices}}",
+      "invalidDetectionThreshold": "检测阈值必须在 0.1 到 0.9 之间",
+      "invalidSuffix": "输出后缀不能为空，且不能包含路径分隔符或特殊字符",
+      "invalidCopySubtitles": "copy_subtitles 必须是布尔值",
+      "invalidPath": "{{field}} 必须是文字",
+      "notConfigured": "AI 去码引擎未配置或缺少模型权重，请先到「设置 → 媒体库 → AI 去码」配置",
+      "smbUnsupported": "暂不支持直接处理 SMB 共享中的视频",
+      "noValidAssets": "所选项目中没有可去码的本地视频",
+      "lowDiskSpace": "临时目录 {{path}} 可用空间不足：当前 {{free_gb}} GB，至少需要 {{required_gb}} GB",
+      "ffprobeMissing": "找不到 ffprobe，无法校验输出视频",
+      "verifyFailed": "输出视频校验失败：{{reason}}",
+      "cliFailed": "Lada 去码进程失败（退出码 {{code}}）",
+      "outputMissing": "去码完成后未找到输出视频文件",
+      "outputExists": "目标文件 {{name}} 已存在，已跳过写入以保护原文件",
+      "copyOutFailedSaved": "回传目标目录失败（{{error}}），已保留本机成品：{{path}}",
+      "invalidAction": "不支持的队列操作",
+      "invalidAssetIds": "请提供有效的视频 ID 列表",
+      "invalidAssetId": "请提供有效的视频 ID",
+      "assetMissing": "找不到该视频记录"
+    },
     "webStats": {
       "tasteNotFound": "没有口味分析记录",
       "tasteReadStopped": "口味读取已停止"
@@ -4237,6 +4271,8 @@
       "gpuShared": "共享服务进程的 GPU 使用无法准确归属到这一轮",
       "readingMissing": "执行端没有返回资源读数",
       "transferMissing": "执行端没有返回传输读数",
+      "vramUnavailable": "无法读取任务显存占用",
+      "memoryUnavailable": "无法读取任务内存占用",
       "network": {
         "cloudMount": "网盘挂载的缓存与预读无法按任务取得实际网速",
         "smb": "SMB 的缓存与预读无法按任务取得实际网速",

@@ -14,7 +14,7 @@ export type BatchContext = 'catalog' | 'trash' | 'junk' | 'follow';
 
 /** 一颗键回到壳的哪条流程：`batch` 走 `/api/batch`，`playlist` 是加入播放列表的弹层，`region` 是判定产地的弹层，`follow` 写关注条目，
  *  `junk` 是垃圾文件的判定，`clear` 退出多选。 */
-export type BatchGroup = 'batch' | 'region' | 'playlist' | 'follow' | 'junk' | 'clear';
+export type BatchGroup = 'batch' | 'region' | 'playlist' | 'demosaic' | 'follow' | 'junk' | 'clear';
 
 /** 确认弹窗：标题与按钮同一个动词，正文写范围与做什么；能否撤销那一句由 `reversal` 补。 */
 export interface BatchConfirm {
@@ -103,6 +103,8 @@ export function batchActions(context: BatchContext, junkDismissed = false): Batc
           confirm: confirm(t('shell:playlistDialog.addTitle'), 'shell:batchCatalog.confirmPlaylist') },
         { group: 'region', operation: 'region', label: t('manage:batchDock.setRegion'), glyph: 'globe', reversal: 'irreversible',
           confirm: confirm(t('shell:batchRegion.title'), 'shell:batchRegion.hint') },
+        { group: 'demosaic', operation: 'demosaic', label: t('manage:batchDock.demosaic'), glyph: 'sparkles', reversal: 'irreversible',
+          confirm: confirm(t('shell:batchCatalog.demosaicSelected'), 'shell:batchCatalog.confirmDemosaic') },
         { group: 'batch', operation: 'dispose', label: t('manage:shared.moveToTrash'), glyph: 'trash', danger: true, reversal: 'undo', holdToConfirm: true,
           confirm: confirm(t('shell:shared.moveToTrash'), 'shell:batchCatalog.confirmDispose') },
         CLEAR,

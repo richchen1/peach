@@ -6,6 +6,9 @@ const STRONG_COLORS = {
   blue: 'bg-status-blue-text text-background-primary-default',
   purple: 'bg-status-purple-text text-background-primary-default',
   cyan: 'bg-status-cyan-text text-background-primary-default',
+  yellow: 'bg-status-yellow-text text-background-primary-default',
+  lime: 'bg-status-lime-text text-background-primary-default',
+  rose: 'bg-status-rose-text text-background-primary-default',
 } as const;
 
 /** 高占用沿用 Chip 的 caption 尺寸，用同一语义色的实色强调。 */

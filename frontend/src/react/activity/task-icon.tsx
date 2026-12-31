@@ -16,7 +16,7 @@ const FAMILIES: [Icon, string[]][] = [
   [RiImage2Line, ['scraping-cover', 'jav-covers', 'code-samples', 'timeline-thumbnails', 'entity-avatar',
     'cover-artwork-repair']],
   [RiUser3Line, ['performer-profile', 'performer-alias', 'creator-identity', 'studio-mark']],
-  [RiFilmLine, ['media-repair', 'mp4-header-repair']],
+  [RiFilmLine, ['media-repair', 'mp4-header-repair', 'video-demosaic']],
   [RiLinksLine, ['link-check', 'link-prune', 'source-check']],
   [RiDownloadCloud2Line, ['download-postprocess', 'want-search']],
   [RiHeart3Line, ['taste-refresh']],

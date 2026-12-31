@@ -23,6 +23,8 @@ _LOCK = threading.RLock()
 CPU_HIGH = 50.0
 GPU_HIGH = 50.0
 NETWORK_HIGH = 10 * 1024 * 1024
+VRAM_HIGH = 10 * 1024 * 1024 * 1024
+MEMORY_HIGH = 8 * 1024 * 1024 * 1024
 
 
 def _path(db, identity):
@@ -159,6 +161,67 @@ def _metric(state, field, value=None, reason=None, threshold=0):
             **_reason_fields(reason)}
 
 
+def _sample_memory(children):
+    if not children:
+        return _metric('ready', 'bytes', 0, threshold=MEMORY_HIGH), {}
+    parts = {}
+    for pid, process in children.items():
+        try:
+            mem = process.memory_info()
+            rss = getattr(mem, 'rss', None)
+            if type(rss) in (int, float) and math.isfinite(rss) and rss >= 0:
+                parts[pid] = int(rss)
+        except (psutil.Error, AttributeError, OSError):
+            continue
+    if not parts:
+        return _metric('unavailable', 'bytes', reason=phrase('labels.taskResources.memoryUnavailable')), {}
+    return _metric('ready', 'bytes', sum(parts.values()), threshold=MEMORY_HIGH), parts
+
+
+def _sample_vram(gpu_reader, children):
+    if not hasattr(gpu_reader, 'sample_vram'):
+        return _metric('unavailable', 'bytes', reason=phrase('labels.taskResources.vramUnavailable')), {}
+    vram_map, vram_state, vram_error = gpu_reader.sample_vram()
+    if vram_map is None:
+        return _metric(vram_state, 'bytes', reason=vram_error), {}
+    parts = {pid: max(0, int(vram_map.get(pid, 0))) for pid in children}
+    return _metric('ready', 'bytes', sum(parts.values()), threshold=VRAM_HIGH), parts
+
+
+def _aggregate_metric(name, field, threshold, samples):
+    values = [sample[name] for sample in samples]
+    unavailable = next((value for value in values if value['state'] == 'unavailable'), None)
+    if unavailable is not None:
+        return dict(unavailable)
+    if any(value['state'] == 'sampling' for value in values):
+        return _metric('sampling', field)
+    if name == 'cpu':
+        parts = {}
+        for sample in samples:
+            for key, value in sample.get('_cpu_parts', {}).items():
+                parts[key] = max(parts.get(key, 0.0), value)
+        total = round(min(100.0, sum(parts.values())), 1)
+    elif name == 'gpu':
+        parts = {}
+        for sample in samples:
+            for key, value in sample.get('_gpu_parts', {}).items():
+                parts[key] = max(parts.get(key, 0.0), value)
+        engines = {}
+        for (_pid, engine), value in parts.items():
+            engines[engine] = engines.get(engine, 0.0) + value
+        total = round(min(100.0, max(engines.values(), default=0.0)), 1)
+    elif name in ('vram', 'memory'):
+        part_key = '_vram_parts' if name == 'vram' else '_memory_parts'
+        parts = {}
+        for sample in samples:
+            for pid, value in sample.get(part_key, {}).items():
+                parts[pid] = max(parts.get(pid, 0), value)
+        total = sum(parts.values())
+    else:
+        total = sum(value[field] for value in values)
+    return _metric('ready', field, total, threshold=threshold)
+
+
 class Monitor:
     def __init__(self, store, *, gpu=None, clock=time.monotonic):
         self.store, self.clock = store, clock
@@ -201,6 +264,8 @@ class Monitor:
     def _sample(self, run, now, gpu, gpu_state, gpu_error):
         empty = {'cpu': _metric('unavailable', 'percent', reason=phrase('labels.taskResources.ownersMissing')),
                  'gpu': _metric('unavailable', 'percent', reason=phrase('labels.taskResources.ownersMissing')),
+                 'vram': _metric('unavailable', 'bytes', reason=phrase('labels.taskResources.ownersMissing')),
+                 'memory': _metric('unavailable', 'bytes', reason=phrase('labels.taskResources.ownersMissing')),
                  'network': _metric('unavailable', 'bytes_per_second', reason=phrase('labels.taskResources.meterMissing'))}
         try:
             owners = self._owners(run)
@@ -283,8 +348,11 @@ class Monitor:
                 gpu_metric = _metric('unavailable', 'percent', reason=phrase('labels.taskResources.gpuShared'))
             else:
                 gpu_metric = _metric('ready', 'percent', round(min(100.0, max(engines.values(), default=0.0)), 1), threshold=GPU_HIGH)
-        return {'cpu': cpu_metric, 'gpu': gpu_metric, 'network': network_metric,
-                '_cpu_parts': parts, '_gpu_parts': gpu_parts}
+        memory_metric, memory_parts = _sample_memory(children)
+        vram_metric, vram_parts = _sample_vram(self.gpu, children)
+        return {'cpu': cpu_metric, 'gpu': gpu_metric, 'vram': vram_metric, 'memory': memory_metric,
+                'network': network_metric, '_cpu_parts': parts, '_gpu_parts': gpu_parts,
+                '_vram_parts': vram_parts, '_memory_parts': memory_parts}
 
     def snapshot(self):
         with self.lock:
@@ -331,37 +399,18 @@ class Monitor:
         rows = self.snapshot()
         waiting = {'cpu': _metric('ready', 'percent', 0.0, threshold=CPU_HIGH),
                    'gpu': _metric('ready', 'percent', 0.0, threshold=GPU_HIGH),
+                   'vram': _metric('ready', 'bytes', 0, threshold=VRAM_HIGH),
+                   'memory': _metric('ready', 'bytes', 0, threshold=MEMORY_HIGH),
                    'network': _metric('ready', 'bytes_per_second', 0.0, threshold=NETWORK_HIGH)}
         unknown = {'cpu': _metric('unavailable', 'percent', reason=phrase('labels.taskResources.readingMissing')),
                    'gpu': _metric('unavailable', 'percent', reason=phrase('labels.taskResources.readingMissing')),
+                   'vram': _metric('unavailable', 'bytes', reason=phrase('labels.taskResources.readingMissing')),
+                   'memory': _metric('unavailable', 'bytes', reason=phrase('labels.taskResources.readingMissing')),
                    'network': _metric('unavailable', 'bytes_per_second', reason=phrase('labels.taskResources.transferMissing'))}
         samples = [waiting if row['status'] == 'pending' else rows.get(row['id'], unknown) for row in family]
         result = {'sampled_at': datetime.now(timezone.utc).isoformat()}
         for name, field, threshold in (('cpu', 'percent', CPU_HIGH), ('gpu', 'percent', GPU_HIGH),
+                                       ('vram', 'bytes', VRAM_HIGH), ('memory', 'bytes', MEMORY_HIGH),
                                        ('network', 'bytes_per_second', NETWORK_HIGH)):
-            values = [sample[name] for sample in samples]
-            unavailable = next((value for value in values if value['state'] == 'unavailable'), None)
-            if unavailable is not None:
-                result[name] = dict(unavailable)
-            elif any(value['state'] == 'sampling' for value in values):
-                result[name] = _metric('sampling', field)
-            else:
-                if name == 'cpu':
-                    parts = {}
-                    for sample in samples:
-                        for key, value in sample.get('_cpu_parts', {}).items():
-                            parts[key] = max(parts.get(key, 0.0), value)
-                    value = round(min(100.0, sum(parts.values())), 1)
-                elif name == 'gpu':
-                    parts = {}
-                    for sample in samples:
-                        for key, value in sample.get('_gpu_parts', {}).items():
-                            parts[key] = max(parts.get(key, 0.0), value)
-                    engines = {}
-                    for (_pid, engine), value in parts.items():
-                        engines[engine] = engines.get(engine, 0.0) + value
-                    value = round(min(100.0, max(engines.values(), default=0.0)), 1)
-                else:
-                    value = sum(value[field] for value in values)
-                result[name] = _metric('ready', field, value, threshold=threshold)
+            result[name] = _aggregate_metric(name, field, threshold, samples)
         return result
