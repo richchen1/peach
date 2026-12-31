@@ -10,7 +10,7 @@ from pathlib import Path
 
 from filelock import FileLock
 
-from . import amane_cache_repair, body_parts, jav_poster_crop
+from . import amane_cache_repair, jav_poster_crop, vision_worker
 from .face_detect import FaceDetector, FaceModelUnavailable, decode, main_face, read_image
 from .jav_cover_fetch import Unavailable, is_javdb_image
 
@@ -111,6 +111,8 @@ def _full_cover(image, largest, portraits, *, code: str, title: str, verdict: st
 
 def _subject_record(image, parts, best) -> dict:
     """整幅画面上比主脸还大的部位：记成 `subject` 供卡片取景，没有更大的记 None 表示查过了。"""
+    from . import body_parts
+
     found = body_parts.main_subject(parts.detect(image), best.width * best.height if best else 0.0)
     return {'subject': {'cx': found.cx, 'cy': found.cy, 'w': found.w, 'h': found.h, 'kind': found.kind,
                         'score': found.score} if found else None}
@@ -262,8 +264,33 @@ def needs_whole_face(code: str, title: str, poster: dict | None, face: dict | No
                 and face.get('layout') != 'still' and jav_poster_crop.crops_to_portrait(code, title))
 
 
+_RAW_DEFAULT_DETECTOR = _default_detector
+_RAW_FACE_RECORD = face_record
+
+
 def _sidecars(code: str, payload: bytes, size: tuple[int, int], detector=None, evidence=None,
               portrait: bytes | None = None, templates=None) -> dict[str, bytes]:
+    if (
+        detector is None
+        and vision_worker.isolated_enabled()
+        and _default_detector is _RAW_DEFAULT_DETECTOR
+        and face_record is _RAW_FACE_RECORD
+    ):
+        result = vision_worker.cover_sidecars(
+            code,
+            payload,
+            size,
+            evidence=evidence,
+            portrait=portrait,
+            templates=templates,
+        )
+        prepared = {
+            suffix: json.dumps(record, ensure_ascii=False).encode("utf-8")
+            for suffix, record in (result.get("records") or {}).items()
+        }
+        if result.get("front_matched") and portrait is not None:
+            prepared[FRONT] = portrait
+        return prepared
     title = str((evidence or {}).get('title') or '')
     image = None
     try:
@@ -272,7 +299,12 @@ def _sidecars(code: str, payload: bytes, size: tuple[int, int], detector=None, e
         pass
     match, front = _portrait_verdict(image, portrait)
     # 注入了人脸检测器的（测试、脚本）自己决定要不要部位检测；装封面的正常路径用本机已有的模型。
-    parts = body_parts.default_detector() if detector is None else None
+    if detector is None:
+        from . import body_parts
+
+        parts = body_parts.default_detector()
+    else:
+        parts = None
     try:
         active = detector if detector is not None else _default_detector()
         face = face_record(image, active, code=code, title=title, verdict=match.verdict if match else '', parts=parts)

@@ -39,7 +39,7 @@ from . import (
     follow_assets, follow_providers, images, interface_text,
     jav_poster_crop, link_marks, link_status, peach_proxy, public_http, scraping_access, site_icons,
     social_links, subtitles,
-    taste_history, timeline_sheets, web_follow, web_timeline_thumbnails,
+    timeline_sheets, web_follow, web_timeline_thumbnails,
 )
 from .playback_loudness import cached_video, local_video
 from .config import GENERATED_DIR, PROJECT_ROOT
@@ -1655,6 +1655,7 @@ def site_mark(request: Request, source: str = "", domain: str = "",
             return result
         target = spec["login"]
     else:
+        from . import taste_history
         host = domain.casefold().strip().removeprefix("www.").rstrip(".")
         if host not in taste_history.TASTE_DOMAIN_SUFFIXES:
             return JSONResponse({"error": "no such site"}, status_code=404)

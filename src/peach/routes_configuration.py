@@ -74,7 +74,7 @@ def _diagnostics_report(request: Request):
     state = request.app.state
     report = diagnostics.report(state.settings, state.mount_reachability.summary(),
                                 known_corruption=state.database.corrupted)
-    return {**report, 'runtime_diagnostics': state.runtime_diagnostics.snapshot()}
+    return {**report, 'runtime_diagnostics': state.runtime_diagnostics.snapshot(refresh_if_stale=True)}
 
 
 @router.get("/api/diagnostics")

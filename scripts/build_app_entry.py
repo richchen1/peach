@@ -72,8 +72,8 @@ def cli_commands() -> frozenset[str]:
     return subcommands()
 
 
-#: 父进程限时读取媒体与配套图片时拉起的短命子进程（`media_io`、`local_poster`）。
-READ_HELPERS = frozenset({"media-read", "local-image"})
+#: 父进程限时读取媒体、配套图片或运行隔离视觉任务时拉起的辅助子进程（`media_io`、`local_poster`、`vision_worker`）。
+READ_HELPERS = frozenset({"media-read", "local-image", "vision-worker"})
 
 
 def wants_cli(argv: list[str]) -> bool:

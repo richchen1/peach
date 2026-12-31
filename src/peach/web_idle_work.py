@@ -4,7 +4,8 @@ from __future__ import annotations
 import logging
 import subprocess
 
-from . import jav_poster_crop, timeline_sheets, timeline_sources, web_contract
+from . import jav_poster_crop, timeline_sheets, timeline_sources
+from .web_router import dispatch_api_get
 from .background_work import window_open
 from .jobs import DiskSpaceDenied
 from .library_processing import ProcessingBusy, _generate_preview, _library_stages, _processing_lock, preview_readable
@@ -109,7 +110,7 @@ class IdleWork:
             path, args = self.aggregates[self._aggregate_index]
             self._aggregate_index += 1
             try:
-                web_contract.dispatch_api_get(self.contract, path, args)
+                dispatch_api_get(self.contract, path, args)
             except Exception:
                 LOGGER.debug("Idle page precomputation failed: %s", path, exc_info=True)
 

@@ -892,6 +892,10 @@ def build_parser() -> argparse.ArgumentParser:
     media_read.add_argument('value', nargs='?', default='')
     media_read.set_defaults(handler=lambda args: media_read_main([args.operation, args.path, args.value]))
 
+    from .vision_worker import main as vision_worker_main
+    vision_worker = commands.add_parser('vision-worker', help="run the isolated vision helper process")
+    vision_worker.set_defaults(handler=lambda _args: vision_worker_main())
+
     init = commands.add_parser(
         "init", help=_t("help.init"))
     init.add_argument("--no-input", action="store_true",

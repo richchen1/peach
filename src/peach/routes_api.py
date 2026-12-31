@@ -46,7 +46,6 @@ from .system_language import interface_language
 from .web_local_access import host_ai_client, local_client, loopback_client, private_ai_client
 from .task_runs import task_label
 from .task_control import Cancelled as TaskCancelled
-from .taste_history import analyze_history, import_history_exports, write_manifest
 from .user_messages import UserFacingError, UserValueError, error_fields, message_fields, response_status
 
 router = APIRouter()
@@ -665,6 +664,8 @@ async def taste_import(
         else:
             os.replace(temporary, target)
             imported_target = target
+        from .taste_history import analyze_history, import_history_exports, write_manifest
+
         results = await asyncio.to_thread(
             import_history_exports, [target], contract.taste_history_store,
         )
