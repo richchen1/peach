@@ -31,7 +31,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import jav_poster_crop as crop
+from . import jav_poster_crop as crop, vision_worker
 from .catalog_rules import code_letter_stem
 from .coded_text import Said
 from .cover_review import prior_url
@@ -230,6 +230,93 @@ def crop_inputs(path: Path, width: int, height: int) -> dict:
                 portrait=portrait, front=front, spine=spine, text_across=across)
 
 
+def _isolated_crop_item(path: Path, width: int, height: int) -> dict:
+    saved = crop.read_sidecar(path) or {}
+    same_image = saved.get("px") == [width, height]
+    face = read(path.with_suffix('.face.json'))
+    portrait = crop.portrait_of(saved) if same_image else None
+    front = crop.front_size(saved) if same_image and crop.front_path(path).is_file() else None
+    title = saved.get('title') or read(path.with_suffix('.scraping.json')).get('title') or ''
+    current_face = face.get('px') == [width, height]
+    return dict(
+        code=path.stem,
+        size=(width, height),
+        title=title,
+        face=face.get('face') if current_face and portrait is None else None,
+        layout=face.get('layout', '') if current_face and portrait is None else '',
+        portrait_match=portrait._asdict() if portrait is not None else None,
+        front=list(front) if front else None,
+    )
+
+
+def _learn_directory_templates(directory: Path, first_records: dict[Path, dict]):
+    redone = {path.stem for path in first_records}
+    suffix = crop.SIDECAR_SUFFIX
+    untouched = [
+        (side.name[:-len(suffix)], crop.read_sidecar(side.with_name(side.name[:-len(suffix)] + ".jpg")))
+        for side in Path(directory).glob(f"*{suffix}") if side.name[:-len(suffix)] not in redone
+    ]
+    return crop.learn_templates(
+        [*((path.stem, record) for path, record in first_records.items()),
+         *((code, record) for code, record in untouched if record)]
+    )
+
+
+def _apply_recrop_record(path: Path, record: dict, old: dict | None, *, write: bool, backup: Path | None) -> None:
+    if old and old.get('px') == record['px'] and old.get('dvd_checked'):
+        record['dvd_checked'] = True
+    if not write:
+        return
+    if backup is not None and (old or {}).get('box') != record['box']:
+        back_up(path, backup)
+    crop.write_sidecar(path, record)
+
+
+def _recrop_isolated(directory: Path, todo: list[tuple[Path, tuple[int, int]]], *, write: bool = True,
+                     pace=None, backup: Path | None = None) -> list[tuple[Path, dict, dict | None]]:
+    work_items: dict[Path, dict] = {}
+    first_records: dict[Path, dict] = {}
+    for index, (path, (width, height)) in enumerate(todo, 1):
+        item = _isolated_crop_item(path, width, height)
+        work_items[path] = item
+        first_records[path] = vision_worker.cover_recrop(path, templates=None, allow_download=False, **item)
+        if pace is not None:
+            pace(index, first=True)
+    templates = _learn_directory_templates(directory, first_records)
+    done = []
+    for index, (path, (width, height)) in enumerate(todo, 1):
+        old = crop.read_sidecar(path)
+        key = crop.template_key(path.stem, width, height)
+        has_template = key is not None and (key in templates or key in getattr(templates, 'single', ()))
+        record = (
+            vision_worker.cover_recrop(path, templates=templates, allow_download=False, **work_items[path])
+            if has_template
+            else first_records[path]
+        )
+        _apply_recrop_record(path, record, old, write=write, backup=backup)
+        done.append((path, record, old))
+        if pace is not None:
+            pace(index, first=False)
+    return done
+
+
+from . import body_parts as _body_parts, cover_artwork as _cover_artwork, spine_label as _spine_label
+from .face_detect import FaceDetector as _FaceDetector
+
+_RAW_FILE_GRADIENT = crop.file_gradient
+_RAW_REFS: dict[str, object] = {
+    "spine_box": _cover_artwork.spine_box,
+    "text_across_file": _cover_artwork.text_across_file,
+    "face_detector": _FaceDetector,
+    "parts_detector": _body_parts.default_detector,
+    "spine_reader": _spine_label.default_reader,
+}
+
+
+def _raw_ref(name: str):
+    return _RAW_REFS[name]
+
+
 def recrop(directory: Path, todo: list[tuple[Path, tuple[int, int]]], *, write: bool = True,
            pace=None, backup: Path | None = None) -> list[tuple[Path, dict, dict | None]]:
     """按当前判据重算 `todo` 的取景边车：(路径, 新边车, 旧边车)。
@@ -237,6 +324,16 @@ def recrop(directory: Path, todo: list[tuple[Path, tuple[int, int]]], *, write: 
     两遍：第一遍认书脊番号，第二遍套模板。模板从这一批按书脊番号定了切点的，加上这一批没重算、
     边车里已记着番号框的学。`pace(n)` 每算完一张报一次；`backup` 给了就在改写前备份整组。
     """
+    from . import cover_artwork, spine_label
+
+    if (
+        vision_worker.isolated_enabled()
+        and crop.file_gradient is _RAW_FILE_GRADIENT
+        and spine_label.default_reader is _raw_ref("spine_reader")
+        and cover_artwork.spine_box is _raw_ref("spine_box")
+        and cover_artwork.text_across_file is _raw_ref("text_across_file")
+    ):
+        return _recrop_isolated(directory, todo, write=write, pace=pace, backup=backup)
     inputs = {}
     for index, (path, (width, height)) in enumerate(todo, 1):
         inputs[path] = crop_inputs(path, width, height)
@@ -281,8 +378,39 @@ def face_stale(path: Path, *, parts: bool) -> bool:
                 and not (parts and record.get('layout') == 'still' and 'subject' not in record))
 
 
+def _isolated_face_of(path: Path, *, allow_download: bool = False, need_parts: bool = False) -> dict | None:
+    from .cover_artwork import needs_whole_face
+
+    poster = crop.read_sidecar(path) or {}
+    title = poster.get('title', '')
+    size = measure_image_file(path)
+    match = crop.portrait_of(poster) if size and poster.get('px') == list(size) else None
+    found = vision_worker.cover_face(
+        path,
+        code=path.stem,
+        title=title,
+        verdict=match.verdict if match else '',
+        whole=False,
+        allow_download=allow_download,
+        need_parts=need_parts,
+    )
+    if needs_whole_face(path.stem, title, poster, found):
+        found = vision_worker.cover_face(
+            path,
+            code=path.stem,
+            title=title,
+            verdict='',
+            whole=True,
+            allow_download=allow_download,
+            need_parts=need_parts,
+        )
+    return found
+
+
 def face_of(path: Path, detector, parts=None) -> dict | None:
     """一张封面的人脸记录；`parts` 是部位检测器，整幅画面上比主脸大的部位记成 `subject`。"""
+    if detector is None and vision_worker.isolated_enabled():
+        return _isolated_face_of(path, allow_download=False, need_parts=bool(parts))
     from .cover_artwork import face_record, needs_whole_face
 
     image = read_image(path)
@@ -498,17 +626,36 @@ class CoverRepair:
         # 后台补修只用随包或数据目录里已有的模型，不联网取（与头像人脸的后台补测一样）。取不到的那一步
         # 退回原有判据或跳过，不拦着其余几步：书脊番号没有就按原有判据切，部位没有就只按脸，人脸检测器
         # 没有就这一轮不补脸，那几张仍算待处理，等模型有了（安装包随附、补判脚本取过）再补。
-        spine_label.default_reader(allow_download=False)
-        parts = body_parts.default_detector(allow_download=False)
-        try:
-            detector = FaceDetector(allow_download=False)
-        except (FaceModelUnavailable, ImportError):
-            LOGGER.info('Cover repair: no local face model, faces are left for a later run')
+        use_isolated = (
+            vision_worker.isolated_enabled()
+            and FaceDetector is _raw_ref("face_detector")
+            and body_parts.default_detector is _raw_ref("parts_detector")
+            and spine_label.default_reader is _raw_ref("spine_reader")
+        )
+        if use_isolated:
+            models = vision_worker.cover_models_status(allow_download=False)
+            has_face = models['face']
+            has_parts = models['parts']
+            parts = None
             detector = None
+            if not has_face:
+                LOGGER.info('Cover repair: no local face model, faces are left for a later run')
+        else:
+            spine_label.default_reader(allow_download=False)
+            parts = body_parts.default_detector(allow_download=False)
+            has_parts = parts is not None
+            try:
+                detector = FaceDetector(allow_download=False)
+                has_face = True
+            except (FaceModelUnavailable, ImportError):
+                LOGGER.info('Cover repair: no local face model, faces are left for a later run')
+                detector = None
+                has_face = False
         plan = self.plan()
+
         def faces(listed) -> int:
             """进度里补脸那一步的张数；没有人脸检测器时这一轮不补脸，不计进总数。"""
-            return len(listed) if detector is not None else 0
+            return len(listed) if has_face else 0
 
         total = len(plan['judge']) + 2 * len(plan['crop']) + faces(plan['face']) + len(plan['review'])
         counts: Counter = Counter()
@@ -568,11 +715,15 @@ class CoverRepair:
             judge_all(more)
         finally:
             transport.close()
-        for path in (self.plan()['face'] if detector is not None else ()):
+        for path in (self.plan()['face'] if has_face else ()):
             step()
-            if not path.is_file() or not face_stale(path, parts=parts is not None):
+            if not path.is_file() or not face_stale(path, parts=has_parts):
                 continue
-            found = face_of(path, detector, parts)
+            found = (
+                _isolated_face_of(path, allow_download=False, need_parts=has_parts)
+                if use_isolated
+                else face_of(path, detector, parts)
+            )
             if found is None:
                 continue
             back_up(path, backup)

@@ -16,7 +16,7 @@ import json
 import time
 from pathlib import Path
 
-from peach import face_detect
+from peach import face_detect, vision_worker
 from peach.fsutil import atomic_write_text
 from peach.catalog_rules import face_focus
 from peach.face_detect import FaceDetector, main_face
@@ -169,6 +169,12 @@ def drop_sidecar(image_path: Path) -> None:
 RETRY_SECONDS = 3600
 
 
+_DEFAULT_FACE_DETECTOR = FaceDetector
+_DEFAULT_FACE_RECORD = face_record
+_DEFAULT_FACE_RECORD_OF = face_record_of
+_DEFAULT_DECODE = face_detect.decode
+
+
 class FaceProbe:
     """按需构造模型的人脸探针，检不出与检不了分得开。
 
@@ -192,24 +198,60 @@ class FaceProbe:
     def unavailable(self) -> str:
         return self._unavailable
 
+    def _use_isolated(self) -> bool:
+        return (
+            vision_worker.isolated_enabled()
+            and self._detector is None
+            and FaceDetector is _DEFAULT_FACE_DETECTOR
+            and face_record is _DEFAULT_FACE_RECORD
+            and face_record_of is _DEFAULT_FACE_RECORD_OF
+            and face_detect.decode is _DEFAULT_DECODE
+        )
+
+    def _retry_blocked(self) -> bool:
+        return (
+            self._failed_at is not None
+            and self._failed_generation == face_detect.downloads
+            and self._clock() - self._failed_at < RETRY_SECONDS
+        )
+
+    def _mark_unavailable(self, error: Exception) -> None:
+        self._unavailable = str(error)
+        self._failed_at = self._clock()
+        self._failed_generation = face_detect.downloads
+
+    def _mark_available(self) -> None:
+        self._unavailable = ""
+        self._failed_at = None
+
     def _ready(self) -> FaceDetector | None:
         if self._detector is not None:
             return self._detector
-        if (self._failed_at is not None and self._failed_generation == face_detect.downloads
-                and self._clock() - self._failed_at < RETRY_SECONDS):
+        if self._retry_blocked():
             return None
         try:
             self._detector = FaceDetector() if self._allow_download else FaceDetector(allow_download=False)
         except Exception as error:              # 缺模型、缺 OpenCV、下载失败
-            self._unavailable = str(error)
-            self._failed_at = self._clock()
-            self._failed_generation = face_detect.downloads
+            self._mark_unavailable(error)
             return None
-        self._unavailable = ""
-        self._failed_at = None
+        self._mark_available()
         return self._detector
 
     def __call__(self, image_path: Path) -> dict | None:
+        if self._use_isolated():
+            if self._retry_blocked():
+                return None
+            try:
+                record = vision_worker.avatar_face_record(
+                    path=Path(image_path), allow_download=self._allow_download
+                )
+            except (face_detect.FaceModelUnavailable, ImportError) as error:
+                self._mark_unavailable(error)
+                return None
+            except Exception:                   # 单张图解不开不该拖垮整轮
+                return None
+            self._mark_available()
+            return record
         detector = self._ready()
         if detector is None:
             return None
@@ -220,6 +262,20 @@ class FaceProbe:
 
     def on_bytes(self, payload: bytes) -> dict | None:
         """还没落盘的一串字节的人脸记录。几个候选里挑一张时走这条，落选的不写盘。"""
+        if self._use_isolated():
+            if self._retry_blocked():
+                return None
+            try:
+                record = vision_worker.avatar_face_record(
+                    data=payload, allow_download=self._allow_download
+                )
+            except (face_detect.FaceModelUnavailable, ImportError) as error:
+                self._mark_unavailable(error)
+                return None
+            except Exception:                   # 单张图解不开不该拖垮整轮
+                return None
+            self._mark_available()
+            return record
         detector = self._ready()
         if detector is None:
             return None

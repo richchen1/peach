@@ -248,17 +248,28 @@ def trim_letterbox(payload: bytes) -> bytes:
     得更小。裁在检脸之前——脸的坐标是归一化的，裁完再检才落在这张图自己的坐标系里。
     """
     try:
-        import numpy
+        import io
 
-        from .face_detect import decode
+        from PIL import Image, ImageChops
 
-        image = decode(payload)
-        if image is None:
+        if not payload:
             return payload
-        height, width = image.shape[:2]
-        grey = image if image.ndim == 2 else image.max(axis=2)
-        rows = _content_span(grey, height, axis=1)
-        columns = _content_span(grey, width, axis=0)
+        with Image.open(io.BytesIO(payload)) as opened:
+            opened.load()
+            width, height = opened.size
+            if width <= 0 or height <= 0:
+                return payload
+            if opened.mode == "L":
+                work = opened.copy()
+                grey = work
+            else:
+                work = opened.convert("RGB")
+                red, green, blue = work.split()
+                grey = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+        rows = _content_span_bytes(grey.tobytes(), height, width)
+        columns = _content_span_bytes(
+            grey.transpose(Image.Transpose.TRANSPOSE).tobytes(), width, height
+        )
         if rows is None or columns is None:
             return payload
         top, bottom = rows
@@ -267,38 +278,39 @@ def trim_letterbox(payload: bytes) -> bytes:
             return payload
         if (bottom - top) < height * _LETTERBOX_KEEP or (right - left) < width * _LETTERBOX_KEEP:
             return payload
-        import cv2
-
-        ok, buffer = cv2.imencode(".jpg", numpy.ascontiguousarray(image[top:bottom, left:right]),
-                                  [int(cv2.IMWRITE_JPEG_QUALITY), 92])
-        return bytes(buffer) if ok else payload
-    except Exception:               # 缺 OpenCV／numpy、解不开的图：原样存总好过不存
+        cropped = work.crop((left, top, right, bottom))
+        buffer = io.BytesIO()
+        cropped.save(buffer, format="JPEG", quality=92)
+        return buffer.getvalue()
+    except Exception:               # 解不开的图：原样存总好过不存
         return payload
 
 
-def _content_span(grey, length: int, axis: int) -> tuple[int, int] | None:
+def _content_span_bytes(data: bytes, length: int, stride: int) -> tuple[int, int] | None:
     """沿一根轴找出「不是黑边」的那一段，返回半开区间；整幅都黑就是 None。"""
-    means = grey.mean(axis=axis)
-    peaks = grey.max(axis=axis)
-    lit = (means > _LETTERBOX_MEAN) | (peaks > _LETTERBOX_PEAK)
-    found = [index for index, value in enumerate(lit) if value]
-    if not found:
+    if length <= 0 or stride <= 0:
         return None
-    return found[0], min(length, found[-1] + 1)
+    mean_limit = _LETTERBOX_MEAN * stride
+    first = None
+    for index in range(length):
+        slice_ = data[index * stride:(index + 1) * stride]
+        if max(slice_) > _LETTERBOX_PEAK or sum(slice_) > mean_limit:
+            first = index
+            break
+    if first is None:
+        return None
+    last = first + 1
+    for index in range(length - 1, first, -1):
+        slice_ = data[index * stride:(index + 1) * stride]
+        if max(slice_) > _LETTERBOX_PEAK or sum(slice_) > mean_limit:
+            last = index + 1
+            break
+    return first, last
 
 
 def image_size(payload: bytes) -> tuple[int, int] | None:
     """一串图片字节的宽高；解不开就是 None。"""
-    try:
-        from .face_detect import decode
-
-        image = decode(payload)
-        if image is None:
-            return None
-        height, width = image.shape[:2]
-        return int(width), int(height)
-    except Exception:               # 缺 OpenCV、解不开的图
-        return None
+    return measure_image_size(payload)
 
 
 def shrink_image(payload: bytes, side: int = ICON_SIDE) -> bytes:
@@ -309,24 +321,28 @@ def shrink_image(payload: bytes, side: int = ICON_SIDE) -> bytes:
     落盘这一份按页面放大到头时需要多少像素定（`ICON_SIDE`），不是按圆标那 28px 定。
     """
     try:
-        import cv2
+        import io
 
-        from .face_detect import decode
+        from PIL import Image
 
-        image = decode(payload)
-        if image is None:
+        if not payload:
             return payload
-        height, width = image.shape[:2]
-        longest = max(height, width)
-        if not longest or longest <= side:
-            return payload
+        with Image.open(io.BytesIO(payload)) as opened:
+            width, height = opened.size
+            longest = max(height, width)
+            if not longest or longest <= side:
+                return payload
+            opened.load()
+            work = opened if opened.mode in ("RGB", "L") else opened.convert("RGB")
         scale = side / longest
-        small = cv2.resize(image, (max(1, round(width * scale)),
-                                   max(1, round(height * scale))),
-                           interpolation=cv2.INTER_AREA)
-        ok, buffer = cv2.imencode(".jpg", small, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
-        return bytes(buffer) if ok else payload
-    except Exception:               # 缺 OpenCV、解不开的图：存原图总好过不存
+        small = work.resize(
+            (max(1, round(width * scale)), max(1, round(height * scale))),
+            Image.Resampling.BOX,
+        )
+        buffer = io.BytesIO()
+        small.save(buffer, format="JPEG", quality=88)
+        return buffer.getvalue()
+    except Exception:               # 解不开的图：存原图总好过不存
         return payload
 
 
