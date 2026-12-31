@@ -171,6 +171,7 @@ describe('馆藏卡片与列表', () => {
     try {
       const card = page.locator('#grid [data-media-grid] > [data-media-card] [data-media-pic]').first();
       await card.scrollIntoViewIfNeeded();
+      await settle(page);
       const box = (await card.boundingBox())!;
       const x = box.x + box.width / 2, y = box.y + box.height / 2;
       const session = await page.context().newCDPSession(page);
