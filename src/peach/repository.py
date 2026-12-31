@@ -109,6 +109,18 @@ class LedgerDatabase:
             connection.create_function(name, arity, function, deterministic=True)
         return connection
 
+    def clear_udf_caches(self) -> int:
+        """清空 SQLite 自定义函数上的 LRU 缓存，返回回收的条目数。"""
+        cleared = 0
+        for _name, _arity, function in self._sql_rules:
+            cache_info = getattr(function, "cache_info", None)
+            cache_clear = getattr(function, "cache_clear", None)
+            if callable(cache_info):
+                cleared += int(cache_info().currsize)
+            if callable(cache_clear):
+                cache_clear()
+        return cleared
+
     def record_restored(self) -> None:
         """经校验的恢复完成后重新允许写入。"""
         with self._integrity_lock:

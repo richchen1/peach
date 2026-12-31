@@ -2183,3 +2183,12 @@ def q_anime_series(contract: WebContract, args):
         item["has_cover"] = bool(cover_url)
         items.append(item)
     return {"configured": True, "has_library": has_library, "keywords": list(keywords), "items": items}
+
+
+def clear_caches() -> int:
+    """清空本模块的大容量 LRU 缓存，返回回收的条目数。"""
+    cleared = 0
+    for fn in (_filename_fc2_code, _edition_badge):
+        cleared += int(fn.cache_info().currsize)
+        fn.cache_clear()
+    return cleared
