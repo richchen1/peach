@@ -98,6 +98,7 @@ TASK_KEYS = (
     "entity-avatar", "performer-profile", "performer-alias", "studio-mark", "creator-identity", "code-samples",
     "feed-check", "feed-scrape", "feed-cover", "want-scrape", "want-search", "timeline-thumbnails", "download-postprocess",
     "seed-import", "follow-creator", "amane-bridge", "source-check", "face-models", "cover-artwork-repair",
+    "video-demosaic",
 )
 
 

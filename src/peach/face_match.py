@@ -15,9 +15,10 @@ opencv_zoo，走同一个 `cv2` 包：`cv2.FaceRecognizerSF` 先按 YuNet 给的
 """
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
-from . import face_detect
+from . import face_detect, vision_worker
 from .config import TOOLS_DIR
 from .face_detect import FaceDetector, main_face
 
@@ -51,12 +52,12 @@ def ensure_model(path: Path | None = None, *, allow_download: bool = True) -> Pa
 
 def cosine(one, other) -> float:
     """两条特征的余弦相似度。任一条是零向量就是 0。"""
-    import numpy
-
-    first = numpy.asarray(one, dtype=numpy.float64).ravel()
-    second = numpy.asarray(other, dtype=numpy.float64).ravel()
-    norm = float(numpy.linalg.norm(first) * numpy.linalg.norm(second))
-    return float(first @ second) / norm if norm > 0 else 0.0
+    first = [float(value) for value in one]
+    second = [float(value) for value in other]
+    if len(first) != len(second) or not first:
+        return 0.0
+    norm = math.sqrt(sum(a * a for a in first)) * math.sqrt(sum(b * b for b in second))
+    return sum(a * b for a, b in zip(first, second)) / norm if norm > 0 else 0.0
 
 
 class FaceEmbedder:
@@ -119,6 +120,9 @@ class FaceEmbedder:
         return tuple(float(value) for value in numpy.asarray(feature).ravel())
 
 
+_DEFAULT_FACE_EMBEDDER = FaceEmbedder
+
+
 class FaceMatcher:
     """按需构造模型的比对器，「比不出」与「比不了」分得开。
 
@@ -147,6 +151,21 @@ class FaceMatcher:
 
     def embedding(self, payload: bytes):
         """一串图片字节上主脸的特征；解不开、检不出脸、模型不可用都是 None。"""
+        if self._unavailable:
+            return None
+        if (
+            self._embedder is None
+            and vision_worker.isolated_enabled()
+            and FaceEmbedder is _DEFAULT_FACE_EMBEDDER
+        ):
+            try:
+                vector = vision_worker.face_embedding(payload)
+            except (face_detect.FaceModelUnavailable, ImportError) as error:
+                self._unavailable = str(error) or type(error).__name__
+                return None
+            except Exception:                   # 单张图解不开不该拖垮整轮
+                return None
+            return None if vector is None else tuple(float(value) for value in vector)
         embedder = self._ready()
         if embedder is None:
             return None

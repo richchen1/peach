@@ -364,6 +364,44 @@ class TaskResourceTests(unittest.TestCase):
                 self.assertEqual(monitor.for_run(broken)['cpu']['state'], 'unavailable')
                 self.assertIn(monitor.for_run(good)['cpu']['state'], ('sampling', 'ready'))
 
+    def test_vram_and_memory_aggregate_unique_pids_and_flag_high_thresholds(self):
+        parent = self.new_run('parent')
+        self.store.enqueue_followups(parent.id, [('child:1', 'child', '子任务')])
+        child_run = self.store.claim_followup(['child'])
+        shared, extra = self.child(5001), self.child(5002)
+        shared.memory_info = lambda: SimpleNamespace(rss=5 * 1024**3)
+        extra.memory_info = lambda: SimpleNamespace(rss=4 * 1024**3)
+        self.usage(parent, processes=(shared.pid,))
+        self.usage(child_run, processes=(shared.pid, extra.pid))
+
+        class VramGpuReader(GpuReader):
+            def sample_vram(self):
+                return {shared.pid: 6 * 1024**3, extra.pid: 5 * 1024**3}, 'ready', ''
+
+        monitor = self.monitor(VramGpuReader())
+        parent_res = monitor.for_run(parent)
+        child_res = monitor.for_run(child_run)
+        self.assertEqual(parent_res['vram']['state'], 'ready')
+        self.assertEqual(parent_res['vram']['bytes'], 11 * 1024**3)
+        self.assertTrue(parent_res['vram']['high'])
+        self.assertEqual(parent_res['memory']['state'], 'ready')
+        self.assertEqual(parent_res['memory']['bytes'], 9 * 1024**3)
+        self.assertTrue(parent_res['memory']['high'])
+        self.assertEqual(child_res['vram']['bytes'], 11 * 1024**3)
+        self.assertEqual(child_res['memory']['bytes'], 9 * 1024**3)
+
+    def test_missing_vram_and_memory_readers_report_unavailable(self):
+        run = self.new_run('no-mem')
+        child = self.child(5001)
+        self.usage(run, processes=(child.pid,))
+        result = self.monitor(GpuReader()).for_run(run)
+        self.assertEqual(result['vram']['state'], 'unavailable')
+        self.assertIsNone(result['vram']['bytes'])
+        self.assertEqual(result['vram']['reason_code'], 'labels.taskResources.vramUnavailable')
+        self.assertEqual(result['memory']['state'], 'unavailable')
+        self.assertIsNone(result['memory']['bytes'])
+        self.assertEqual(result['memory']['reason_code'], 'labels.taskResources.memoryUnavailable')
+
 
 class CounterValue(ctypes.Union):
     _fields_ = [('number', ctypes.c_double), ('large', ctypes.c_longlong)]
@@ -430,3 +468,60 @@ class GpuCounterTests(unittest.TestCase):
         self.assertIsNone(values)
         self.assertEqual(state, 'unavailable')
         self.assertEqual(reason, {'code': 'labels.gpuUsage.collectFailed', 'params': {'code': '0xc0000bc6'}})
+
+    def test_gpu_counters_sample_vram_sums_dedicated_usage_per_pid(self):
+        class DualPdh:
+            def __init__(self, util_values, vram_values):
+                self.util_values = util_values
+                self.vram_values = vram_values
+                self.names = {
+                    2: [ctypes.create_unicode_buffer(name) for name, _v, _s in util_values],
+                    3: [ctypes.create_unicode_buffer(name) for name, _v, _s in vram_values],
+                }
+                self.PdhCollectQueryData = Mock(return_value=0)
+                self.PdhCloseQuery = Mock(return_value=0)
+
+            def PdhGetFormattedCounterArrayW(self, counter_ref, fmt, size, count, buffer):
+                key = counter_ref.value
+                rows = self.util_values if key == 2 else self.vram_values
+                size._obj.value = ctypes.sizeof(CounterItem) * len(rows)
+                count._obj.value = len(rows)
+                if buffer is None:
+                    return 0x800007D2
+                items = ctypes.cast(buffer, ctypes.POINTER(CounterItem))
+                for index, (_name, value, status) in enumerate(rows):
+                    items[index].name = ctypes.cast(self.names[key][index], wintypes.LPWSTR)
+                    items[index].formatted.status = status
+                    if fmt == 0x400:
+                        items[index].formatted.value.large = value
+                    else:
+                        items[index].formatted.value.number = value
+                return 0
+
+        counter = GpuCounters.__new__(GpuCounters)
+        counter.dll = DualPdh(
+            [('pid_6148_luid_0x0_phys_0_eng_0_engtype_3D', 42.0, 0)],
+            [
+                ('pid_6148_luid_0x0_0x1_phys_0', 1024, 0),
+                ('pid_6148_luid_0x0_0x2_phys_0', 2048, 1),
+                ('pid_7000_luid_0x0_0x1_phys_0', 512, 0),
+                ('pid_8000_luid_0x0_0x1_phys_0', -10, 0),
+                ('pid_9000_luid_0x0_0x1_phys_0', 999, 0x800007D5),
+            ],
+        )
+        counter.query = ctypes.c_void_p(1)
+        counter.counter = ctypes.c_void_p(2)
+        counter.vram_counter = ctypes.c_void_p(3)
+        counter.collected = False
+        counter.error = ''
+        counter._last_vram = (None, 'sampling', {'code': 'labels.gpuUsage.waiting', 'params': {}})
+        self.addCleanup(counter.close)
+
+        self.assertEqual(counter.sample()[1], 'sampling')
+        self.assertEqual(counter.sample_vram()[1], 'sampling')
+        util, state, _err = counter.sample()
+        self.assertEqual(state, 'ready')
+        self.assertEqual(util[6148]['luid_0x0_phys_0_eng_0_engtype_3D'], 42.0)
+        vram, vstate, verr = counter.sample_vram()
+        self.assertEqual((vstate, verr), ('ready', ''))
+        self.assertEqual(vram, {6148: 3072, 7000: 512})

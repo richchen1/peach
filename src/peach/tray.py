@@ -1056,12 +1056,16 @@ def normal_hostname(config) -> str:
     return f"{config.server.mdns_name}.local"
 
 
+def _explicit_port_override() -> bool:
+    return bool((os.environ.get("PEACH_PORT") or "").strip())
+
+
 def normal_url(config) -> str:
     """正常服务的固定地址。macOS 上 80/443 由 pf 转到高位端口
-    （scripts/setup_macos_port80.sh）。
+    （scripts/setup_macos_port80.sh）。显式设置 `PEACH_PORT` 时按该端口提供 HTTP。
     """
     from .distribution import standalone
-    if standalone():
+    if standalone() or _explicit_port_override():
         return setup_url(config)
     return f"https://{normal_hostname(config)}/"
 
@@ -1072,14 +1076,14 @@ def open_application(config, *, waiting: bool, open_browser: Callable[[str], obj
 
 
 def configured_service_specs(config) -> tuple[ServiceSpec, ...]:
-    """独立测试包按设置文件启动服务；源码入口沿用其生命周期。
+    """独立测试包按设置文件启动服务；源码入口显式设置 `PEACH_PORT` 时也按该端口提供 HTTP。
 
     独立包不接管 80/443，也不要求安装本机 CA：局域网模式直接在用户填写的高位端口
     提供 HTTP，并发布带端口的 mDNS 服务。托盘自己仍从回环地址打开和做健康检查，
     不把本机操作绕去网卡、代理或 mDNS。
     """
     from .distribution import standalone
-    if not standalone():
+    if not standalone() and not _explicit_port_override():
         return build_service_specs(tls_dir=config.directory("secrets") / "tls",
                                    mdns_hostname=normal_hostname(config))
     return (ServiceSpec("http", setup_url(config) + "healthz",

@@ -21,6 +21,7 @@ STAGE_NAMES = {
     "diagnostics": ("prepare", "readSystem", "collectLogs", "collectEvidence", "readCandidates",
                     "collectSnapshots", "scrapingDone", "cancelling", "done", "cancelled"),
     "mediaRepair": ("scan", "repair", "done", "readTimestamps"),
+    "demosaic": ("prepare", "copyIn", "process", "muxAudio", "verify", "copyOut", "ingest", "done"),
     "organize": ("checkingPlan", "running", "rollingBack"),
     "thumbnails": ("fetch",),
     "download": ("isolateExtras", "probeMedia", "fetchMetadata", "organizeFiles"),

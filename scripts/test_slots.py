@@ -108,8 +108,15 @@ def _write(lock_path: Path, note: dict) -> Path | None:
     pending = record.with_suffix(".tmp")
     try:
         pending.write_text(json.dumps(note, ensure_ascii=False), encoding="utf-8")
-        pending.replace(record)
-        return record
+        # Windows 上并发读取目标文件会短暂触发 PermissionError，重试几次避免丢掉 gate 等状态更新。
+        for attempt in range(10):
+            try:
+                pending.replace(record)
+                return record
+            except PermissionError:
+                if attempt == 9:
+                    raise
+                time.sleep(0.01)
     except OSError:
         # 记录只是旁证；正被别人读着写不进去时，别人看到的是「信息暂未取得」，也不会据此回填。
         pending.unlink(missing_ok=True)

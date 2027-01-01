@@ -76,7 +76,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from . import face_detect, images, interface_text, link_marks, site_icons, site_logos
+from . import face_detect, images, interface_text, link_marks, site_icons, site_logos, vision_worker
 from .http import HttpRequest, HttpxTransport
 from .scripting import RateLimiter
 from .social_links import is_archive
@@ -449,6 +449,10 @@ class SquareMark:
         return payload
 
 
+_DEFAULT_FACE_DETECTOR = face_detect.FaceDetector
+_DEFAULT_SHOWS_A_FACE = face_detect.shows_a_face
+
+
 class FaceGate:
     """一枚候选里有没有人脸。有就不是标识，是照片。
 
@@ -466,6 +470,20 @@ class FaceGate:
     def __call__(self, payload: bytes):
         if not self.enabled or self.unavailable:
             return None
+        if (
+            self._detector is None
+            and vision_worker.isolated_enabled()
+            and face_detect.FaceDetector is _DEFAULT_FACE_DETECTOR
+            and face_detect.shows_a_face is _DEFAULT_SHOWS_A_FACE
+        ):
+            try:
+                face = vision_worker.shows_a_face(payload)
+            except (face_detect.FaceModelUnavailable, ImportError) as error:
+                self.unavailable = str(error)
+                return None
+            if face is not None:
+                self.rejected += 1
+            return face
         if self._detector is None:
             try:
                 self._detector = face_detect.FaceDetector()

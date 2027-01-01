@@ -52,7 +52,6 @@ from .follow_store import (
 )
 from .source_browser_login import FOLLOW_BROWSER_LOGIN_SOURCES, cancel_source_browser_login
 from .entities import canonicalize_entity_name, normalize_entity_name, prefer_entity_name
-from .taste_history import read_creator_candidates
 from .web_state import path_version
 from .online_tag_management import OnlineTagPolicy, TYPE_RANK, block_scopes, tag_key
 from .user_messages import UserInterruptedError, UserValueError, failure_fields, message_fields
@@ -2191,6 +2190,8 @@ def _suggestions(contract, sources) -> list[dict]:
 
     分析没跑过就没有建议，不拿别的数据顶替。
     """
+    from .taste_history import read_creator_candidates
+
     followed = {str(row["label"]).casefold() for row in sources}
     picked = []
     for row in read_creator_candidates(contract.taste_history_root,

@@ -143,6 +143,13 @@ def same_scene(data: bytes, other: bytes) -> bool:
     两帧会有少量重合（背景、床单），所以门槛远高于实测的那几个。缺 vision 依赖组时退回
     只认整图指纹。
     """
+    from . import vision_worker
+
+    if vision_worker.isolated_enabled():
+        try:
+            return vision_worker.same_scene(data, other)
+        except ImportError:                     # pragma: no cover - 缺 vision 依赖组
+            return False
     try:
         import cv2
         import numpy

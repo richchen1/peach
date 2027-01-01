@@ -161,8 +161,8 @@ def w_jav_discovery_metadata(contract, body):
     if action == "cancel":
         job = metadata.cancel(body.get("job_id") or None)
     else:
-        limit, sort, descending = _ranking_args(body)
-        ranked = _ranked(contract, "external", sort, descending, limit)
+        limit, sort, descending, seed = _ranking_args(body)
+        ranked = _ranked(contract, "external", sort, descending, limit, seed=seed)
         candidates, picked = ranked["bounded"], ranked["picked"]
         cursor = _metadata_cursor(body, candidates)
         cohort = picked if picked and not cursor else sorted(candidates, key=lambda row: row["id"])[cursor:cursor + limit]
@@ -201,7 +201,7 @@ def _metadata_message(job) -> str:
                                       METADATA_STATUS_MESSAGES.get(job["status"], "jobMessage.webJavDiscovery.unfetched"))
 
 
-DISCOVERY_SORTS = ("taste", "release_date", "source_score", "duration", "code")
+DISCOVERY_SORTS = ("taste", "release_date", "source_score", "duration", "code", "random")
 #: 打分读的账本之外、又写得很勤的表：在线播放心跳、播放记录与搜索历史。打分不读它们。
 RANKING_UNREAD_TABLES = ("follow_playback", "activity_event", "search_history")
 
@@ -209,7 +209,7 @@ RANKING_UNREAD_TABLES = ("follow_playback", "activity_event", "search_history")
 def _ranking_args(args):
     limit = max(1, min(int(args.get("limit") or 60), 100))
     sort = args.get("sort") if args.get("sort") in DISCOVERY_SORTS else "taste"
-    return limit, sort, args.get("direction") != "asc"
+    return limit, sort, args.get("direction") != "asc", str(args.get("seed") or "")
 
 
 def _ranking_inputs(contract, scope):
@@ -238,34 +238,106 @@ def _scored(contract, scope):
         for row in candidates:
             row["preference_score"], row["reasons"] = preference_score(row, strengths, names, evidence)
         candidates.sort(key=lambda row: (-row["preference_score"], row["id"]))
-        return {"total": len(candidates), "bounded": candidates[:4000], "profile": profile}
+        return {"total": len(candidates), "all": candidates, "bounded": candidates[:4000], "profile": profile}
 
     return contract.cached_until_changed(
         repr(("jav-discoveries", scope)), compute, *_ranking_inputs(contract, scope),
         tables=contract.ledger_tables_except(RANKING_UNREAD_TABLES), allow_stale=False)
 
 
-def _ranked(contract, scope, sort, descending, limit):
-    """一页推荐：MMR 或按字段排序，按与候选相同的输入版本缓存。
+def _discovery_matches(row: dict, query: str) -> bool:
+    """按番号（忽略连字符与空格）或标题、出演、厂牌与标签关键词匹配发现条目。"""
+    needle = query.casefold()
+    code_needle = _code_filter_key(query)
+    if code_needle and code_needle in _code_filter_key(row.get("code") or ""):
+        return True
+    actors = [
+        value
+        for actor in (row.get("_source_actors") or ())
+        for value in (actor.get("name"), actor.get("source_name"))
+        if value
+    ]
+    haystack = " ".join([
+        str(row.get("code") or ""),
+        str(row.get("title") or ""),
+        str(row.get("performers") or ""),
+        str(row.get("creator") or ""),
+        str(row.get("studio") or ""),
+        *(row.get("tags") or ()),
+        *(row.get("source_tags") or ()),
+        *actors,
+    ]).casefold()
+    return needle in haystack
 
-    任务进行中页面会反复来取，原来每次都对几千个候选重做一遍纯 Python 打分。结果是共享对象，
-    调用方先复制再改。
-    """
-    def compute():
-        scored = _scored(contract, scope)
-        picked = rank_related(scored["profile"], scored["bounded"], limit, seed=f"jav:{scope}",
-                              order_by=None if sort == "taste" else sort, descending=descending,
-                              relevance_for=lambda row: row["preference_score"])
-        for row in picked:
-            row["score"] = row.pop("related_score")
+
+def _ranked_pick(pool: list[dict], sort: str, seed: str, limit: int, *,
+                 profile: dict | None = None, scope: str = "external", descending: bool = True,
+                 include_unmatched: bool = False) -> list[dict]:
+    if sort == "random" or include_unmatched:
+        copied = [dict(row) for row in pool]
+        for row in copied:
+            score = row.pop("preference_score", None)
+            row["score"] = round(score, 4) if isinstance(score, (int, float)) else score
             row["taste_score"] = row["score"]
-            row.pop("preference_score", None)
             row.pop("why", None)
             row.pop("entities", None)
-        if sort == "taste":
-            picked.sort(key=lambda row: (row["taste_score"], row["id"]), reverse=descending)
-        for rank, row in enumerate(picked, 1):
+        if sort == "random":
+            ordered = sorted(
+                copied,
+                key=lambda row: hashlib.sha1(f"{seed}\0{row['code'] or row['id']}".encode("utf-8")).hexdigest(),
+            )[:limit]
+        elif sort == "taste":
+            ordered = sorted(copied, key=lambda row: (row["taste_score"] or 0.0, row["id"]), reverse=descending)[:limit]
+        else:
+            known = [row for row in copied if row.get(sort) not in (None, "")]
+            unknown = [row for row in copied if row.get(sort) in (None, "")]
+            known.sort(key=lambda row: (row[sort], row["id"]), reverse=descending)
+            ordered = (known + unknown)[:limit]
+        for rank, row in enumerate(ordered, 1):
             row["rank"] = rank
+        return ordered
+    picked = rank_related(profile, pool, limit, seed=f"jav:{scope}",
+                          order_by=None if sort == "taste" else sort, descending=descending,
+                          relevance_for=lambda row: row["preference_score"])
+    for row in picked:
+        row["score"] = row.pop("related_score")
+        row["taste_score"] = row["score"]
+        row.pop("preference_score", None)
+        row.pop("why", None)
+        row.pop("entities", None)
+    if sort == "taste":
+        picked.sort(key=lambda row: (row["taste_score"], row["id"]), reverse=descending)
+    for rank, row in enumerate(picked, 1):
+        row["rank"] = rank
+    return picked
+
+
+def _ranked(contract, scope, sort, descending, limit, *, seed="", query=""):
+    """一页推荐：MMR、按字段排序或完全随机，按与候选相同的输入版本缓存。
+
+    任务进行中页面会反复来取，原来每次都对几千个候选重做一遍纯 Python 打分。结果是共享对象，
+    调用方先复制再改。`random` 与带 `query` 的搜索不截断在 preference_score 前 4000，
+    也不进缓存以免换一批或搜索词无限堆积。
+    """
+    if query:
+        scored = _scored(contract, scope)
+        matched = [row for row in scored["all"] if _discovery_matches(row, query)]
+        bounded = matched[:4000]
+        picked = _ranked_pick(
+            matched, sort, seed, limit,
+            profile=scored["profile"], scope=scope, descending=descending, include_unmatched=True,
+        )
+        return {"total": len(matched), "bounded": bounded, "picked": picked}
+
+    if sort == "random":
+        scored = _scored(contract, scope)
+        picked = _ranked_pick(scored["all"], sort, seed, limit)
+        return {"total": scored["total"], "bounded": scored["bounded"], "picked": picked}
+
+    def compute():
+        scored = _scored(contract, scope)
+        picked = _ranked_pick(scored["bounded"], sort, seed, limit,
+                              profile=scored["profile"], scope=scope, descending=descending)
         return {"total": scored["total"], "bounded": scored["bounded"], "picked": picked}
 
     return contract.cached_until_changed(
@@ -273,11 +345,76 @@ def _ranked(contract, scope, sort, descending, limit):
         tables=contract.ledger_tables_except(RANKING_UNREAD_TABLES), allow_stale=False)
 
 
+def _random_online_item(contract, row: dict, page: int, rank: int, wanted: set[str]) -> dict:
+    """把一条 DMM 公共在线目录条目映射为发现卡片结构。"""
+    code = row.get("code") or ""
+    people = row.get("people") or []
+    studio = row.get("studio")
+    has_local_cover = bool(code and contract.has_cover(code))
+    cover_url = row.get("cover_url") or ""
+    item = {
+        "id": page * 100 + rank,
+        "code": code,
+        "title": row.get("title") or code,
+        "performer_refs": people,
+        "performers": "、".join(person["name"] for person in people if person.get("name")),
+        "studio": studio["name"] if isinstance(studio, dict) and studio.get("name") else "",
+        "tags": [tag["name"] for tag in (row.get("tags") or []) if isinstance(tag, dict) and tag.get("name")],
+        "duration": row.get("duration"),
+        "release_date": row.get("date") or "",
+        "link": row.get("url") or "",
+        "cover_url": cover_url,
+        "online_cover_url": cover_url,
+        "has_cover": has_local_cover,
+        "cover_frame": contract.cover_frame(code) if has_local_cover else None,
+        "cover_version": contract.cover_version(code) if has_local_cover else None,
+        "poster_box": contract.poster_box(code) if has_local_cover else None,
+        "wanted": web_catalog.normalise_code_key(code) in wanted,
+        "source_score": None,
+        "taste_score": None,
+        "score": None,
+        "metadata_state": "ready",
+        "rank": rank,
+    }
+    if isinstance(studio, dict) and studio.get("name"):
+        item["studio_ref"] = studio
+    return item
+
+
+def _random_online_discoveries(contract, limit: int, seed: str) -> dict:
+    """完全随机（库外）：从 DMM 公共在线目录随机挑一页，完全不依赖用户的关注列表或口味。"""
+    from . import web_jav_catalog
+
+    digest = hashlib.sha1(f"{seed}:page".encode("utf-8")).digest()
+    page = (int.from_bytes(digest[:8], "big") % web_jav_catalog.MAX_PAGES) + 1
+    catalog = web_jav_catalog.q_jav_catalog(contract, {"page": page})
+    rows = sorted(
+        list(catalog.get("items") or []),
+        key=lambda row: hashlib.sha1(f"{seed}\0{row.get('code') or row.get('id')}".encode("utf-8")).hexdigest(),
+    )[:limit]
+    with contract.read_connection() as connection:
+        wanted = wants.wanted_keys(connection, (web_catalog.normalise_code_key(row.get("code") or "") for row in rows))
+    picked = [_random_online_item(contract, row, page, rank, wanted) for rank, row in enumerate(rows, 1)]
+    return {
+        "scope": "external",
+        "items": picked,
+        "candidate_total": int(catalog.get("total") or len(picked)),
+        "sort": "random",
+        "ranking_method": "random",
+        "direction": "desc",
+        "limited": False,
+        "source": "online-catalog",
+    }
+
+
 def q_jav_discoveries(contract, args):
     """口味采用 IDF/MMR；只读，资料补齐由 `w_jav_discovery_metadata` 起，进度另有轮询。"""
     scope = "library" if args.get("scope") == "library" else "external"
-    limit, sort, descending = _ranking_args(args)
-    ranked = _ranked(contract, scope, sort, descending, limit)
+    limit, sort, descending, seed = _ranking_args(args)
+    query = str(args.get("q") or "").strip()
+    if scope == "external" and sort == "random" and not query:
+        return _random_online_discoveries(contract, limit, seed)
+    ranked = _ranked(contract, scope, sort, descending, limit, seed=seed, query=query)
     bounded, total = ranked["bounded"], ranked["total"]
     picked = [dict(row) for row in ranked["picked"]]
     with contract.read_connection() as connection, entities.memoized_resolution():
@@ -307,9 +444,10 @@ def q_jav_discoveries(contract, args):
             row.update(web_feeds.cover_state_fields(states, row["code"]))
     web_catalog.attach_studio_refs(contract, picked)
     response = {"scope": scope, "items": picked, "candidate_total": total, "sort": sort,
-                "ranking_method": "mmr" if sort == "taste" else "field-sort",
+                "ranking_method": "random" if sort == "random" else "mmr" if sort == "taste" else "field-sort",
                 "direction": "asc" if args.get("direction") == "asc" else "desc",
-                "limited": total > 4000, "source": "library" if scope == "library" else "known-works"}
+                "limited": False if sort == "random" else total > 4000,
+                "source": "library" if scope == "library" else "known-works"}
     response.update(_metadata_response(contract, args, bounded, picked, limit, scope))
     return response
 

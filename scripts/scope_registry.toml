@@ -10,7 +10,7 @@ checks = [
 ]
 follow = ["test_follow*.py", "test_http.py", "test_migrations.py", "test_wants_web.py"]
 catalog = [
-    "test_ad_judgement.py", "test_anime_branch.py", "test_junk_visual.py", "test_composite_name_split.py", "test_media_libraries.py",
+    "test_ad_judgement.py", "test_anime_auto_ingest.py", "test_anime_branch.py", "test_anime_rules.py", "test_web_movie.py", "test_junk_visual.py", "test_composite_name_split.py", "test_media_libraries.py",
     "test_media_folders.py", "test_content_region.py", "test_performer_delete.py", "test_entity_batch.py",
     "test_duplicate_identity_merge.py", "test_entity_classification.py", "test_company_profiles.py",
     "test_fc2_sellers.py", "test_entity_merge.py", "test_entity_redirect.py", "test_fastapi_api.py",
@@ -26,6 +26,7 @@ catalog = [
     "test_web_ui.py", "test_web_js.py", "test_web_perf.py", "test_web_resource_sync.py",
     "test_record_rehome.py", "test_wants.py", "test_magnet_chain.py", "test_web_orphan_records.py",
     "test_web_review.py", "test_web_settings.py", "test_system_language.py",
+    "test_idle_memory_budget.py", "test_demosaic.py",
 ]
 # 任务中心的两个文件跟着 `test_jobs.py` 走：`jobs.py` 与 `task_runs.py` 是同一条
 # 接线的两端，改哪一端都要两边一起验。
@@ -40,6 +41,7 @@ media = [
     "test_providers.py", "test_segments.py", "test_streaming.py", "test_stream_lifecycle.py",
     "test_subtitles.py", "test_transcodes.py", "test_hardware_transcode.py", "test_strm.py",
     "test_guangya_sources.py", "test_media_sources.py", "test_smb*.py", "test_mkvindex.py",
+    "test_idle_cpu_wakeup.py", "test_demosaic.py",
 ]
 sync = [
     "test_sync*.py", "test_platform.py", "test_mount.py", "test_tray*.py", "test_macos_standalone.py",
@@ -47,7 +49,7 @@ sync = [
     "test_runtime_prepare.py", "test_listening.py", "test_desktop_alerts.py",
 ]
 metadata = [
-    "test_junk_visual.py", "test_anime_branch.py", "test_custom_metadata.py", "test_scraping_access.py", "test_browser_transport.py", "test_metadata*.py",
+    "test_junk_visual.py", "test_anime_auto_ingest.py", "test_anime_branch.py", "test_anime_rules.py", "test_custom_metadata.py", "test_scraping_access.py", "test_browser_transport.py", "test_metadata*.py",
     "test_follow_source_browser_login.py",
     "test_genre_taxonomy.py", "test_processing_control.py", "test_processing_traffic.py",
     "test_processing_inventory.py", "test_fc2*.py", "test_local_poster.py", "test_media_io.py",
@@ -70,6 +72,7 @@ metadata = [
     "test_link_rediscovery.py", "test_link_label_owner.py", "test_link_repair.py",
     "test_resource_identification.py", "test_agency_entity.py", "test_agency_reject.py",
     "test_label_maker.py", "test_seed_pack.py", "test_seed_followup.py", "test_seed_corrections.py", "test_seed_contributions.py",
+    "test_vision_worker.py",
 ]
 tooling = [
     "test_scripts.py", "test_trash_junk.py", "test_auth.py", "test_access.py", "test_cli.py",
@@ -98,6 +101,7 @@ tooling = [
     "test_cloudflared_packaging.py", "test_tunnel.py", "test_process_job.py", "test_ffmpeg_build.py",
     "test_ffmpeg_bundle.py", "test_untrunc_build.py", "test_macos_media.py", "test_media_tool_import.py",
     "test_seed_corrections.py", "test_face_models_bundle.py", "test_dev_text.py",
+    "test_idle_cpu_wakeup.py", "test_idle_memory_budget.py",
 ]
 # 交付设施的重型测试：工作树、集成、测试证明与名额。它们只导入 `scripts.*`，改到被它们沿导入链用到的
 # 脚本时按文件补选；协议文件本身跑全量。不放在 tooling，免得改任何脚本或文档都连带跑这十几分钟。
@@ -118,7 +122,7 @@ web = [
     "test_ai_inference.py", "test_ai_library.py", "test_ai_openai_oauth.py",
     "test_web_media_directory.py",
     "test_frontend_build.py", "test_frontend_preflight.py", "test_web_ui.py", "test_web_js.py",
-    "test_web_e2e.py", "test_tag_management.py", "test_subtitle_search.py", "test_subtitle_memory.py",
+    "test_web_e2e.py", "test_tag_management.py", "test_subtitle_search.py", "test_subtitle_translate.py", "test_subtitle_memory.py",
     "test_legacy_shell_routes.py", "test_web_perf.py", "test_copy_final_state.py", "test_agency_entity.py",
     "test_label_maker.py", "test_dependency_policy.py", "test_desktop_settings.py", "test_dev_copy.py",
     "test_fastapi_api.py", "test_follow_assets.py", "test_follow_web.py", "test_metadata_library.py",
@@ -140,6 +144,7 @@ packaging = [
     "test_ffmpeg_build.py", "test_ffmpeg_bundle.py", "test_untrunc_build.py", "test_macos_media.py",
     "test_face_models_bundle.py", "test_metadata_amane_bridge.py", "test_release_candidate.py",
     "test_media_build_cache.py", "test_docker_entrypoint.py",
+    "test_vision_worker.py",
 ]
 
 [scope_test_ids]

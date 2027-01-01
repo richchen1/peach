@@ -1796,3 +1796,12 @@ BLURAY_TITLE = re.compile(r"ブルーレイ|blu[\s-]?ray", re.I)
 #: 比对蓝光版与配信版标题前去掉的版本字样与随附物：剩下的才是作品名。
 EDITION_TITLE_WORDS = re.compile(
     r"ブルーレイ(?:ディスク|エディション|版)?|blu[\s-]?ray(?:\s*disc)?(?:\s*edition)?|特典映像付き?|チェキ付き?", re.I)
+
+
+def clear_caches() -> int:
+    """清空本模块的大容量 LRU 缓存，返回回收的条目数。"""
+    cleared = 0
+    for fn in (_extra_directory, sql_is_local_extra, normalise_code_key, _release_identity):
+        cleared += int(fn.cache_info().currsize)
+        fn.cache_clear()
+    return cleared

@@ -2088,6 +2088,7 @@ class WebDataTests(unittest.TestCase):
             "/api/library-processing/issues",
             "/api/media-processing",
             "/api/thumbnail-jobs", "/api/timeline", "/api/media-repair",
+            "/api/demosaic/settings", "/api/demosaic/jobs",
             "/api/scraping", "/api/scraping/cover", "/api/scraping/amane-bridge",
             "/api/scraping/check-all",
             "/api/items", "/api/item", "/api/entity", "/api/entity-merge", "/api/entity/shapes", "/api/entity/latest", "/api/photos", "/api/photo-set",
@@ -2117,6 +2118,9 @@ class WebDataTests(unittest.TestCase):
             "/api/jav/discoveries/metadata", "/api/jav/catalog",
             "/api/anime/series", "/api/anime/calendar", "/api/anime/discover",
             "/api/anime/online", "/api/anime/wants", "/api/anime/resources",
+            "/api/anime/auto-complete",
+            "/api/movie/discover", "/api/movie/online", "/api/movie/wants",
+            "/api/movie/series", "/api/movie/releases", "/api/movie/config",
             "/api/result-updates",
             "/api/taste/signals",
         })
@@ -2124,6 +2128,7 @@ class WebDataTests(unittest.TestCase):
             "/api/tag-management", "/api/tag-management/preview", "/api/follow/tag",
             "/api/downloads", "/api/downloads/cancel", "/api/downloads/postprocess",
             "/api/library-processing", "/api/thumbnail-jobs", "/api/media-repair",
+            "/api/demosaic/settings", "/api/demosaic/enqueue", "/api/demosaic/queue",
             "/api/media-processing",
             "/api/scraping/settings", "/api/scraping/check", "/api/scraping/check-all",
             "/api/scraping/cover", "/api/jav/cover", "/api/jav/discoveries/metadata", "/api/jav/releases/metadata",
@@ -2152,6 +2157,8 @@ class WebDataTests(unittest.TestCase):
             "/api/feeds/check", "/api/feeds/source", "/api/feeds/discovery",
             "/api/wants", "/api/face-models",
             "/api/anime/wants", "/api/anime/auto-classify",
+            "/api/anime/auto-complete", "/api/playlists/fill-covers",
+            "/api/movie/config", "/api/movie/wants",
         })
         with self.assertRaises(rm_web.ContractRouteNotFound):
             rm_web.dispatch_api_get(self.contract, "/api/typo", {})

@@ -2,11 +2,15 @@
 from __future__ import annotations
 
 import re
+import urllib.parse
+from pathlib import Path
 from typing import Protocol
 
+from . import anime_metadata, settings_file
 from .personal_records import VANISHED
 from .web_activity import DEFAULT_PROFILE_ID
 from .web_catalog import con_entities, entity_ref
+from .western_artwork import artwork_key
 from .media_sources import cost_for
 from .user_messages import UserValueError
 
@@ -20,9 +24,12 @@ PLAYLIST_FACE_SCAN = 40
 
 
 class PlaylistContract(Protocol):
+    cover_root: Path
     def cache_bust(self) -> None: ...
     def read_connection(self): ...
     def has_snapshot(self, value) -> bool: ...
+    def has_cover(self, code: str | None) -> bool: ...
+    def cover_version(self, code: str | None) -> str: ...
     def write_transaction(self): ...
 
 
@@ -97,18 +104,31 @@ def _replace_order(connection, playlist_id: int, ids: list[int]) -> None:
 
 
 def _ordered_members(connection, playlist_ids: list[int]):
-    """每个播放列表按位置排好的成员，带「封面在不在盘上」要用的路径。"""
+    """每个播放列表按位置排好的成员，带「封面在不在盘上」要用的路径与番号。"""
     if not playlist_ids:
         return {}
     marks = ",".join("?" * len(playlist_ids))
-    members: dict[int, list[tuple[int, str | None]]] = {}
-    for playlist_id, asset_id, snapshot in connection.execute(
-        f"SELECT pi.playlist_id,pi.asset_id,a.snapshot_path FROM playlist_item pi "
+    members: dict[int, list[tuple[int, str | None, str | None]]] = {}
+    for playlist_id, asset_id, snapshot, code in connection.execute(
+        f"SELECT pi.playlist_id,pi.asset_id,a.snapshot_path,a.code FROM playlist_item pi "
         f"JOIN asset a ON a.id=pi.asset_id WHERE pi.playlist_id IN ({marks}) "
         "ORDER BY pi.playlist_id,pi.position", playlist_ids,
     ):
-        members.setdefault(int(playlist_id), []).append((int(asset_id), snapshot))
+        members.setdefault(int(playlist_id), []).append((int(asset_id), snapshot, code))
     return members
+
+
+def _cover_url_for(contract: PlaylistContract, asset_id: int, code: str | None) -> str:
+    has_cover = getattr(contract, "has_cover", None)
+    if not callable(has_cover):
+        return ""
+    key = artwork_key(asset_id, code)
+    if not has_cover(key):
+        return ""
+    url = f"/cover?code={urllib.parse.quote(key)}&thumb=2"
+    cover_version = getattr(contract, "cover_version", None)
+    version = cover_version(key) if callable(cover_version) else ""
+    return f"{url}&v={urllib.parse.quote(version)}" if version else url
 
 
 def _playlist_faces(contract: PlaylistContract, members):
@@ -117,7 +137,7 @@ def _playlist_faces(contract: PlaylistContract, members):
     首页 feed 的卡片署名的是这一个视频的人；一张播放列表卡署名的是整份列表，所以
     按出现次数排，同次数按先出现的排——同一份列表两次打开不该换一批脸。
     """
-    scanned = {playlist_id: [asset_id for asset_id, _ in items[:PLAYLIST_FACE_SCAN]]
+    scanned = {playlist_id: [asset_id for asset_id, *_ in items[:PLAYLIST_FACE_SCAN]]
                for playlist_id, items in members.items()}
     ids = sorted({asset_id for batch in scanned.values() for asset_id in batch})
     if not ids:
@@ -161,9 +181,22 @@ def q_playlists(contract: PlaylistContract, _args=None):
         current = row["current_asset_id"]
         ordered = ([asset for asset in items if asset[0] == current]
                    + [asset for asset in items if asset[0] != current])
-        row["member_ids"] = [asset_id for asset_id, _snapshot in items]
-        row["preview_ids"] = [asset_id for asset_id, snapshot in ordered
+        row["member_ids"] = [asset_id for asset_id, _snapshot, _code in items]
+        row["preview_ids"] = [asset_id for asset_id, snapshot, _code in ordered
                               if contract.has_snapshot(snapshot)][:PLAYLIST_PREVIEWS]
+        cover_urls = [_cover_url_for(contract, asset_id, code) for asset_id, _snapshot, code in ordered]
+        row["cover_url"] = next((url for url in cover_urls if url), "")
+        row["has_cover"] = bool(row["cover_url"])
+        preview_urls: list[str] = []
+        seen_urls: set[str] = set()
+        for (asset_id, snapshot, _code), cover_url in zip(ordered, cover_urls):
+            candidate = cover_url or (f"/poster?id={asset_id}&c=4" if contract.has_snapshot(snapshot) else "")
+            if candidate and candidate not in seen_urls:
+                seen_urls.add(candidate)
+                preview_urls.append(candidate)
+                if len(preview_urls) >= PLAYLIST_PREVIEWS:
+                    break
+        row["preview_urls"] = preview_urls
         row["faces"] = faces.get(int(row["id"]), [])
     return {"items": rows}
 
@@ -312,3 +345,168 @@ def w_playlist(contract: PlaylistContract, body):
             else:
                 raise ValueError("unknown playlist action")
     return {"ok": True, "playlist": q_playlist(contract, {"id": playlist_id})}
+
+
+def _playlist_groups_for_fill(contract: PlaylistContract, payload: dict) -> list[tuple[int | None, str, list[int]]]:
+    raw_ids = payload.get("asset_ids")
+    if isinstance(raw_ids, list) and raw_ids:
+        return [(None, str(payload.get("name") or "").strip(), _ids(raw_ids))]
+    with contract.read_connection() as connection:
+        if payload.get("id") is not None:
+            row = _playlist(connection, int(payload["id"]))
+            return [(int(row["id"]), str(row["name"] or ""), _ordered_ids(connection, int(row["id"])))]
+        rows = [
+            dict(r) for r in connection.execute(
+                "SELECT id, name FROM playlist WHERE profile_id=? ORDER BY updated_at DESC, id DESC",
+                (DEFAULT_PROFILE_ID,),
+            ).fetchall()
+        ]
+        members = _ordered_members(connection, [int(r["id"]) for r in rows])
+    groups: list[tuple[int | None, str, list[int]]] = []
+    for row in rows:
+        pid = int(row["id"])
+        pname = str(row["name"] or "")
+        items = members.get(pid, [])
+        if not items:
+            continue
+        uncovered = not any(contract.has_cover(artwork_key(aid, code)) for aid, _snap, code in items)
+        non_chinese = not anime_metadata.is_clean_chinese_title(pname)
+        if uncovered or non_chinese:
+            groups.append((pid, pname, [aid for aid, _snap, _code in items]))
+    return groups
+
+
+def _load_group_context(contract: PlaylistContract, asset_ids: list[int]):
+    if not asset_ids:
+        return [], {}, {}
+    marks = ",".join("?" * len(asset_ids))
+    with contract.read_connection() as connection:
+        rows = [
+            dict(r) for r in connection.execute(
+                f"SELECT id, name, path, code, series, catalog_title FROM asset "
+                f"WHERE id IN ({marks}) AND disposal IS NULL",
+                asset_ids,
+            ).fetchall()
+        ]
+        origins: dict[int, str] = {}
+        origin_tasks = connection.execute(
+            "SELECT asset_id, origin, ledger_path FROM download_task "
+            "WHERE origin LIKE 'anime:%' OR origin LIKE 'hentai:%' ORDER BY id DESC"
+        ).fetchall()
+        for r in origin_tasks:
+            if r[0] is not None:
+                origins.setdefault(int(r[0]), str(r[1]))
+        folder_origins = [
+            (str(r[2] or "").strip().rstrip("\\/").casefold(), str(r[1]))
+            for r in origin_tasks
+            if str(r[2] or "").strip()
+        ]
+        for row in rows:
+            aid = int(row["id"])
+            if aid in origins:
+                continue
+            apath = str(row.get("path") or "").strip().casefold()
+            if not apath:
+                continue
+            for folder, origin in folder_origins:
+                if apath == folder or apath.startswith(folder + "\\") or apath.startswith(folder + "/"):
+                    origins[aid] = origin
+                    break
+        tags_map: dict[int, set[str]] = {}
+        for r in connection.execute(
+            f"SELECT asset_id, tag FROM asset_tag WHERE asset_id IN ({marks})",
+            asset_ids,
+        ).fetchall():
+            tags_map.setdefault(int(r[0]), set()).add(str(r[1]))
+    return rows, origins, tags_map
+
+
+def _fill_group_covers(
+    contract: PlaylistContract,
+    group_name: str,
+    asset_ids: list[int],
+    *,
+    mode_hint: str | None,
+    roots: tuple[str, ...],
+    match_cache: dict,
+    image_cache: dict,
+) -> tuple[int, anime_metadata.AnimeMatch | None]:
+    rows, origins, tags_map = _load_group_context(contract, asset_ids)
+    filled = 0
+    first_match: anime_metadata.AnimeMatch | None = None
+    want_rename = not anime_metadata.is_clean_chinese_title(group_name)
+    for row in rows:
+        aid = int(row["id"])
+        has_cov = contract.has_cover(artwork_key(aid, row.get("code")))
+        if has_cov and (first_match is not None or not want_rename):
+            continue
+        match = anime_metadata.resolve_anime_match(
+            row,
+            mode_hint=mode_hint,
+            origin_hint=origins.get(aid),
+            fallback_query=group_name,
+            library_roots=roots,
+            tags=tags_map.get(aid, ()),
+            cache=match_cache,
+        )
+        if match is not None and first_match is None:
+            first_match = match
+        if not has_cov and match and anime_metadata.install_anime_cover(
+            contract.cover_root, aid, row.get("code"), match, image_cache=image_cache,
+        ):
+            filled += 1
+    return filled, first_match
+
+
+def w_playlist_fill_covers(contract: PlaylistContract, body):
+    """为指定播放列表、全部缺封面列表或自动聚合动漫系列补齐官方封面，并将非中文合辑名更新为中文。"""
+    payload = body or {}
+    raw_mode = str(payload.get("mode") or "").strip().lower()
+    mode_hint = raw_mode if raw_mode in {"anime", "hentai"} else None
+    groups = _playlist_groups_for_fill(contract, payload)
+    roots = tuple(root for paths in settings_file.active().locations.values() for root in paths)
+    match_cache: dict = {}
+    image_cache: dict = {}
+    cn_cache: dict[str, str] = {}
+    filled = 0
+    updated_ids: list[int] = []
+    renamed: list[dict[str, object]] = []
+    missing: list[str] = []
+
+    for pid, name, asset_ids in groups:
+        count, match = _fill_group_covers(
+            contract,
+            name,
+            asset_ids,
+            mode_hint=mode_hint,
+            roots=roots,
+            match_cache=match_cache,
+            image_cache=image_cache,
+        )
+        did_rename = False
+        if pid is not None and match is not None:
+            cn_title = anime_metadata.resolve_chinese_title(match, cache=cn_cache)
+            if anime_metadata.needs_chinese_rename(name, cn_title):
+                with contract.write_transaction() as connection:
+                    connection.execute(
+                        "UPDATE playlist SET name=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?",
+                        (cn_title, pid),
+                    )
+                renamed.append({"id": pid, "old_name": name, "new_name": cn_title})
+                did_rename = True
+        if count > 0 or did_rename:
+            filled += count
+            if pid is not None and pid not in updated_ids:
+                updated_ids.append(pid)
+        elif name:
+            missing.append(name)
+
+    if filled > 0 or renamed:
+        contract.cache_bust()
+    return {
+        "ok": True,
+        "filled": filled,
+        "playlists_updated": updated_ids,
+        "renamed": renamed,
+        "missing": missing,
+    }

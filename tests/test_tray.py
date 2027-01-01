@@ -129,6 +129,26 @@ class TrayTests(unittest.TestCase):
         commands = [item for spec in specs for item in spec.command]
         self.assertIn("192.0.2.55", commands)
 
+    def test_configured_service_specs_honor_explicit_peach_port_as_http(self):
+        """显式设置 `PEACH_PORT` 时，源码托盘也按该端口提供 HTTP，不再占 80/443。"""
+        from peach import settings_file
+        from peach.tray import configured_service_specs, normal_url
+
+        with tempfile.TemporaryDirectory() as directory:
+            config = settings_file.load_config(
+                project_root=Path(directory) / "app",
+                environ={"PEACH_DATA_ROOT": directory, "PEACH_HOST": "0.0.0.0", "PEACH_PORT": "8082"},
+            )
+            with patch.dict(os.environ, {"PEACH_PORT": "8082"}, clear=False), \
+                 patch("peach.distribution.standalone", return_value=False):
+                spec, = configured_service_specs(config)
+                self.assertEqual(spec.name, "http")
+                self.assertEqual(spec.health_url, "http://127.0.0.1:8082/healthz")
+                self.assertEqual(normal_url(config), "http://127.0.0.1:8082/")
+                self.assertEqual(spec.command[spec.command.index("--host") + 1], "0.0.0.0")
+                self.assertEqual(spec.command[spec.command.index("--port") + 1], "8082")
+                self.assertIn("--no-ledger-sync", spec.command)
+
     @patch("peach.tray.LOG_DIR")
     def test_start_and_stop_only_owned_service(self, log_dir):
         with tempfile.TemporaryDirectory() as directory:

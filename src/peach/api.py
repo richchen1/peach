@@ -23,7 +23,9 @@
 """
 import asyncio
 import logging
+import os
 import sqlite3
+import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -37,9 +39,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.datastructures import MutableHeaders
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
-from . import (__version__, browser_transport, distribution, feeds, interface_text, ledger_backups, tunnel, web_contract,
-               web_feeds, web_follow, web_settings)
+from . import __version__, browser_transport, distribution, feeds, interface_text, ledger_backups, tunnel, web_contract
 from . import routes_api, routes_auth, routes_configuration, routes_feedback, routes_jav_browser, routes_media, routes_pages, routes_subtitles
+from . import web_state
 from .buildinfo import frozen_build
 from .config import LOCATION_ROOT_DECLARATIONS, MEDIA_ROOT_DECLARATIONS, PeachSettings
 from .ffmpeg import FFmpegResolver
@@ -343,6 +345,149 @@ OPTIONAL_AGGREGATES = (("/api/taste", {"window": "all"}), ("/api/review", {}),
 #: 关停时最多等在算的那份预热这么久（秒）：比存储卷探测的期限长一点，正常都等得到它放下连接；
 #: 等不到就不再等，免得一份卡住的预热让服务停不下来。
 WARMUP_STOP_SECONDS = 15.0
+IDLE_CACHE_EVICT_SECONDS = 900.0
+
+
+class LazyExecutor:
+    """按需建线程池的代理，避免 create_app() 阶段预启 8 个闲置工作线程。"""
+
+    def __init__(self, max_workers: int, thread_name_prefix: str = ""):
+        self._max_workers = max_workers
+        self._thread_name_prefix = thread_name_prefix
+        self._lock = threading.Lock()
+        self._executor: ThreadPoolExecutor | None = None
+
+    def _get(self) -> ThreadPoolExecutor:
+        with self._lock:
+            if self._executor is None:
+                self._executor = ThreadPoolExecutor(
+                    max_workers=self._max_workers,
+                    thread_name_prefix=self._thread_name_prefix,
+                )
+            return self._executor
+
+    def submit(self, fn, /, *args, **kwargs):
+        return self._get().submit(fn, *args, **kwargs)
+
+    def shutdown(self, wait: bool = True, *, cancel_futures: bool = False) -> None:
+        with self._lock:
+            executor = self._executor
+            self._executor = None
+        if executor is not None:
+            executor.shutdown(wait=wait, cancel_futures=cancel_futures)
+
+
+def _shutdown_vision_worker() -> None:
+    try:
+        from . import vision_worker
+    except ImportError:
+        return
+    shutdown = getattr(vision_worker, "shutdown", None)
+    if callable(shutdown):
+        shutdown()
+
+
+def _active_task_probe(contract, playback_loudness):
+    from .jobs import BackgroundJob
+
+    def has_active() -> bool:
+        if not playback_loudness.background_ready():
+            return True
+        return any(
+            isinstance(value, BackgroundJob) and value.thread is not None and value.thread.is_alive()
+            for value in vars(contract).values()
+        )
+
+    return has_active
+
+
+def _build_activity_tracker(contract, playback_loudness):
+    from .activity_tracker import ActivityTracker
+    return ActivityTracker(has_active_tasks=_active_task_probe(contract, playback_loudness))
+
+
+def _lazy_organize_templates(contract):
+    def load():
+        from . import web_settings
+        return web_settings.organize_templates(contract)
+    return load
+
+
+def _lazy_follow_credential_loader(contract):
+    def load(provider):
+        from . import web_follow
+        return web_follow._credential_store(contract).load(provider)
+    return load
+
+
+def _lazy_follow_check(contract):
+    def run():
+        from . import web_follow
+        return web_follow.w_follow_check(contract, {"automatic": True})
+    return run
+
+
+def _lazy_feed_check(contract):
+    def run():
+        from . import web_feeds
+        return web_feeds.w_feed_check(contract, {"automatic": True})
+    return run
+
+
+def _idle_cache_evict_seconds() -> float:
+    raw = os.environ.get("PEACH_IDLE_CACHE_SECONDS", "").strip()
+    if not raw:
+        return IDLE_CACHE_EVICT_SECONDS
+    try:
+        value = float(raw)
+    except ValueError:
+        return IDLE_CACHE_EVICT_SECONDS
+    return value if value > 0 else IDLE_CACHE_EVICT_SECONDS
+
+
+async def _wait_stop_or_wake(stop: asyncio.Event, wake: asyncio.Event, timeout: float | None) -> None:
+    stop_task = asyncio.create_task(stop.wait())
+    wake_task = asyncio.create_task(wake.wait())
+    try:
+        await asyncio.wait({stop_task, wake_task}, timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        for task in (stop_task, wake_task):
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(stop_task, wake_task, return_exceptions=True)
+
+
+async def _idle_cache_evictor(activity, contract, stop: asyncio.Event) -> None:
+    """每个空闲周期执行一次闲时缓存回收，随后休眠直到下一次活跃周期。"""
+    loop = asyncio.get_running_loop()
+    wake = asyncio.Event()
+    unsubscribe = activity.bind_event(loop, wake)
+    evicted_for_idle = False
+    try:
+        while not stop.is_set():
+            threshold = _idle_cache_evict_seconds()
+            if evicted_for_idle:
+                await _wait_stop_or_wake(stop, wake, timeout=None)
+                if stop.is_set():
+                    break
+                wake.clear()
+                evicted_for_idle = False
+                continue
+            wake.clear()
+            remaining = threshold - activity.idle_seconds()
+            if remaining > 0 or activity.has_active_tasks():
+                wait_for = remaining if remaining > 0 else min(threshold, 60.0)
+                await _wait_stop_or_wake(stop, wake, timeout=wait_for)
+                continue
+            evict = getattr(contract, "evict_idle_caches", None)
+            if callable(evict):
+                try:
+                    await asyncio.to_thread(evict)
+                except Exception:
+                    LOGGER.debug("Idle cache eviction failed", exc_info=True)
+            evicted_for_idle = True
+    finally:
+        unsubscribe()
 
 
 def _idle_media_worker(state, config, resolver, stop):
@@ -764,7 +909,7 @@ def create_app(
     if tunnel_manager is None:
         tunnel_manager = tunnel.TunnelManager(settings.tunnel_state_root, settings.tunnel_log_root)
     database = LedgerDatabase(settings.db_path, media_roots=MEDIA_ROOT_DECLARATIONS)
-    contract = web_contract.WebContract(
+    contract = web_state.WebContract(
         settings.db_path, settings.snapshot_root,
         candidate_root=settings.candidate_root,
         cover_root=settings.cover_root,
@@ -783,7 +928,8 @@ def create_app(
         taste_history_manifest=settings.taste_history_manifest,
         database=database,
     )
-    contract.download_organize_templates = lambda: web_settings.organize_templates(contract)
+
+    contract.download_organize_templates = _lazy_organize_templates(contract)
     repository = LedgerRepository(database)
     from .mount_reachability import source_roots
     mount_reachability = MountReachability(source_roots())
@@ -797,7 +943,7 @@ def create_app(
     resolver = FFmpegResolver(settings.ffmpeg_root)
     http_transport = HttpxTransport()
     follow_media_resolver = FollowMediaResolver(http_transport, state_root=settings.follow_state_root).with_credential_loader(
-        lambda provider: web_follow._credential_store(contract).load(provider))
+        _lazy_follow_credential_loader(contract))
     # 检查更新、浏览与画面签名的取图共用这一份按站冷却：同一个站被限流，几处都得停。
     contract.follow_media_resolver = follow_media_resolver
     follow_cover_service = FollowCoverService(
@@ -830,7 +976,7 @@ def create_app(
     header_repairs = HeaderRepairStore(settings.transcode_root, resolver, runs=contract.task_runs)
     # 分片计划按会话记住（`SessionPlans`），这里只跑没记过的那一次；一次可能要等 ffprobe，
     # 两个线程时两部探不动的片子就让所有会话的分片排队。
-    hls_plan_executor = ThreadPoolExecutor(
+    hls_plan_executor = LazyExecutor(
         max_workers=8, thread_name_prefix="PeachHlsPlan",
     )
     hls_service = HlsSegmentService(
@@ -852,7 +998,7 @@ def create_app(
     )
     follow_scheduler = FollowUpdateScheduler(
         settings.follow_state_root,
-        lambda: web_follow.w_follow_check(contract, {"automatic": True}),
+        _lazy_follow_check(contract),
         available=sync is None or not sync.read_only,
     )
     push_discovery = PushDiscoveryService(
@@ -866,7 +1012,10 @@ def create_app(
         after_ingest=contract.cache_bust,
     )
     # 云下载：远端完成后的文件由推送发现登记，这里只对账与兜底定向登记。凭据只在本机。
-    from .download_postprocess import enqueue as enqueue_download_postprocess
+    from .download_postprocess import (enqueue as enqueue_download_postprocess,
+                                       register_anime_cover_completer)
+    from .web_anime_classify import complete_cover_for_origin
+    register_anime_cover_completer(complete_cover_for_origin)
     downloads = build_download_service(
         database=database, state_root=settings.follow_state_root,
         credentials=credential_store_for(settings.secrets_root,
@@ -886,7 +1035,7 @@ def create_app(
     # 自己的相位错开（ADR-0134）。
     feed_scheduler = FollowUpdateScheduler(
         settings.follow_state_root,
-        lambda: web_feeds.w_feed_check(contract, {"automatic": True}),
+        _lazy_feed_check(contract),
         available=_writer(sync),
         job_id=FEED_JOB_ID,
         filename="feed-schedule.json",
@@ -970,12 +1119,14 @@ def create_app(
                 mdns.status = "unavailable"
                 logging.getLogger(__name__).exception("mDNS publication failed")
         resource_sampling = asyncio.create_task(_app.state.runtime_diagnostics.run())
+        cache_eviction = asyncio.create_task(_idle_cache_evictor(_app.state.activity_tracker, contract, loudness_stop))
         usage_reporting = asyncio.create_task(product_usage.run(settings_file.active()))
         try:
             yield
         finally:
             loudness_stop.set()
             await loudness_work
+            await cache_eviction
             await asyncio.to_thread(playback_loudness.close)
             resource_sampling.cancel()
             usage_reporting.cancel()
@@ -1017,6 +1168,7 @@ def create_app(
             await asyncio.to_thread(tunnel_manager.stop)
             http_transport.close()
             follow_media_resolver.close()
+            await asyncio.to_thread(_shutdown_vision_worker)
             hls_plan_executor.shutdown(wait=False, cancel_futures=True)
             shutdown_stream_executor()
 
@@ -1031,8 +1183,10 @@ def create_app(
     app.state.settings = settings
     app.state.database = database
     app.state.ledger_migration = LedgerMigration()
+    from .activity_tracker import ActivityMiddleware
+    app.state.activity_tracker = _build_activity_tracker(contract, playback_loudness)
     from .runtime_diagnostics import MediaDeliveryTimings, RuntimeDiagnostics
-    app.state.runtime_diagnostics = RuntimeDiagnostics()
+    app.state.runtime_diagnostics = RuntimeDiagnostics(activity=app.state.activity_tracker)
     app.state.web_contract = contract
     app.state.library_sharing = sharing
     app.state.seed_sharing = seed_sharing
@@ -1158,6 +1312,7 @@ def create_app(
     app.add_middleware(FirstSetupSourceMiddleware)
     app.add_middleware(ResponseHeadersMiddleware)
     app.add_middleware(MediaDeliveryTimings, diagnostics=app.state.runtime_diagnostics)
+    app.add_middleware(ActivityMiddleware, tracker=app.state.activity_tracker)
 
     # JSON 契约、页面脚本与样式是仅有的几类大文本响应，压下去省的字节最多：
     # `/api/items`、主界面 bundle 与样式都通过内容类型选择压缩。

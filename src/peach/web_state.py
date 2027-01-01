@@ -12,11 +12,13 @@
 """
 from __future__ import annotations
 
+import gc
 import json
 import logging
 import math
 import os
 import sqlite3
+import sys
 import threading
 import time
 from contextlib import contextmanager
@@ -114,6 +116,34 @@ def path_version(path: Path) -> int | None:
         return path.stat().st_mtime_ns
     except OSError:
         return None
+
+
+def _trim_os_memory() -> bool:
+    """空闲回收后尽力把未使用的堆内存归还操作系统；失败时静默跳过。"""
+    try:
+        import ctypes
+        if os.name == "nt":
+            from ctypes import wintypes
+
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            get_current_process = kernel32.GetCurrentProcess
+            get_current_process.argtypes = []
+            get_current_process.restype = wintypes.HANDLE
+            set_working_set = kernel32.SetProcessWorkingSetSizeEx
+            set_working_set.argtypes = [
+                wintypes.HANDLE, ctypes.c_size_t, ctypes.c_size_t, wintypes.DWORD,
+            ]
+            set_working_set.restype = wintypes.BOOL
+            max_size = ctypes.c_size_t(-1)
+            return bool(set_working_set(get_current_process(), max_size, max_size, 0))
+        if sys.platform.startswith("linux"):
+            libc = ctypes.CDLL("libc.so.6")
+            libc.malloc_trim.argtypes = [ctypes.c_size_t]
+            libc.malloc_trim.restype = ctypes.c_int
+            return bool(libc.malloc_trim(0))
+    except Exception:  # noqa: BLE001 - 内存归还只是尽力而为，不影响服务正确性
+        return False
+    return False
 
 
 class WebContract:
@@ -261,6 +291,7 @@ class WebContract:
             "PeachTimelineThumbnailJob", "timeline-thumbnails")
         self.resource_apply_job = self._job("PeachResourceApplyJob", "resource-apply")
         self.media_repair_job = self._job("PeachMediaRepairJob", "media-repair")
+        self.demosaic_job = self._job("PeachDemosaicJob", "video-demosaic")
         # 整理（ADR-0039）：同一时间只跑一批，互斥由这个任务自己的键提供。
         self.organize_job = self._job("PeachOrganizeJob", "organize")
         self.follow_scheduler = None
@@ -526,6 +557,7 @@ class WebContract:
         self.want_search_job.stop()
         self.organize_job.stop()
         self.media_repair_job.stop()
+        self.demosaic_job.stop()
         self.amane_bridge_job.stop()
         self.source_check_job.stop()
         if hasattr(self, "javdb_browser_login"):
@@ -555,6 +587,44 @@ class WebContract:
                 self.background_generation = self.cache_generation
             else:
                 self.foreground_generation = self.cache_generation
+
+    def evict_idle_caches(self, *, trim_os_memory: bool = True) -> dict[str, int | bool]:
+        """空闲期清空进程内聚合、目录索引与大 LRU 缓存，并按需归还操作系统工作集。"""
+        with self.cache_lock:
+            cache_count = len(self.cache)
+            keyed_count = len(self.keyed_cache)
+            cover_count = len(self._cover_entries)
+            self.cache.clear()
+            self.keyed_cache.clear()
+            self._cover_entries.clear()
+            self.cache_started.clear()
+            self.published_versions = None
+            self.revision_cache_keys.clear()
+            stale = set(self.stale_refreshing)
+            dropped_locks = [key for key in self.aggregate_locks if key not in stale]
+            for key in dropped_locks:
+                self.aggregate_locks.pop(key, None)
+            self.cache_generation += 1
+        udf_entries = self.database.clear_udf_caches()
+        module_entries = 0
+        # 只清理已经加载进内存的模块，绝不为回收而反向触发 import。
+        for module_name in (f"{__package__}.catalog_rules", f"{__package__}.web_catalog"):
+            module = sys.modules.get(module_name)
+            clear = getattr(module, "clear_caches", None) if module is not None else None
+            if callable(clear):
+                module_entries += int(clear() or 0)
+        gc_collected = gc.collect()
+        os_trimmed = _trim_os_memory() if trim_os_memory else False
+        return {
+            "cache": cache_count,
+            "keyed_cache": keyed_count,
+            "cover_entries": cover_count,
+            "aggregate_locks": len(dropped_locks),
+            "udf_entries": udf_entries,
+            "module_entries": module_entries,
+            "gc_collected": gc_collected,
+            "os_trimmed": os_trimmed,
+        }
 
     def read_connection(self):
         return self.database.read_connection()

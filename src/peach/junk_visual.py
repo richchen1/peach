@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+import sys
 import tempfile
 import time
 from urllib.parse import urlsplit
@@ -185,16 +186,23 @@ def _detect_qr(detector, tile, cv2, numpy):
 
 def analyse(database, row, reader: ImageReader, *, checkpoint=lambda: None) -> dict:
     """只读取已缓存的九宫格；完整结果绑定媒体与图像代际后保存。"""
+    from . import vision_worker
+
     existing = read(database, row['id']).get(row['id'])
     if current(row, existing) and existing['verdict'] != 'incomplete':
         return existing
-    try:
-        import cv2
-        import numpy
-    except ImportError as error:
-        raise OcrUnavailable(error) from error
     source = _source(row)
-    detector = cv2.QRCodeDetector()
+    cv2_mod = sys.modules.get('cv2')
+    qr_patched = cv2_mod is not None and not isinstance(getattr(cv2_mod, 'QRCodeDetector', None), type)
+    isolated = vision_worker.isolated_enabled() and not qr_patched
+    cv2 = numpy = detector = None
+    if not isolated:
+        try:
+            import cv2
+            import numpy
+        except ImportError as error:
+            raise OcrUnavailable(error) from error
+        detector = cv2.QRCodeDetector()
     try:
         with Image.open(translate_ledger_path(row['snapshot_path'])) as image:
             image.load()
@@ -212,7 +220,16 @@ def analyse(database, row, reader: ImageReader, *, checkpoint=lambda: None) -> d
                     path = Path(temporary) / f'{index}.png'
                     tile.save(path)
                     paths.append(path)
-                    qr.append(_detect_qr(detector, tile, cv2, numpy))
+                    if not isolated:
+                        qr.append(_detect_qr(detector, tile, cv2, numpy))
+                if isolated:
+                    checkpoint()
+                    try:
+                        qr = vision_worker.detect_qr_tiles(paths)
+                    except ImportError as error:
+                        raise OcrUnavailable(error) from error
+                    if len(qr) != FRAME_COUNT:
+                        raise OcrUnavailable('QR detection result has incomplete frame coverage')
                 checkpoint()
                 texts = reader.read(paths)
                 if len(texts) != FRAME_COUNT:
@@ -220,8 +237,10 @@ def analyse(database, row, reader: ImageReader, *, checkpoint=lambda: None) -> d
                 frames = [frame_evidence(index, text, *result)
                           for index, (text, result) in enumerate(zip(texts, qr, strict=True))
                           if result is not None]
-    except cv2.error as error:
-        raise OcrUnavailable(error) from error
+    except Exception as error:
+        if cv2 is not None and isinstance(error, cv2.error):
+            raise OcrUnavailable(error) from error
+        raise
     checkpoint()
     with database.read_connection() as connection:
         fresh = connection.execute('SELECT * FROM asset WHERE id=? AND disposal IS NULL', (row['id'],)).fetchone()
