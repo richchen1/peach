@@ -61,8 +61,12 @@ def atomic_path(target: Path | str, *, suffix: str | None = None) -> Iterator[Pa
     destination = Path(target)
     destination.parent.mkdir(parents=True, exist_ok=True)
     tail = destination.suffix if suffix is None else suffix
+    stem = destination.name
+    if os.name == "nt" and len(str(destination)) + len(tail) + 22 > 255:
+        # Windows 传统 MAX_PATH 为 260；长哈希文件名再拼原名会触发 FileNotFoundError。
+        stem = stem[:16]
     temporary = destination.with_name(
-        f".{destination.name}.{uuid.uuid4().hex[:12]}.tmp{tail}")
+        f".{stem}.{uuid.uuid4().hex[:12]}.tmp{tail}")
     try:
         yield temporary
     except BaseException:
